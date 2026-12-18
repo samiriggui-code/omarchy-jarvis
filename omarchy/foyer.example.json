@@ -1,0 +1,35 @@
+{
+  "_note": "Copier vers ~/.config/jarvis/foyer.json et remplir. Ce fichier n'est jamais commité.",
+  "proprietaire": {
+    "prenom": "Alex",
+    "titre": "monsieur",
+    "github": "mon-compte-github",
+    "email": "moi@exemple.fr"
+  },
+  "enfants": [
+    {
+      "prenom": "Léa",
+      "age": 10,
+      "classe": "CM2"
+    },
+    {
+      "prenom": "Zoé",
+      "age": 8
+    }
+  ],
+  "tablettes": {
+    "binary_sensor.tablette_1": "Tablette de Léa"
+  },
+  "televisions": {
+    "salon": {
+      "kind": "androidtv",
+      "remote": "remote.ma_box",
+      "player": "media_player.ma_box"
+    },
+    "chambre": {
+      "kind": "appletv",
+      "remote": "remote.apple_tv",
+      "player": "media_player.apple_tv"
+    }
+  }
+}

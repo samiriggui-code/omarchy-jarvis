@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.jarvis-os.jarvis",
+  "name": "Jarvis",
+  "version": "0.1.0",
+  "author": "JARVIS",
+  "license": "MIT",
+  "description": "L'orbe JARVIS dans la barre Omarchy : état en direct (écoute, réflexion, parole), conversation et saisie texte. Se connecte au Core JARVIS local.",
+  "kinds": ["service", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Jarvis",
+    "description": "Témoin d'état JARVIS — on lui parle au mot de réveil",
+    "category": "AI",
+    "aliases": ["jarvis", "orb", "assistant"],
+    "allowMultiple": false,
+    "defaultSection": "center"
+  }
+}

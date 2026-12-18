@@ -1,0 +1,46 @@
+id = "interrupteur_connecte"
+nom = "Interrupteur connecté"
+fabricant = "Divers"
+famille = "interrupteur"
+categorie = "eclairage"
+generique = true
+resume = "Interrupteur mural ou module encastré connecté."
+
+[identifier]
+ha_integration = ["shelly", "zha", "mqtt", "matter", "netatmo"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque, Zigbee ou Matter (switch ou light)"]
+note = "Jarvis allume, éteint ou bascule le circuit commandé."
+raccorder = "L'appairer ou ajouter l'intégration de la marque."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "sun"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "switch"
+service = "turn_off"
+
+[[action]]
+cle = "basculer"
+libelle = "Basculer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "toggle"
+
+[caracteristiques]
+"Formes courantes" = "interrupteur mural, micromodule encastré, télécommande sans fil"

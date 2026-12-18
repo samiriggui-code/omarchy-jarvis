@@ -1,0 +1,14 @@
+# Manifeste lu par socle/registre/connexions.py. Besoins, sondes et découvertes : mêmes noms et même liste fermée que
+# les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "mistral"
+nom = "Mistral"
+description = "L'API de Mistral (offre gratuite) : lecture des scans et photos (OCR) et vecteurs de dernier secours de la base de connaissances ; facultative."
+modules = ["connaissances"]
+
+[besoins.option]
+secrets = ["MISTRAL_API_KEY"]
+
+[sante]
+sondes = ["secret:MISTRAL_API_KEY"]

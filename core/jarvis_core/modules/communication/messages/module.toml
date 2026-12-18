@@ -1,0 +1,115 @@
+# Module « Messages » (Communication). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "messages"
+destination = "communication"
+nom = "Messages"
+ordre = 1
+mission = "Lire et envoyer : mails, WhatsApp, réseaux sociaux, dialogue avec une autre IA, et le carnet de contacts."
+
+[[outil]]
+nom = "gmail"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"gmail\""
+portee = "send, reply"
+
+[[outil]]
+nom = "whatsapp"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and act in (\"message\", \"call\", \"read\")"
+portee = "message, call, read"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"whatsapp\", \"message\""
+portee = "envoi d'un message"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"whatsapp\", \"call\""
+portee = "appel"
+
+[[outil]]
+nom = "notifier"
+risque = "action"
+note = "téléphone du propriétaire par ntfy ; inactif tant que JARVIS_NTFY_URL n'est pas réglé ; texte filtré par la garde mémoire"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : les notifications"
+
+[[outil]]
+nom = "messageries"
+risque = "lecture"
+note = "état des bots Telegram et Discord (jarvis_core/messageries/) ; les bots ne répondent qu'au propriétaire, chaque message est une demande distante (critique.signaler_distant) ; n'envoie rien"
+
+[[outil]]
+nom = "social"
+risque = "action"
+note = "prépare la publication ; le clic « Publier » passe par browser, donc par owner_gate"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil]]
+nom = "dialogue_ia"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and not ai_dialogue.active()"
+portee = "start"
+
+[[outil.garde]]
+id = "pwgate"
+appel = "if not await pwgate.ask("
+portee = "partage du code avec l'autre IA"
+
+[[outil]]
+nom = "contacts"
+risque = "action"
+note = "carnet hors dépôt (~/.local/share/jarvis/contacts.json, 0600) ; journal sans données (compteurs) ; masqué en tournage ; resoudre sert à gmail et whatsapp ; les proches restent dans people"
+
+[[outil.garde]]
+id = "enfant"
+appel = "le carnet de contacts ne se modifie qu'avec papa ou maman"
+portee = "ajouter, modifier, supprimer, fusionner, importer, exporter"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"contacts_supprimer\""
+portee = "supprimer"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"contacts_fusion\""
+portee = "fusionner"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "lecture permise seulement dans ~/Projects, ~/Documents et ~/Downloads"
+portee = "import vCard"
+fichier = "modules/bureau/bureautique/fichiers_tools.py"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins.option]
+secrets = ["JARVIS_GMAIL_APP_PASSWORD", "JARVIS_NTFY_TOKEN", "JARVIS_TELEGRAM_TOKEN", "JARVIS_DISCORD_TOKEN"]
+reglages = ["messages.gmail", "messages.ntfy_url"]
+
+[sante]
+sondes = ["unite:jarvis-whatsapp", "secret:JARVIS_TELEGRAM_TOKEN", "secret:JARVIS_DISCORD_TOKEN", "http:messages.ntfy_url"]
+
+[besoins]
+lus = ["ecoute.appel_max_s", "messages.ntfy_volets"]   # réglages lus par le code (ajustements) : ni requis ni signalés

@@ -1,0 +1,38 @@
+# Module « Connaissances » (Mémoire, 17/11). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Coupé tant que le réglage connaissances.actif (JARVIS_CONNAISSANCES) est faux (défaut) : les outils ne sont alors pas
+# offerts au cerveau. Le code est dans core/jarvis_core/memoire/connaissances/ (outils.py).
+
+[module]
+id = "connaissances"
+destination = "memoire"
+nom = "Connaissances"
+ordre = 2
+mission = "Chercher dans vos documents rangés sur ce PC (école, famille, maison, projets), avec leurs sources ; en ajouter avec votre accord."
+reglage = "connaissances.actif"
+
+[[outil]]
+nom = "connaissances"
+risque = "lecture"
+note = "les bases lues dépendent du rôle de qui parle : un enfant, école et famille ; un invité ou une autre IA, aucune"
+
+[[outil]]
+nom = "connaissances_ajouter"
+risque = "action"
+note = "copie seulement l'index : le fichier d'origine n'est jamais touché ; accord du propriétaire"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"connaissances_ajouter\""
+
+[besoins]
+lus = ["connaissances.actif", "connaissances.ollama_url", "connaissances.modele", "connaissances.secours", "connaissances.ordre"]
+
+[besoins.option]
+secrets = ["MISTRAL_API_KEY"]
+
+[sante]
+sondes = ["http:connaissances.ollama_url/api/tags"]

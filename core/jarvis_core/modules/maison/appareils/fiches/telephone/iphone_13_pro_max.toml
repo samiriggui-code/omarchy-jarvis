@@ -1,0 +1,45 @@
+id = "iphone_13_pro_max"
+nom = "Apple iPhone 13 Pro Max"
+fabricant = "Apple"
+famille = "telephone"
+categorie = "mobiles"
+generique = false
+annee = 2021
+photo = "iphone_13_pro_max"
+resume = "Smartphone Apple 6,7 pouces sous iOS ; il joint Jarvis par sa page de conversation sur le réseau privé."
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Page Jarvis du téléphone (réseau privé)"]
+note = "Jarvis voit s'il est à la maison. Par la page du téléphone, on parle à Jarvis depuis l'iPhone ; Jarvis ne pilote pas l'iPhone lui-même."
+raccorder = "L'application Home Assistant sur l'iPhone donnerait la batterie, la présence et les notifications."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (app Localiser)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse Wi-Fi privée"
+voie = "appareil"
+description = "Réglages › Wi-Fi › réseau : la désactiver pour qu'il soit reconnu."
+
+[caracteristiques]
+"Écran" = "6,7 pouces Super Retina XDR OLED, 2778 × 1284, ProMotion 120 Hz"
+"Processeur" = "Apple A15 Bionic"
+"Stockage" = "128 Go à 1 To selon le modèle"
+"Appareils photo" = "trois de 12 Mpx (téléobjectif, grand-angle, ultra grand-angle) ; 12 Mpx en façade"
+"Déverrouillage" = "Face ID"
+"Étanchéité" = "IP68"
+"Port" = "Lightning"
+"Réseau" = "5G, Wi-Fi 6, Bluetooth 5.0, NFC"

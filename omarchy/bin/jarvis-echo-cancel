@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Annulation d'écho de Jarvis (PipeWire, module echo-cancel, moteur webrtc libre) : poser ou retirer la configuration.
+
+  jarvis-echo-cancel [--a-blanc]          ce qui serait fait (défaut) : rien n'est écrit
+  jarvis-echo-cancel --poser [--micro N]  copie omarchy/dotfiles/pipewire/60-jarvis-echo-cancel.conf dans
+                                          ~/.config/pipewire/pipewire.conf.d/ (l'ancienne copie est gardée à côté)
+  jarvis-echo-cancel --retirer            met la configuration de côté (renommée, jamais supprimée)
+  --dossier D                             un autre dossier que ~/.config/pipewire/pipewire.conf.d (essais)
+
+La configuration crée la source « jarvis_aec_source » (Micro Jarvis, sans écho) et la sortie « jarvis_aec_sink » : ce
+que Jarvis dit dans la sortie est retiré de ce qu'entend la source. `--micro` choisit le vrai micro lu (target.object
+de capture.props) ; sans lui, celui de la copie déjà posée est gardé, sinon celui du dépôt (carte mère).
+
+Le script ne redémarre RIEN : il affiche la commande (pipewire, pipewire-pulse, wireplumber) à lancer au repos.
+Jarvis lit la source par défaut, ou le nœud du réglage `ecoute.micro_source` (JARVIS_MIC_SOURCE=jarvis_aec_source).
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+DEPOT = Path(__file__).resolve().parents[2]
+MODELE = DEPOT / "omarchy" / "dotfiles" / "pipewire" / "60-jarvis-echo-cancel.conf"
+NOM = MODELE.name
+SOURCE, SORTIE = "jarvis_aec_source", "jarvis_aec_sink"
+REDEMARRER = "systemctl --user restart pipewire pipewire-pulse wireplumber"
+_CAPTURE = re.compile(r'(capture\.props = \{[^}]*target\.object = ")([^"]*)(")')
+
+
+def dossier_par_defaut() -> Path:
+    base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "pipewire" / "pipewire.conf.d"
+
+
+def micro_de(texte: str) -> str:
+    """Le micro lu par l'annulation d'écho (target.object de capture.props), ou ""."""
+    m = _CAPTURE.search(texte)
+    return m.group(2) if m else ""
+
+
+def contenu(micro: str) -> str:
+    texte = MODELE.read_text(encoding="utf-8")
+    return _CAPTURE.sub(lambda m: m.group(1) + micro + m.group(3), texte) if micro else texte
+
+
+def mettre_de_cote(chemin: Path, motif: str) -> Path:
+    """Renomme `chemin` (PipeWire ne lit que les *.conf) : rien n'est supprimé."""
+    cible = chemin.with_name(f"{chemin.name}.{motif}-{time.strftime('%Y%m%d-%H%M%S')}")
+    n = 1
+    while cible.exists():
+        cible = cible.with_name(f"{cible.name}.{n}")
+        n += 1
+    chemin.rename(cible)
+    return cible
+
+
+def main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(prog="jarvis-echo-cancel", description=__doc__.split("\n", 1)[0])
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--a-blanc", action="store_true", help="montrer seulement (défaut)")
+    g.add_argument("--poser", action="store_true", help="copier la configuration")
+    g.add_argument("--retirer", action="store_true", help="mettre la configuration de côté")
+    p.add_argument("--micro", default="", help="nœud du vrai micro (ex. alsa_input.usb-…analog-stereo)")
+    p.add_argument("--dossier", type=Path, default=None, help="dossier pipewire.conf.d (défaut : ~/.config/…)")
+    a = p.parse_args(argv)
+    dossier = a.dossier or dossier_par_defaut()
+    pose = dossier / NOM
+    actuel = pose.read_text(encoding="utf-8") if pose.is_file() else ""
+    micro = a.micro.strip() or micro_de(actuel)
+    voulu = contenu(micro)
+
+    if a.retirer:
+        if not pose.is_file():
+            print(f"Rien à retirer : {pose} absent.")
+            return 0
+        garde = mettre_de_cote(pose, "retire")
+        print(f"Configuration mise de côté : {garde}")
+        print(f"À lancer au repos (Jarvis arrêté) : {REDEMARRER}")
+        print("Puis : jarvis config set ecoute.micro_source \"\"  (si le réglage visait jarvis_aec_source)")
+        return 0
+
+    print(f"Modèle  : {MODELE}")
+    print(f"Posée   : {pose} ({'présente' if actuel else 'absente'})")
+    print(f"Micro   : {micro_de(voulu) or '(celui du modèle)'}")
+    if actuel == voulu:
+        print("Déjà en place, identique : rien à faire.")
+        return 0
+    if actuel:
+        print("Différences (posée → voulue) :")
+        sys.stdout.writelines(
+            difflib.unified_diff(actuel.splitlines(True), voulu.splitlines(True), "posée", "voulue", n=0)
+        )
+    if not a.poser:
+        print("\nÀ blanc : rien n'est écrit. Pour poser : jarvis-echo-cancel --poser [--micro <nœud>]")
+        return 0
+    dossier.mkdir(parents=True, exist_ok=True)
+    if actuel:
+        print(f"Ancienne copie gardée : {mettre_de_cote(pose, 'avant')}")
+    pose.write_text(voulu, encoding="utf-8")
+    print(f"Posée : {pose}")
+    print(f"\nÀ lancer au repos (Jarvis arrêté) : {REDEMARRER}")
+    print(f"Puis : pactl set-default-source {SOURCE} && pactl set-default-sink {SORTIE}   (ou : jarvis-audio salon)")
+    print(f"Ou, sans toucher aux défauts : jarvis config set ecoute.micro_source {SOURCE}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

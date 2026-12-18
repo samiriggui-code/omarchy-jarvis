@@ -1,0 +1,11 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "agenda"
+nom = "Google Agenda"
+description = "Les rendez-vous lus dans les adresses secrètes des agendas au format iCal (lecture seule)."
+modules = ["messages", "agenda"]
+
+[besoins]
+secrets = ["JARVIS_GCAL_ICS_URL"]

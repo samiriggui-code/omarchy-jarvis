@@ -1,0 +1,12 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "mail"
+nom = "Gmail"
+description = "Les mails par IMAP (lire, chercher) et SMTP (envoyer), avec un mot de passe d'application Google."
+modules = ["messages", "agenda"]
+
+[besoins]
+secrets = ["JARVIS_GMAIL_APP_PASSWORD"]
+reglages = ["messages.gmail"]

@@ -1,0 +1,41 @@
+# Module « Agenda » (Communication). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "agenda"
+destination = "communication"
+nom = "Agenda"
+ordre = 2
+mission = "L'agenda, les rappels à l'heure dite et les routines programmées."
+
+[[outil]]
+nom = "agenda"
+risque = "lecture"
+
+[[outil]]
+nom = "remind"
+risque = "action"
+
+[[outil]]
+nom = "routines"
+risque = "action"
+note = "minuteur systemd utilisateur par routine (~/.config/systemd/user) ; le travail est une mission en lecture seule (brain/missions.py), après le crochet avant exécution (présentation, tournage, appel, veille)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if action not in (\"lister\", \"historique\") and _child()"
+portee = "creer, pause, reprendre, lancer, supprimer"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"routine_creer\""
+portee = "creer (horaire relu à voix haute)"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"routine_supprimer\""
+portee = "supprimer"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins.option]
+secrets = ["JARVIS_GCAL_ICS_URL"]

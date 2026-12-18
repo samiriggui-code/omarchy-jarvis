@@ -1,0 +1,51 @@
+id = "playstation_5"
+nom = "Sony PlayStation 5"
+fabricant = "Sony"
+famille = "console"
+categorie = "multimedia"
+generique = true
+resume = "Console de jeu Sony PlayStation 5."
+
+[identifier]
+ha_integration = ["playstation_network"]
+fabricant_reseau = ["Sony"]
+nom_reseau = ["ps5"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — PlayStation Network (statut, jeu en cours)", "Réseau (présence)"]
+note = "Jarvis sait si la console est en ligne et à quel jeu on joue ; l'intégration officielle ne l'allume ni ne l'éteint."
+raccorder = "Ajouter l'intégration « PlayStation Network » (jeton du compte) dans Home Assistant."
+
+[[action]]
+cle = "jeu"
+libelle = "Jeu en cours"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "à quoi on joue sur {nom} ?"
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Mode repos"
+voie = "appareil"
+description = "Paramètres › Système › Économie d'énergie."
+
+[caracteristiques]
+"Fabricant" = "Sony Interactive Entertainment"
+"Réseau" = "Wi-Fi 6, Ethernet Gigabit"
+"Liaison Home Assistant" = "cloud PlayStation Network"

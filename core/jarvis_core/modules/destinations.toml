@@ -1,0 +1,38 @@
+# Les destinations de Jarvis, dans l'ordre où l'interface et les tableaux les montrent.
+# Chaque module vit dans modules/<destination>/<module>/module.toml (voir README.md).
+
+[[destination]]
+id = "corps"
+nom = "Corps"
+
+[[destination]]
+id = "bureau"
+nom = "Bureau"
+
+[[destination]]
+id = "maison"
+nom = "Maison"
+
+[[destination]]
+id = "communication"
+nom = "Communication"
+
+[[destination]]
+id = "dev"
+nom = "Dev"
+
+[[destination]]
+id = "memoire"
+nom = "Mémoire"
+
+[[destination]]
+id = "famille"
+nom = "Famille et école"
+
+[[destination]]
+id = "satellites"
+nom = "Satellites"
+
+[[destination]]
+id = "monde"
+nom = "Monde"

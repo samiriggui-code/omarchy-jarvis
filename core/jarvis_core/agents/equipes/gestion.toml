@@ -1,0 +1,7 @@
+# Équipe (plan des 14 agents) : Jarvis coordonne ; l'équipe choisit seulement quels experts lui sont offerts.
+[equipe]
+id = "gestion"
+nom = "Gestion"
+description = "Le bureau : l'assistant tient l'agenda et les mails, la comptabilité les pièces, les données les indicateurs, le juridique les contrats."
+coordinateur = "jarvis"
+membres = ["compta", "donnees", "juridique", "assistant"]

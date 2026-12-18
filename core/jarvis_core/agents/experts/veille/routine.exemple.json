@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-veille",
+  "nom": "revue de presse",
+  "declencheur": "cron:0 8,18 * * *",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais la revue de presse sur les sujets suivis : trois à cinq points avec leur source. Lecture seule, rien à publier.",
+   "expert": "veille"
+  },
+  "destination": "notification",
+  "actif": false
+ }
+]

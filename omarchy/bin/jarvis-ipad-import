@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Importe les vidéos d'un iPad / iPhone branché en USB, sans jamais rien supprimer dessus.
+#   - attend l'appareil, demande « Se fier » s'il ne connaît pas encore ce PC (idevicepair) ;
+#   - parcourt tous les dossiers DCIM, copie les vidéos du jour (ou de --date AAAA-MM-JJ, ou --all) ;
+#   - saute celles déjà présentes (même nom, même taille) dans ~/Videos/iPad-* ; vérifie chaque copie (sha256) ;
+#   - écarte les fichiers vides (moins de 100 Ko : enregistrements avortés ou originaux restés sur iCloud).
+# Usage : jarvis-ipad-import [--wait] [--date AAAA-MM-JJ | --all]
+set -uo pipefail
+WAIT=0; DAY=$(date +%F); ALL=0
+while (($#)); do case $1 in
+  --wait) WAIT=1 ;; --date) DAY=$2; shift ;; --all) ALL=1 ;;
+  *) echo "option inconnue : $1" >&2; exit 2 ;; esac; shift; done
+
+note() { echo "$(date +%T) $*"; command -v notify-send >/dev/null && notify-send -a Jarvis "iPad" "$*" 2>/dev/null || true; }
+
+apple() { for d in /sys/bus/usb/devices/*; do [[ -f $d/idVendor && $(<"$d/idVendor") == 05ac ]] && return 0; done; return 1; }
+until apple; do ((WAIT)) || { echo "aucun appareil Apple branché en USB" >&2; exit 1; }; sleep 3; done
+
+udid=""
+for _ in $(seq 1 20); do udid=$(idevice_id -l 2>/dev/null | head -1); [[ -n $udid ]] && break; sleep 2; done
+[[ -z $udid ]] && { note "appareil Apple vu en USB mais pas en données : câble de charge seule, ou iPad verrouillé (déverrouille-le)"; exit 1; }
+
+if ! idevicepair validate -u "$udid" >/dev/null 2>&1; then
+  note "Déverrouille l'iPad et réponds « Se fier » à « Faire confiance à cet ordinateur ? »"
+  for _ in $(seq 1 60); do idevicepair pair -u "$udid" >/dev/null 2>&1 && break; sleep 3; done
+  idevicepair validate -u "$udid" >/dev/null 2>&1 || { note "iPad non autorisé : rien importé"; exit 1; }
+fi
+
+root="/run/user/$(id -u)/gvfs/afc:host=$udid"
+[[ -d $root/DCIM ]] || gio mount "afc://$udid/" >/dev/null 2>&1
+for _ in $(seq 1 10); do [[ -d $root/DCIM ]] && break; sleep 1; done
+[[ -d $root/DCIM ]] || { note "impossible d'ouvrir les photos de l'iPad"; exit 1; }
+
+kind=$(ideviceinfo -u "$udid" -k DeviceClass 2>/dev/null || echo iPad); dst="$HOME/Videos/${kind:-iPad}-$DAY"; mkdir -p "$dst"
+ok=0; skip=0; bad=0; tiny=0
+while IFS= read -r -d '' f; do
+  name=$(basename "$f"); size=$(stat -c%s "$f")
+  ((ALL)) || [[ $(date -r "$f" +%F) == "$DAY" ]] || continue
+  if ((size < 100000)); then tiny=$((tiny+1)); continue; fi
+  if find "$HOME/Videos" -maxdepth 2 \( -path "$HOME/Videos/iPad-*" -o -path "$HOME/Videos/iPhone-*" \) -name "$name" -size "${size}c" 2>/dev/null | grep -q .; then
+    skip=$((skip+1)); continue
+  fi
+  if cp --preserve=timestamps "$f" "$dst/$name" && [[ $(sha256sum < "$f") == $(sha256sum < "$dst/$name") ]]; then
+    ok=$((ok+1)); echo "✓ $name ($((size/1048576)) Mo)"
+  else
+    bad=$((bad+1)); rm -f "$dst/$name"; echo "✗ $name"
+  fi
+done < <(find "$root/DCIM" -type f \( -iname '*.mov' -o -iname '*.mp4' -o -iname '*.m4v' \) -print0 2>/dev/null)
+
+note "$ok vidéo(s) importée(s) dans $dst · $skip déjà là · $tiny vide(s) écartée(s)$( ((bad)) && echo " · $bad en échec")"
+((bad == 0))

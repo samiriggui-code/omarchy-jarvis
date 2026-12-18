@@ -1,0 +1,30 @@
+#!/bin/bash
+# Publie le Core de Jarvis sur le réseau local par mDNS (Avahi), pour que les satellites le trouvent sans adresse
+# écrite en dur (cahier des charges §5.2, « satellites normalisés ») :
+#   jarvis-core.local          → l'adresse locale du moment (nom attendu par le Pi : JARVIS_CORE_MDNS_NAME)
+#   « Jarvis Core » _jarvis._tcp, port 8766 (ingest des satellites, jeton exigé)
+# Rien n'est ouvert ni exposé de plus : le port 8766 l'est déjà sur le réseau local. L'adresse change (DHCP, Wi-Fi) :
+# le script le voit en moins d'une minute et republie. Arrêt : systemctl --user stop jarvis-mdns.
+set -u
+NOM=${JARVIS_MDNS_NOM:-jarvis-core.local}
+PORT=${JARVIS_SALON_INGEST_PORT:-8766}
+adresse() { ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1; }
+pids=()
+arreter() { for p in "${pids[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null; done; pids=(); }
+trap 'arreter; exit 0' TERM INT
+courante=""
+while true; do
+  ip=$(adresse)
+  if [ "$ip" != "$courante" ]; then
+    arreter
+    courante=$ip
+    if [ -n "$ip" ]; then
+      avahi-publish -a -R "$NOM" "$ip" >/dev/null 2>&1 & pids+=($!)
+      avahi-publish -s "Jarvis Core" _jarvis._tcp "$PORT" "chemin=/v1/salon/" >/dev/null 2>&1 & pids+=($!)
+      echo "mDNS : $NOM → $ip, _jarvis._tcp port $PORT"
+    else
+      echo "mDNS : pas d'adresse locale, nouvel essai"
+    fi
+  fi
+  sleep 30 & wait $!
+done

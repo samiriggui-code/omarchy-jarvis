@@ -1,0 +1,47 @@
+id = "refrigerateur"
+nom = "Réfrigérateur connecté"
+fabricant = "Divers"
+famille = "refrigerateur"
+categorie = "electromenager"
+generique = true
+resume = "Réfrigérateur ou congélateur connecté."
+
+[identifier]
+ha_integration = ["smartthings", "home_connect", "lg_thinq"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration de la marque"]
+note = "Jarvis lit les températures et signale une porte restée ouverte ; certains modèles exposent les consignes et le refroidissement rapide."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "temperatures"
+libelle = "Températures"
+groupe = "Réglages"
+icone = "thermo"
+voie = "jarvis"
+demande = "quelle est la température de {nom} ?"
+
+[[action]]
+cle = "porte"
+libelle = "Porte ouverte ?"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "la porte de {nom} est-elle fermée ?"
+
+[[parametre]]
+libelle = "Consignes du réfrigérateur et du congélateur"
+voie = "ha"
+domaine = "number"
+description = "Sur les modèles qui les exposent."
+
+[[parametre]]
+libelle = "Refroidissement / congélation rapide"
+voie = "ha"
+domaine = "switch"
+description = "Sur les modèles qui l'exposent."
+
+[caracteristiques]
+"Capteurs courants" = "températures, porte, consommation"

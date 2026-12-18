@@ -1,0 +1,35 @@
+id = "lave_vaisselle"
+nom = "Lave-vaisselle connecté"
+fabricant = "Divers"
+famille = "lave_vaisselle"
+categorie = "electromenager"
+generique = true
+resume = "Lave-vaisselle connecté."
+
+[identifier]
+ha_integration = ["home_connect", "smartthings", "miele", "lg_thinq"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — intégration de la marque"]
+note = "Jarvis suit le programme, la phase et l'heure de fin. Démarrer demande le démarrage à distance activé sur la machine."
+raccorder = "Ajouter l'intégration de la marque (Home Connect pour Bosch et Siemens) dans Home Assistant."
+
+[[action]]
+cle = "ou_en_est"
+libelle = "Où en est le lavage ?"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "où en est {nom} ?"
+
+[[action]]
+cle = "fin"
+libelle = "Heure de fin"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "à quelle heure finit {nom} ?"
+
+[caracteristiques]
+"Capteurs courants" = "état, programme, heure de fin, porte"

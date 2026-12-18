@@ -1,0 +1,51 @@
+id = "pont_philips_hue"
+nom = "Pont Philips Hue"
+fabricant = "Signify (Philips Hue)"
+famille = "passerelle"
+categorie = "eclairage"
+generique = true
+resume = "Passerelle Zigbee des lumières Philips Hue."
+
+[identifier]
+mdns_service = ["_hue._tcp"]
+ha_fabricant = ["Signify"]
+ha_integration = ["hue"]
+fabricant_reseau = ["Philips", "Signify"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Philips Hue"]
+note = "Le pont relie les lumières Hue : Jarvis pilote chaque lumière et active les scènes Hue."
+raccorder = "Ajouter l'intégration « Philips Hue » et appuyer sur le bouton du pont."
+
+[[action]]
+cle = "toutes_on"
+libelle = "Allumer les lumières"
+groupe = "Alimentation"
+icone = "sun"
+voie = "jarvis"
+demande = "allume les lumières du salon"
+
+[[action]]
+cle = "toutes_off"
+libelle = "Éteindre les lumières"
+groupe = "Alimentation"
+icone = "moon"
+voie = "jarvis"
+demande = "éteins toutes les lumières"
+
+[[action]]
+cle = "scene"
+libelle = "Activer une scène"
+groupe = "Réglages"
+icone = "apps"
+voie = "jarvis"
+demande = "mets l'ambiance détente au salon"
+
+[[parametre]]
+libelle = "Pièces et scènes"
+voie = "appareil"
+description = "Application Philips Hue."
+
+[caracteristiques]
+"Protocoles" = "Zigbee (lumières), Ethernet (pont), Matter (pont récent)"

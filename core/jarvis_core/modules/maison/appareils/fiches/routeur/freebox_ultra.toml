@@ -1,0 +1,207 @@
+id = "freebox_ultra"
+nom = "Freebox Ultra (Server)"
+fabricant = "Free (Freebox SAS)"
+famille = "routeur"
+categorie = "reseau"
+generique = false
+annee = 2024
+photo = "routeur_freebox"
+resume = "La box Internet de la maison : fibre 10G-EPON, routeur Wi-Fi 7, NAS, téléphonie et télévision Free."
+
+[identifier]
+mdns_modele = ["FreeboxServer9,1", "fbxgw9-r1", "Freebox v9 (r1)"]
+mdns_service = ["_fbx-api._tcp"]
+ha_modele = ["Freebox v9 (r1)", "Freebox Server"]
+ha_fabricant = ["Freebox SAS"]
+ha_integration = ["freebox", "upnp"]
+fabricant_reseau = ["Freebox"]
+oui = ["38:07:16"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Freebox (bouton Redémarrer, interrupteur Wi-Fi, capteurs, appareils connectés)", "Home Assistant — UPnP/IGD (débits)", "API Freebox OS (outil freebox de Jarvis)"]
+note = "Jarvis lit les débits, la température, l'espace des disques, les appels manqués et les appareils connectés ; il coupe ou rallume le Wi-Fi et redémarre la box (après confirmation). Par l'API Freebox, il suit les téléchargements (pause, reprise), les enregistrements et le programme télé."
+raccorder = "Déjà raccordée. Sinon : ajouter l'intégration « Freebox » dans Home Assistant, valider sur l'écran de la box, puis dans Freebox OS (Paramètres › Gestion des accès › Applications) donner à l'application Home Assistant le droit « Modification des réglages de la Freebox »."
+
+[[action]]
+cle = "redemarrer"
+entite = ["redemarr", "reboot", "restart"]
+libelle = "Redémarrer la box"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "ha"
+domaine = "button"
+service = "press"
+confirmer = true
+
+[[action]]
+cle = "wifi_couper"
+entite = ["wi_fi", "wifi"]
+libelle = "Couper le Wi-Fi"
+groupe = "Réseau"
+icone = "wifi"
+voie = "ha"
+domaine = "switch"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "wifi_allumer"
+entite = ["wi_fi", "wifi"]
+libelle = "Rallumer le Wi-Fi"
+groupe = "Réseau"
+icone = "wifi"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+
+[[action]]
+cle = "debits"
+libelle = "Débits en ce moment"
+groupe = "Réseau"
+icone = "info"
+voie = "jarvis"
+demande = "quels sont les débits de {nom} en ce moment ?"
+
+[[action]]
+cle = "appareils"
+libelle = "Appareils connectés"
+groupe = "Réseau"
+icone = "search"
+voie = "jarvis"
+demande = "qui est connecté au réseau en ce moment ?"
+
+[[action]]
+cle = "temperature"
+libelle = "Température de la box"
+groupe = "Maintenance"
+icone = "thermo"
+voie = "jarvis"
+demande = "quelle est la température de {nom} ?"
+
+[[action]]
+cle = "telechargements"
+libelle = "Téléchargements en cours"
+groupe = "Applications"
+icone = "info"
+voie = "jarvis"
+demande = "qu'est-ce qui se télécharge sur la Freebox ?"
+
+[[action]]
+cle = "telechargement_pause"
+libelle = "Mettre un téléchargement en pause"
+groupe = "Applications"
+icone = "pause"
+voie = "jarvis"
+demande = "mets en pause le téléchargement en cours sur la Freebox"
+
+[[action]]
+cle = "telechargement_reprendre"
+libelle = "Reprendre un téléchargement"
+groupe = "Applications"
+icone = "play"
+voie = "jarvis"
+demande = "reprends le téléchargement en pause sur la Freebox"
+
+[[action]]
+cle = "enregistrements"
+libelle = "Enregistrements TV"
+groupe = "Applications"
+icone = "info"
+voie = "jarvis"
+demande = "quels sont les enregistrements de la Freebox ?"
+
+[[action]]
+cle = "programme"
+libelle = "Programme télé"
+groupe = "Applications"
+icone = "info"
+voie = "jarvis"
+demande = "qu'est-ce qu'il y a à la télé ce soir ?"
+
+[[action]]
+cle = "appels"
+libelle = "Appels manqués"
+groupe = "Applications"
+icone = "info"
+voie = "jarvis"
+demande = "combien d'appels manqués sur la ligne fixe ?"
+
+[[action]]
+cle = "veille_totale"
+libelle = "Veille totale"
+groupe = "Alimentation"
+icone = "moon"
+voie = "appareil"
+confirmer = true
+
+[[action]]
+cle = "wifi_invites"
+libelle = "Partager un Wi-Fi invité"
+groupe = "Réseau"
+icone = "wifi"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Wi-Fi (toutes les bandes)"
+voie = "ha"
+domaine = "switch"
+description = "Interrupteur unique de l'intégration Freebox : coupe ou rallume tous les réseaux Wi-Fi."
+
+[[parametre]]
+libelle = "Éco Wi-Fi"
+voie = "appareil"
+description = "Éteint une ou deux bandes inutilisées — Freebox OS ou application Freebox Connect."
+
+[[parametre]]
+libelle = "Réseaux Wi-Fi et bande 6 GHz"
+voie = "appareil"
+description = "Nom, clé, bandes 2,4 / 5 / 6 GHz — Freebox OS › Paramètres › Wi-Fi."
+
+[[parametre]]
+libelle = "Wi-Fi invité"
+voie = "appareil"
+description = "Accès temporaire partagé par code QR — application Freebox Connect."
+
+[[parametre]]
+libelle = "Redirections de ports"
+voie = "appareil"
+description = "Freebox OS › Paramètres › Gestion des ports."
+
+[[parametre]]
+libelle = "Baux DHCP statiques"
+voie = "appareil"
+description = "Freebox OS › Paramètres › DHCP."
+
+[[parametre]]
+libelle = "Serveur VPN"
+voie = "appareil"
+description = "WireGuard, OpenVPN — Freebox OS › Paramètres › Serveur VPN."
+
+[[parametre]]
+libelle = "Contrôle parental"
+voie = "appareil"
+description = "Plages horaires par appareil — Freebox Connect ou Freebox OS."
+
+[[parametre]]
+libelle = "Partage de fichiers et disque NVMe"
+voie = "appareil"
+description = "Partages Windows (SMB), FTP, DLNA — Freebox OS › Paramètres."
+
+[[parametre]]
+libelle = "Mode réseau"
+voie = "appareil"
+description = "Routeur ou bridge — Freebox OS › Paramètres › Mode réseau."
+
+[caracteristiques]
+"Modèle" = "Freebox v9 (r1) — fbxgw9-r1"
+"Processeur" = "Qualcomm Networking Pro 820, 4 cœurs à 2,2 GHz"
+"Fibre" = "10G-EPON, jusqu'à 8 Gbit/s symétriques"
+"Wi-Fi" = "Wi-Fi 7 quadri-bande, dont la bande 6 GHz ; jusqu'à 6 Gbit/s cumulés"
+"Maillage" = "Multi-AP, jusqu'à 4 répéteurs Wi-Fi 7"
+"Ports" = "2 SFP (fibre et réseau local), 4 Ethernet 2,5 Gbit/s, 1 USB 3"
+"Stockage" = "emplacement NVMe sous une trappe, fonctions NAS"
+"Économie d'énergie" = "Veille totale (jusqu'à −95 %), Éco Wi-Fi, bouton d'arrêt latéral"
+"Système" = "Freebox OS"
+"Lecteur TV associé" = "Freebox Player POP"
+"Lancement" = "janvier 2024"

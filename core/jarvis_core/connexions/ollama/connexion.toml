@@ -1,0 +1,14 @@
+# Manifeste lu par socle/registre/connexions.py. Besoins, sondes et découvertes : mêmes noms et même liste fermée que
+# les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "ollama"
+nom = "Ollama"
+description = "Le serveur local de modèles : les vecteurs de la base de connaissances (bge-m3, secours embeddinggemma), sans rien envoyer hors du PC."
+modules = ["connaissances"]
+
+[besoins]
+lus = ["connaissances.ollama_url", "connaissances.modele", "connaissances.secours", "connaissances.ordre"]
+
+[sante]
+sondes = ["http:connaissances.ollama_url/api/tags"]

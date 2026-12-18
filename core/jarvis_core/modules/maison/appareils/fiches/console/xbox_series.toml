@@ -1,0 +1,192 @@
+id = "xbox_series"
+nom = "Microsoft Xbox Series X|S"
+fabricant = "Microsoft"
+famille = "console"
+categorie = "multimedia"
+generique = true
+resume = "Console de jeu Microsoft Xbox Series X ou S."
+
+[identifier]
+ha_integration = ["xbox"]
+fabricant_reseau = ["Microsoft"]
+nom_reseau = ["xbox"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Xbox (lecteur et télécommande)"]
+note = "Jarvis l'allume (si elle est en veille), l'éteint, met en pause et navigue avec les touches de la manette."
+raccorder = "Ajouter l'intégration « Xbox » (compte Microsoft) ; sur la console, activer Paramètres › Appareils et connexions › Fonctionnalités à distance, et choisir le mode « veille » (pas « économie d'énergie »)."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "WakeUp" }
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "TurnOff" }
+
+[[action]]
+cle = "redemarrer"
+libelle = "Redémarrer"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Reboot" }
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Play" }
+
+[[action]]
+cle = "pause"
+libelle = "Pause"
+groupe = "Lecture"
+icone = "pause"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Pause" }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "GoHome" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "GoBack" }
+
+[[action]]
+cle = "guide"
+libelle = "Bouton Xbox (guide)"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Nexus" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Up" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Down" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Left" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Right" }
+
+[[action]]
+cle = "ok"
+libelle = "A (valider)"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "A" }
+
+[[action]]
+cle = "b"
+libelle = "B"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "B" }
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Mute" }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Unmute" }
+
+[[parametre]]
+libelle = "Fonctionnalités à distance"
+voie = "appareil"
+description = "Paramètres › Appareils et connexions."
+
+[[parametre]]
+libelle = "Mode d'alimentation"
+voie = "appareil"
+description = "« Veille » pour pouvoir l'allumer à distance."
+
+[caracteristiques]
+"Fabricant" = "Microsoft"
+"Liaison Home Assistant" = "cloud Xbox"

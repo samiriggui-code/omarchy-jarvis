@@ -1,0 +1,49 @@
+id = "imprimante_reseau"
+nom = "Imprimante réseau"
+fabricant = "Divers"
+famille = "imprimante"
+categorie = "informatique"
+generique = true
+resume = "Imprimante ou multifonction en Wi-Fi ou Ethernet."
+
+[identifier]
+mdns_service = ["_ipp._tcp", "_ipps._tcp", "_printer._tcp"]
+ha_integration = ["ipp", "brother"]
+type_reseau = ["printer"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — IPP (ou intégration de la marque : Brother…)"]
+note = "Jarvis lit l'état de l'imprimante et les niveaux d'encre ou de toner ; il ne lance pas d'impression."
+raccorder = "Ajouter l'intégration « Internet Printing Protocol (IPP) » (souvent découverte seule)."
+
+[[action]]
+cle = "etat"
+libelle = "État"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "encre"
+libelle = "Niveaux d'encre"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quels sont les niveaux d'encre de {nom} ?"
+
+[[action]]
+cle = "page_test"
+libelle = "Imprimer une page de test"
+groupe = "Maintenance"
+icone = "print"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Serveur web intégré"
+voie = "appareil"
+description = "Page de l'imprimante dans un navigateur."
+
+[caracteristiques]
+"Protocoles courants" = "IPP, AirPrint, Mopria"

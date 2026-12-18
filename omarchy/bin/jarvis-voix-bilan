@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Bilan de la voix de Jarvis : barge-in, réveil et micro, lus dans ~/.local/state/jarvis/voix.jsonl (boucle/journal_voix.py).
+
+  jarvis-voix-bilan              les dernières 24 h
+  jarvis-voix-bilan --heures 2   les 2 dernières heures (une séance de tests)
+  jarvis-voix-bilan --json       les chiffres bruts (avant / après une étape)
+
+Rien n'est envoyé ailleurs. Le journal ne contient ni audio ni transcription : des nombres et des raisons.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+
+def chemin() -> Path:
+    p = os.environ.get("JARVIS_VOIX_LOG_PATH", "").strip()
+    return Path(p) if p else Path.home() / ".local/state/jarvis/voix.jsonl"
+
+
+def lire(p: Path) -> list[dict]:
+    rows: list[dict] = []
+    for f in (p.with_name(p.name + ".1"), p):
+        try:
+            lignes = f.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for ligne in lignes:
+            try:
+                r = json.loads(ligne)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and "ev" in r:
+                rows.append(r)
+    return rows
+
+
+def _pct(vals: list[float], q: float) -> float | None:
+    if not vals:
+        return None
+    v = sorted(vals)
+    return v[min(len(v) - 1, round(q * (len(v) - 1)))]
+
+
+def bilan(rows: list[dict]) -> dict:
+    ev = Counter(r["ev"] for r in rows)
+    cand: dict[int, float] = {}
+    decision: list[float] = []
+    for r in rows:
+        if r["ev"] == "barge_candidate":
+            cand[r.get("gen", -1)] = r["t"]
+        elif r["ev"] == "barge_confirmed" and r.get("gen", -1) in cand:
+            decision.append(round((r["t"] - cand.pop(r.get("gen", -1))) * 1000))
+    stt = [r["ms"] for r in rows if r["ev"] == "stt" and not r.get("error")]
+    stt_barge = [r["ms"] for r in rows if r["ev"] == "stt" and r.get("barge") and not r.get("error")]
+    parle_s = sum(float(r.get("heard_s") or 0) for r in rows if r["ev"] == "speak_end")
+    rejets = Counter(str(r.get("reason")) for r in rows if r["ev"] == "barge_rejected")
+    heures = parle_s / 3600 if parle_s else 0.0
+    return {
+        "debut": rows[0]["t"] if rows else None, "fin": rows[-1]["t"] if rows else None,
+        "phrases": ev["speak_end"], "phrases_coupees": sum(1 for r in rows if r["ev"] == "speak_end" and r.get("cut")),
+        "parole_jarvis_min": round(parle_s / 60, 1),
+        "barge_candidats": ev["barge_candidate"], "barge_confirmes": ev["barge_confirmed"],
+        "barge_rejets": dict(rejets), "barge_echo_correlation": ev["barge_echo"],
+        "pauses_a_tort_par_heure_de_parole": round(sum(rejets.values()) / heures, 1) if heures else None,
+        "barge_decision_ms_p50": _pct(decision, 0.5), "barge_decision_ms_p95": _pct(decision, 0.95),
+        "stt_ms_p50": _pct(stt, 0.5), "stt_ms_p95": _pct(stt, 0.95), "stt_barge_ms_p50": _pct(stt_barge, 0.5),
+        "stt_erreurs": sum(1 for r in rows if r["ev"] == "stt" and r.get("error")),
+        "reveils_ok": sum(1 for r in rows if r["ev"] == "wake_score" and r.get("verdict") == "ok"),
+        "reveils_refuses": dict(Counter(str(r.get("verdict")) for r in rows
+                                        if r["ev"] == "wake_score" and r.get("verdict") not in ("ok", "sous_seuil"))),
+        "reveils_presque": sum(1 for r in rows if r["ev"] == "wake_score" and r.get("verdict") == "sous_seuil"),
+        "captures": dict(Counter(str(r.get("source")) for r in rows if r["ev"] == "capture_start")),
+        "captures_vides": sum(1 for r in rows if r["ev"] == "capture_end" and not r.get("spoke")),
+        "voix_ignorees": dict(Counter(str(r.get("status")) for r in rows if r["ev"] == "voice_ignored")),
+        "micro_ouvertures": ev["mic_open"], "micro_erreurs": ev["mic_error"], "micro_absent": ev["mic_absent"],
+        "micro_debordements": sum(int(r.get("count") or 0) for r in rows if r["ev"] == "mic_overflow"),
+        "micro_silences": ev["mic_silence"], "micro_bloque": ev["mic_stall"],
+    }
+
+
+def texte(b: dict) -> str:
+    def ms(v):
+        return "—" if v is None else f"{v / 1000:.1f} s"
+
+    def d(c: dict) -> str:
+        return ", ".join(f"{k} {v}" for k, v in sorted(c.items(), key=lambda kv: -kv[1])) or "aucun"
+
+    quand = ""
+    if b["debut"]:
+        quand = f" (du {time.strftime('%d/%m %H:%M', time.localtime(b['debut']))} au {time.strftime('%d/%m %H:%M', time.localtime(b['fin']))})"
+    return "\n".join([
+        f"Bilan de la voix{quand}",
+        f"  Jarvis a parlé {b['parole_jarvis_min']} min en {b['phrases']} phrases, dont {b['phrases_coupees']} coupées.",
+        (f"  Barge-in : {b['barge_candidats']} candidats, {b['barge_confirmes']} confirmés ; rejetés : {d(b['barge_rejets'])} ;"
+         f" écartés par la corrélation d'écho : {b['barge_echo_correlation']}."),
+        f"  Pauses à tort : {b['pauses_a_tort_par_heure_de_parole'] if b['pauses_a_tort_par_heure_de_parole'] is not None else '—'} par heure de parole.",
+        f"  Décision (pause → coupure confirmée) : {ms(b['barge_decision_ms_p50'])} au p50, {ms(b['barge_decision_ms_p95'])} au p95.",
+        (f"  Transcription : {ms(b['stt_ms_p50'])} au p50, {ms(b['stt_ms_p95'])} au p95 ; pendant un barge-in {ms(b['stt_barge_ms_p50'])} ;"
+         f" erreurs {b['stt_erreurs']}."),
+        f"  Réveil : {b['reveils_ok']} pris ; refusés : {d(b['reveils_refuses'])} ; presque (sous le seuil) : {b['reveils_presque']}.",
+        f"  Écoutes : {d(b['captures'])} ; vides : {b['captures_vides']} ; voix ignorées : {d(b['voix_ignorees'])}.",
+        (f"  Micro : {b['micro_ouvertures']} ouvertures, {b['micro_erreurs']} erreurs, {b['micro_debordements']} débordements,"
+         f" {b['micro_silences']} silences numériques, {b['micro_bloque']} blocages, absent {b['micro_absent']} fois."),
+    ])
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Bilan de la voix de Jarvis (voix.jsonl)")
+    ap.add_argument("--heures", type=float, default=24.0)
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    depuis = time.time() - a.heures * 3600
+    rows = [r for r in lire(chemin()) if float(r.get("t") or 0) >= depuis]
+    if not rows:
+        print(f"Aucun événement dans {chemin()} sur les {a.heures:g} dernières heures.")
+        sys.exit(0)
+    b = bilan(rows)
+    print(json.dumps(b, ensure_ascii=False, indent=2) if a.json else texte(b))
+
+
+if __name__ == "__main__":
+    main()

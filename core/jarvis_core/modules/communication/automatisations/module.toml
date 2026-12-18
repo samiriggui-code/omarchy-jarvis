@@ -1,0 +1,39 @@
+# Module « Automatisations » (Communication, étape 8B). Manifeste lu par socle/registre/modules.py : c'est la source du
+# registre. Coupé tant que le réglage veilleur.automatisations (JARVIS_AUTOMATISATIONS) est faux (défaut) : l'outil
+# n'est alors pas offert au cerveau. Le code est dans core/jarvis_core/automatisation/ (outils.py).
+
+[module]
+id = "automatisations"
+destination = "communication"
+nom = "Automatisations"
+ordre = 3
+mission = "Les tâches que Jarvis fait seul à un moment donné (cron, intervalle, date, évènement) et la vue de tout ce qui est planifié."
+reglage = "veilleur.automatisations"
+
+[[outil]]
+nom = "automatisations"
+risque = "action"
+note = "créer, modifier, supprimer : accord du propriétaire ; une automatisation passe par la garde, origine planifiée (jamais critique, jamais d'accord)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if action != \"lister\" and _child()"
+portee = "creer, modifier, supprimer"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"automatisation_creer\""
+portee = "creer"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "\"automatisation_modifier\""
+portee = "modifier"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "\"automatisation_supprimer\""
+portee = "supprimer"
+
+[besoins]
+lus = ["veilleur.automatisations"]

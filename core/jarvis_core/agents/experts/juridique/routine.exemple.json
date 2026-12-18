@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-juridique",
+  "nom": "échéances des contrats",
+  "declencheur": "cron:0 9 1 * *",
+  "action": {
+   "type": "phrase",
+   "texte": "Liste les contrats qui arrivent à échéance ou à renouvellement dans les deux mois, avec le préavis. Lecture seule.",
+   "expert": "juridique"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

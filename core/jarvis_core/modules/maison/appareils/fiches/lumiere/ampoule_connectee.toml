@@ -1,0 +1,86 @@
+id = "ampoule_connectee"
+nom = "Ampoule connectée"
+fabricant = "Divers"
+famille = "lumiere"
+categorie = "eclairage"
+generique = true
+resume = "Ampoule ou ruban LED connecté."
+
+[identifier]
+ha_integration = ["hue", "zha", "mqtt", "tplink", "wiz", "matter"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque, Zigbee ou Matter (light)"]
+note = "Jarvis allume, éteint, règle la luminosité et la teinte de blanc (et la couleur selon le modèle)."
+raccorder = "L'appairer au pont, à la passerelle Zigbee ou ajouter l'intégration de la marque."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "sun"
+voie = "ha"
+domaine = "light"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "light"
+service = "turn_off"
+
+[[action]]
+cle = "basculer"
+libelle = "Basculer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "light"
+service = "toggle"
+
+[[action]]
+cle = "lum_100"
+libelle = "Pleine lumière"
+groupe = "Réglages"
+icone = "plus"
+voie = "ha"
+domaine = "light"
+service = "turn_on"
+donnees = { brightness_pct = 100 }
+
+[[action]]
+cle = "lum_30"
+libelle = "Lumière douce (30 %)"
+groupe = "Réglages"
+icone = "moins"
+voie = "ha"
+domaine = "light"
+service = "turn_on"
+donnees = { brightness_pct = 30 }
+
+[[action]]
+cle = "blanc_chaud"
+libelle = "Blanc chaud"
+groupe = "Réglages"
+icone = "sun"
+voie = "ha"
+domaine = "light"
+service = "turn_on"
+donnees = { color_temp_kelvin = 2700 }
+
+[[action]]
+cle = "blanc_froid"
+libelle = "Blanc froid"
+groupe = "Réglages"
+icone = "sun"
+voie = "ha"
+domaine = "light"
+service = "turn_on"
+donnees = { color_temp_kelvin = 5000 }
+
+[caracteristiques]
+"Protocoles courants" = "Zigbee, Wi-Fi, Bluetooth, Matter"

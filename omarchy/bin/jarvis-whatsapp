@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# WhatsApp Web PERMANENT sur ce poste.
+#   - profil DÉDIÉ (~/.local/share/jarvis/whatsapp-profile) : il survit aux nettoyages et aux changements de thème du navigateur ;
+#     il est sauvegardé avec ~/.local/share/jarvis (backup.sh) et restauré par la réinstallation → plus de QR code à rescanner ;
+#   - lancé à l'ouverture de session (jarvis-whatsapp.service), caché dans le bureau « special:whatsapp » : il reste connecté
+#     et reçoit les messages (notifications du bureau) sans occuper l'écran ;
+#   - Jarvis le pilote par le port de débogage local (127.0.0.1:9444) : UNE seule session, celle que tu vois.
+# Usage : jarvis-whatsapp run | reveal | hide | toggle | status
+set -uo pipefail
+PROFILE="${JARVIS_WHATSAPP_PROFILE:-$HOME/.local/share/jarvis/whatsapp-profile}"
+PORT="${JARVIS_WHATSAPP_PORT:-9444}"
+URL="https://web.whatsapp.com/"
+SPECIAL="special:whatsapp"
+
+cdp_up() { curl -fs -m 2 "http://127.0.0.1:$PORT/json/version" >/dev/null 2>&1; }
+
+win() {   # adresse de la fenêtre WhatsApp (vide si absente)
+  hyprctl clients -j 2>/dev/null | python3 -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if "web.whatsapp.com" in (c.get("class", "") + c.get("initialClass", "")):
+        print(c["address"], c["workspace"]["name"]); break'
+}
+
+hypr() { hyprctl dispatch "$1" >/dev/null 2>&1; }
+
+hide() {
+  read -r a _ <<<"$(win)"; [[ -n ${a:-} ]] || return 0
+  hypr "hl.dsp.window.move({ window = \"address:$a\", workspace = \"$SPECIAL\", follow = false })"
+}
+
+reveal() {   # sur le bureau courant, au premier plan
+  cdp_up || { systemctl --user start jarvis-whatsapp.service 2>/dev/null || start_bg; sleep 8; }
+  read -r a _ <<<"$(win)"; [[ -n ${a:-} ]] || return 1
+  ws=$(hyprctl activeworkspace -j | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  hypr "hl.dsp.window.move({ window = \"address:$a\", workspace = \"$ws\", follow = false })"
+  hypr "hl.dsp.focus({ window = \"address:$a\" })"
+}
+
+start_bg() { setsid systemd-run --user --quiet --collect -- "$0" run >/dev/null 2>&1 || setsid "$0" run >/dev/null 2>&1 & }
+
+run() {      # premier plan (c'est l'unité systemd qui l'exécute) : Chromium + rangement de la fenêtre dans le bureau caché
+  mkdir -p "$PROFILE"
+  cdp_up && exec sleep infinity       # déjà lancé (autre instance) : rien à refaire
+  (
+    for _ in $(seq 1 60); do
+      sleep 1
+      read -r a ws <<<"$(win)"
+      if [[ -n ${a:-} ]]; then
+        # Jamais de QR à scanner caché : le profil est neuf (pas de session) → on la laisse visible pour le lier au téléphone.
+        [[ -f "$PROFILE/.linked" ]] && hide
+        break
+      fi
+    done
+  ) &
+  exec chromium --user-data-dir="$PROFILE" --remote-debugging-port="$PORT" --remote-allow-origins=http://127.0.0.1 \
+       --no-first-run --no-default-browser-check --app="$URL"
+}
+
+case "${1:-toggle}" in
+  run) run ;;
+  reveal) reveal ;;
+  hide) hide ;;
+  toggle) read -r _ ws <<<"$(win)"; if [[ ${ws:-} == "$SPECIAL" || -z ${ws:-} ]]; then reveal; else hide; fi ;;
+  linked) touch "$PROFILE/.linked" ;;   # à lancer une fois le QR code scanné : les prochains démarrages restent cachés
+  bar)   # module de la barre (icône en haut) : état en JSON
+    if ! cdp_up; then echo '{"text": "󰖣", "tooltip": "WhatsApp arrêté — clic : le relancer"}'
+    else read -r _ ws <<<"$(win)"
+      if [[ ${ws:-} == "$SPECIAL" ]]; then echo '{"text": "󰖣", "tooltip": "WhatsApp (connecté, caché) — clic : l'"'"'afficher"}'
+      else echo '{"text": "󰖣 ●", "tooltip": "WhatsApp affiché — clic : le ranger"}'; fi
+    fi ;;
+  status) cdp_up && echo "WhatsApp : lancé ($(win))" || { echo "WhatsApp : arrêté"; exit 1; } ;;
+  *) echo "usage : jarvis-whatsapp run|reveal|hide|toggle|linked|bar|status" >&2; exit 2 ;;
+esac

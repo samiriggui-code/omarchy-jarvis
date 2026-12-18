@@ -1,0 +1,8 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "mcp"
+nom = "Serveurs MCP extérieurs"
+description = "Les serveurs MCP d'ailleurs que le cerveau peut utiliser, déclarés dans jarvis.toml ([[mcp.serveur]]) : aucun par défaut."
+modules = []

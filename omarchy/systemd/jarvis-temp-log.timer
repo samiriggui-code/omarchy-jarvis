@@ -1,0 +1,10 @@
+[Unit]
+Description=JARVIS : température du processeur, chaque minute
+
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=60
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

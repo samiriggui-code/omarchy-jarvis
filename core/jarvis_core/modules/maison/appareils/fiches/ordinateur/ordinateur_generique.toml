@@ -1,0 +1,50 @@
+id = "ordinateur_generique"
+nom = "Ordinateur"
+fabricant = "Divers"
+famille = "ordinateur"
+categorie = "informatique"
+generique = true
+resume = "Ordinateur de bureau ou mini-PC."
+
+[identifier]
+type_reseau = ["workstation"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — Wake-on-LAN (si configuré)"]
+note = "Jarvis voit s'il est allumé ; avec un interrupteur Wake-on-LAN, il peut le réveiller."
+raccorder = "Activer le Wake-on-LAN (BIOS et système) et ajouter l'interrupteur « wake_on_lan » dans Home Assistant."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "reveiller"
+entite = ["wake", "wol", "reveil"]
+libelle = "Réveiller (Wake-on-LAN)"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "appareil"
+confirmer = true
+
+[[parametre]]
+libelle = "Wake-on-LAN"
+voie = "appareil"
+description = "BIOS › options d'alimentation."
+
+[caracteristiques]
+"Systèmes" = "Windows, macOS, Linux"

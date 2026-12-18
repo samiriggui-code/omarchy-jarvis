@@ -1,0 +1,139 @@
+id = "lave_linge_samsung_smartthings"
+nom = "Lave-linge Samsung connecté (SmartThings)"
+fabricant = "Samsung"
+famille = "lave_linge"
+categorie = "electromenager"
+generique = false
+resume = "Lave-linge Samsung en Wi-Fi : Jarvis suit le cycle (programme, phase, heure de fin, consommation)."
+
+[identifier]
+ha_fabricant = ["Samsung"]
+ha_integration = ["smartthings"]
+fabricant_reseau = ["Samsung"]
+nom_reseau = ["samsungwasher"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration SmartThings"]
+note = "Jarvis lit l'état de la machine, la phase du cycle (lavage, rinçage, essorage…), l'heure de fin, la puissance et l'énergie. Démarrer, mettre en pause, arrêter ou changer température, essorage et rinçages ne marche que si la commande à distance est activée sur la machine (capteur « Contrôle à distance »)."
+raccorder = "Ajouter l'intégration « SmartThings » (compte Samsung) dans Home Assistant. Pour piloter un cycle : préparer le linge, choisir le programme puis activer la commande à distance sur le lave-linge (touche Smart Control selon les modèles)."
+
+[[action]]
+cle = "demarrer"
+libelle = "Démarrer le cycle"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "select"
+service = "select_option"
+donnees = { option = "run" }
+confirmer = true
+
+[[action]]
+cle = "pause"
+libelle = "Mettre en pause"
+groupe = "Lecture"
+icone = "pause"
+voie = "ha"
+domaine = "select"
+service = "select_option"
+donnees = { option = "pause" }
+
+[[action]]
+cle = "arreter"
+libelle = "Arrêter le cycle"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "select"
+service = "select_option"
+donnees = { option = "stop" }
+confirmer = true
+
+[[action]]
+cle = "ou_en_est"
+libelle = "Où en est le cycle ?"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "où en est {nom} ?"
+
+[[action]]
+cle = "fin"
+libelle = "Heure de fin"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "à quelle heure finit {nom} ?"
+
+[[action]]
+cle = "consommation"
+libelle = "Consommation"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien a consommé {nom} ?"
+
+[[action]]
+cle = "prevenir"
+libelle = "Me prévenir à la fin"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "préviens-moi quand {nom} aura fini"
+
+[[action]]
+cle = "commande_distance"
+libelle = "Activer la commande à distance"
+groupe = "Réglages"
+icone = "wifi"
+voie = "appareil"
+
+[[action]]
+cle = "programme"
+libelle = "Choisir le programme"
+groupe = "Réglages"
+icone = "menu"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Température de l'eau"
+voie = "ha"
+domaine = "select"
+description = "Sélection SmartThings (commande à distance activée)."
+
+[[parametre]]
+libelle = "Essorage"
+voie = "ha"
+domaine = "select"
+description = "Vitesse d'essorage (commande à distance activée)."
+
+[[parametre]]
+libelle = "Niveau de salissure"
+voie = "ha"
+domaine = "select"
+description = "Sélection SmartThings (commande à distance activée)."
+
+[[parametre]]
+libelle = "Rinçages"
+voie = "ha"
+domaine = "number"
+description = "Nombre de rinçages (commande à distance activée)."
+
+[[parametre]]
+libelle = "Trempage bulles"
+voie = "ha"
+domaine = "switch"
+description = "Option Bubble Soak, sur les modèles qui l'ont."
+
+[[parametre]]
+libelle = "Programme"
+voie = "appareil"
+description = "Lu par Jarvis (mode de lavage) ; se choisit sur la machine."
+
+[caracteristiques]
+"Capacité" = "8 kg"
+"Connexion" = "Wi-Fi, application SmartThings"
+"Capteurs" = "état de la machine, état de la tâche, heure de fin, mode de lavage, puissance, énergie"
+"Commande à distance" = "démarrage, pause et arrêt seulement après activation sur la machine"
+"Modèle exact" = "non identifié — étiquette du hublot ou application SmartThings"

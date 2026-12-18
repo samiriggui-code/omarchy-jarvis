@@ -1,0 +1,18 @@
+id = "tineco"
+nom = "Aspirateur Tineco"
+fabricant = "Tineco"
+famille = "aspirateur"
+categorie = "electromenager"
+generique = false
+resume = "Aspirateur Tineco connecté en Wi-Fi. Le modèle exact n'est pas annoncé sur le réseau."
+
+[identifier]
+nom_modele = ["tineco"]
+
+[pilotage]
+niveau = "non_pilotable"
+voies = []
+note = "Jarvis voit s'il est connecté au Wi-Fi, rien de plus : il n'est pas raccordé à Home Assistant. Ses réglages se font sur l'appareil ou dans l'appli Tineco."
+
+[caracteristiques]
+"Réseau" = "Wi-Fi 2,4 GHz"

@@ -1,0 +1,21 @@
+# Lave-linge Samsung (SmartThings) : fin de cycle — 2026-10-12.
+#
+# La machine passe de « run » à « stop » : une notification dans Home Assistant (et, une fois l'application Home Assistant
+# installée sur un téléphone, une notification poussée : ajouter son service notify.mobile_app_… à « action »).
+
+automation:
+  - id: jarvis_lave_linge_fin_de_cycle
+    alias: Lave-linge — fin de cycle
+    description: Prévient quand la machine a fini.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.buanderie_lave_linge_etat_de_la_machine
+        from: run
+        to: stop
+    actions:
+      - action: persistent_notification.create
+        data:
+          notification_id: lave_linge_fin
+          title: Lave-linge
+          message: "Le cycle est terminé ({{ now().strftime('%H:%M') }}). Le linge peut être sorti."

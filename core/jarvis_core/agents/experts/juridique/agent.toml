@@ -1,0 +1,16 @@
+# Expert de Jarvis (plan des 14 agents, 17 nov. 2026) : offert à Jarvis seulement quand JARVIS_EXPERTS est allumé
+# (coupé par défaut). `mcp` : serveurs conseillés, actifs seulement s'ils sont déclarés dans jarvis.toml
+# ([[mcp.serveur]]) ; sinon ignorés. Leurs fiches de référence : connexions/mcp/catalogue.toml.
+[agent]
+id = "juridique"
+nom = "Juridique"
+description = "Le juridique courant : pré-lecture de contrats, modèles (accord de confidentialité), veille RGPD, échéances des contrats, en lecture et en brouillons. À appeler pour relire un contrat ou préparer un modèle. Il ne remplace pas un avocat."
+modele = "inherit"
+personnalite = "ISTJ"
+genre = "m"
+avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
+
+[outils]
+noms = ["lire_fichier", "document", "note_read", "note_search", "Read", "Grep", "WebSearch", "WebFetch", "connaissances"]
+modules = []
+mcp = ["notion"]

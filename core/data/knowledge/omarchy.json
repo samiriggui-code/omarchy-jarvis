@@ -1,0 +1,18 @@
+{
+  "source": "omarchy.org (consulté le 7 octobre 2026)",
+  "nom": "Omarchy",
+  "slogan": "Beautiful, fun & agentic Linux — l'OS malléable à l'ère des agents",
+  "createur": "DHH (David Heinemeier Hansson, créateur de Ruby on Rails, cofondateur de 37signals)",
+  "base": "Distribution Linux construite sur Arch Linux, avec Hyprland (gestionnaire de fenêtres en mosaïque) et Quickshell (barre et plugins)",
+  "but": [
+    "Rendre Linux simple : installation en moins de deux minutes, réglages « omakase » (le choix du chef) beaux et complets dès le départ.",
+    "OS « agentique » : des agents IA (Claude, Codex, Copilot…) installés et outillés pour comprendre, réparer et modifier tout le système — un plantage se diagnostique d'un clic.",
+    "Malléable : thèmes, plugins, applis — tout se change, et on peut demander à son agent de le faire."
+  ],
+  "equipe": "Omarchy Core (DHH, Ryan R. Hughes, Tobi Lütke de Shopify, ThePrimeagen à l'assurance qualité agentique…), équipes Sécurité, Design, M (Mac), Dragon (Snapdragon) et Rangers",
+  "fondation": "Omacom Foundation : 21,7 millions de dollars de promesses de dons (mécènes : Tobi Lütke, Patrick Collison, Michael Dell, Jack Dorsey ; entreprises : DigitalOcean, Alibaba Cloud, Meta, OpenAI, 1Password, 37signals…)",
+  "communaute": {"github_etoiles": 44130, "contributeurs": 553, "pull_requests": 6983, "telechargements_annee_1": 1245204,
+                  "plugins": "des milliers de plugins communautaires", "lieux": "Discord, meetups dans le monde entier"},
+  "version_installee": "Omarchy 4.0.4 (Quattro)",
+  "jarvis": "JARVIS est une couche d'assistant vocal posée AU-DESSUS d'Omarchy : il se sert de ses commandes, de son shell et de ses agents pour piloter tout le système à la voix. Il n'est pas un élément de la barre (l'orbe dans la barre n'est que son indicateur)."
+}

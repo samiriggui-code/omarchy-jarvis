@@ -1,0 +1,16 @@
+# Expert de Jarvis (plan des 14 agents, 17 nov. 2026) : offert à Jarvis seulement quand JARVIS_EXPERTS est allumé
+# (coupé par défaut). `mcp` : serveurs conseillés, actifs seulement s'ils sont déclarés dans jarvis.toml
+# ([[mcp.serveur]]) ; sinon ignorés. Leurs fiches de référence : connexions/mcp/catalogue.toml.
+[agent]
+id = "seo"
+nom = "Webmaster SEO"
+description = "Le référencement des sites : audit SEO, positions, contenus à améliorer, rédaction optimisée. À appeler pour auditer une page ou un site, préparer le rapport SEO ou réécrire une page pour le référencement. Publier ou modifier une page reste à Jarvis, avec l'accord."
+modele = "inherit"
+personnalite = "ENTP"
+genre = "m"
+avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
+
+[outils]
+noms = ["document", "spreadsheet", "WebSearch", "WebFetch", "connaissances"]
+modules = []
+mcp = ["gsms-seo", "wordpress", "posthog", "search-console"]

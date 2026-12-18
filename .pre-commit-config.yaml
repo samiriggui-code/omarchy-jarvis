@@ -1,0 +1,24 @@
+# Crochet de commit (pre-commit). Pose avec :  pre-commit install   (non fait ici ; à lancer par samir)
+# Mêmes vérifications que `cd core && make verifier`, sur le code RANGÉ seulement (listes RANGES et TYPES du Makefile) :
+# si ces listes changent dans core/Makefile, elles changent ici (les tests de cohérence le disent).
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff (code rangé)
+        language: system
+        pass_filenames: false
+        always_run: true
+        entry: make -C core lint-rapide
+      - id: mypy
+        name: mypy (TYPES)
+        language: system
+        pass_filenames: false
+        always_run: true
+        entry: make -C core types
+      - id: tests-rapides
+        name: tests rapides
+        language: system
+        pass_filenames: false
+        always_run: true
+        entry: bash -c 'cd core && .venv/bin/python -m jarvis_core.tests --lies'

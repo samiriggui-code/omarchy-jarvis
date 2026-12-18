@@ -1,0 +1,35 @@
+id = "detecteur_mouvement"
+nom = "Détecteur de mouvement"
+fabricant = "Divers"
+famille = "detecteur"
+categorie = "capteurs"
+generique = true
+resume = "Capteur de présence ou de mouvement."
+
+[identifier]
+ha_integration = ["zha", "mqtt"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — Zigbee (ZHA / Zigbee2MQTT), Hue ou intégration de la marque"]
+note = "Jarvis sait s'il y a du mouvement et lit souvent la luminosité et la pile."
+raccorder = "L'appairer à la passerelle Zigbee (ou au pont Hue)."
+
+[[action]]
+cle = "etat"
+libelle = "Mouvement ?"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "y a-t-il du mouvement sur {nom} ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[caracteristiques]
+"Capteurs courants" = "mouvement, luminosité, pile, parfois température"

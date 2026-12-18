@@ -1,0 +1,7 @@
+# Équipe (plan des 14 agents) : Jarvis coordonne ; l'équipe choisit seulement quels experts lui sont offerts.
+[equipe]
+id = "contenu"
+nom = "Contenu"
+description = "Ce qui se publie : la veille apporte les sujets, le contenu écrit, le SEO optimise, le design fait les visuels. Tout reste en brouillon jusqu'à l'accord."
+coordinateur = "jarvis"
+membres = ["seo", "contenu", "design", "veille"]

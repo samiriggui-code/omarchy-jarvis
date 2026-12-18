@@ -1,0 +1,11 @@
+[Unit]
+Description=JARVIS — nettoyage du son des enregistrements d'écran (~/Videos)
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-clean-recording --watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

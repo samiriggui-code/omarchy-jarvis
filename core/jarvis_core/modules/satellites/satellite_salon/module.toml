@@ -1,0 +1,59 @@
+# Module « Satellite du salon » (Satellites). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "satellite_salon"
+destination = "satellites"
+nom = "Satellite du salon"
+ordre = 1
+mission = "Le Raspberry Pi du salon : son état réel, sa caméra, son journal, et son déploiement."
+
+[[outil]]
+nom = "satellite"
+risque = "lecture"
+
+[[outil]]
+nom = "pieces"
+risque = "action"
+note = "routage des capacités par pièce (routage.py) : état par pièce, dire une phrase dans une pièce"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : les annonces"
+portee = "dire"
+
+[[outil]]
+nom = "pi"
+risque = "critique"
+note = "commandes sur une autre machine (dont sudo) et copie d'un projet ; « commande » : lecture libre, le reste critique (copier n'a pas d'accord : il ne fait qu'écraser le dossier du projet sur le Pi)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "pwgate"
+appel = "pwgate.saisir("
+portee = "cle et sudo : mot de passe du Pi"
+
+[[outil.garde]]
+id = "command_impact"
+appel = "command_impact.classify(cmd)"
+portee = "commande"
+
+[[outil.garde]]
+id = "critique"
+appel = "\"pi_commande\", user, hote, cmd"
+portee = "commande qui n'est pas une lecture évidente"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+# Pas de sonde réseau : on ne touche au Pi du salon qu'avec l'accord de samir (CLAUDE.md).
+[besoins]
+lus = ["appareils.satellite_url", "appareils.salon_oreille_url", "appareils.salon_camera_url", "serveurs.pi_utilisateur", "serveurs.pi_cle"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+reglages = ["serveurs.pi_hote"]
+
+[besoins.option]
+secrets = ["JARVIS_SALON_TOKEN"]
+
+[sante]
+sondes = ["http:appareils.satellite_url/health"]

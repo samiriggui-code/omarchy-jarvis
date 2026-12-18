@@ -1,0 +1,49 @@
+id = "telephone_android"
+nom = "Téléphone Android"
+fabricant = "Divers"
+famille = "telephone"
+categorie = "mobiles"
+generique = true
+resume = "Smartphone sous Android."
+
+[identifier]
+fabricant_reseau = ["Samsung", "Xiaomi", "Google", "OnePlus", "Oppo", "Motorola", "Huawei"]
+type_reseau = ["smartphone"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — application compagnon"]
+note = "Jarvis voit s'il est à la maison ; avec l'application Home Assistant, il lit la batterie et lui envoie des notifications."
+raccorder = "Installer l'application Home Assistant (compagnon) sur l'appareil et la relier à Home Assistant : batterie, présence, notifications."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser le téléphone"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse MAC aléatoire"
+voie = "appareil"
+description = "La désactiver pour le Wi-Fi de la maison, sinon il change d'identité."
+
+[caracteristiques]
+"Système" = "Android"
+"Liaison Home Assistant" = "application compagnon (capteurs, notifications)"

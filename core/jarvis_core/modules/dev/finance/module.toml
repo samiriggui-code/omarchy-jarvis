@@ -1,0 +1,13 @@
+# Module « Finance » (Dev). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "finance"
+destination = "dev"
+nom = "Finance"
+ordre = 5
+mission = "IchiVol, l'application de trading (portefeuilles virtuels), en lecture seule."
+
+[[outil]]
+nom = "ichivol"
+risque = "lecture"

@@ -1,0 +1,43 @@
+id = "amazon_echo"
+nom = "Amazon Echo"
+fabricant = "Amazon"
+famille = "assistant"
+categorie = "multimedia"
+generique = true
+resume = "Enceinte connectée Amazon avec Alexa."
+
+[identifier]
+ha_fabricant = ["Amazon"]
+ha_integration = ["alexa_devices"]
+fabricant_reseau = ["Amazon"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration Alexa Devices (annonces, paroles, capteurs)"]
+note = "Par Home Assistant, Jarvis peut lui faire dire une phrase ou une annonce ; la musique et Alexa restent dans l'application Alexa."
+raccorder = "Ajouter l'intégration « Alexa Devices » (compte Amazon) dans Home Assistant."
+
+[[action]]
+cle = "annonce"
+libelle = "Faire une annonce"
+groupe = "Applications"
+icone = "mic"
+voie = "jarvis"
+demande = "annonce sur {nom} : le repas est prêt"
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[parametre]]
+libelle = "Ne pas déranger"
+voie = "appareil"
+description = "Application Alexa."
+
+[caracteristiques]
+"Assistant" = "Amazon Alexa"
+"Liaison" = "Wi-Fi, Bluetooth"

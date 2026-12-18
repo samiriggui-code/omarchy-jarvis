@@ -1,0 +1,17 @@
+# Hook pacman de Jarvis (cahier des charges §5.2, découverte) : après l'installation d'un paquet, un évènement
+# « nouveau logiciel » est écrit pour Jarvis, qui cherche le module qui le couvre ou propose d'en forger un.
+# NON installé par Jarvis. Installation (par le propriétaire, avec sudo) :
+#   sudo install -D -o root -g root -m 0755 omarchy/bin/jarvis-decouverte-paquet /usr/local/bin/jarvis-decouverte-paquet
+#   sudo install -D -o root -g root -m 0644 omarchy/hooks/jarvis-decouverte.hook /etc/pacman.d/hooks/jarvis-decouverte.hook
+# Essai à blanc (sans root, sans pacman) :
+#   echo freecad | omarchy/bin/jarvis-decouverte-paquet --tous --sans-pacman --spool /tmp/essai.jsonl
+[Trigger]
+Operation = Install
+Type = Package
+Target = *
+
+[Action]
+Description = Jarvis : signale les nouveaux logiciels installés
+When = PostTransaction
+Exec = /usr/local/bin/jarvis-decouverte-paquet
+NeedsTargets

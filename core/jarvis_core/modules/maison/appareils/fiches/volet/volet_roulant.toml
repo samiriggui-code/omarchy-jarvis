@@ -1,0 +1,56 @@
+id = "volet_roulant"
+nom = "Volet roulant"
+fabricant = "Divers"
+famille = "volet"
+categorie = "ouvrants"
+generique = true
+resume = "Volet roulant motorisé connecté."
+
+[identifier]
+ha_integration = ["overkiz", "somfy_mylink", "shelly", "zha", "mqtt"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — Somfy (Overkiz/TaHoma), module Shelly, Zigbee… (cover)"]
+note = "Jarvis ouvre, ferme, arrête et place le volet à une position."
+raccorder = "Ajouter l'intégration de la box ou du module du volet."
+
+[[action]]
+cle = "ouvrir"
+libelle = "Ouvrir"
+groupe = "Réglages"
+icone = "up"
+voie = "ha"
+domaine = "cover"
+service = "open_cover"
+
+[[action]]
+cle = "fermer"
+libelle = "Fermer"
+groupe = "Réglages"
+icone = "down"
+voie = "ha"
+domaine = "cover"
+service = "close_cover"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêter"
+groupe = "Réglages"
+icone = "stop"
+voie = "ha"
+domaine = "cover"
+service = "stop_cover"
+
+[[action]]
+cle = "mi"
+libelle = "Mi-hauteur"
+groupe = "Réglages"
+icone = "moins"
+voie = "ha"
+domaine = "cover"
+service = "set_cover_position"
+donnees = { position = 50 }
+
+[caracteristiques]
+"Protocoles courants" = "io-homecontrol, RTS, Zigbee, Wi-Fi"

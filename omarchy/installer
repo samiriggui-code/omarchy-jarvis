@@ -1,0 +1,12 @@
+#!/bin/bash
+# Pose les unités systemd, les raccourcis Hyprland et les commandes jarvis-* de Jarvis (étape 11 du chantier).
+# À BLANC PAR DÉFAUT : affiche ce qui serait posé, n'écrit rien.
+#   omarchy/installer                      à blanc, dans $HOME
+#   omarchy/installer --cible /tmp/essai   à blanc, comme si $HOME était /tmp/essai
+#   omarchy/installer --poser              pose vraiment (rien n'est démarré ni activé)
+# Le détail est dans core/jarvis_core/installation.py ; install.sh et bootstrap.sh (machine neuve) ne changent pas.
+set -euo pipefail
+repo=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd -P)
+py=$repo/core/.venv/bin/python
+[[ -x $py ]] || py=python3
+PYTHONPATH="$repo/core${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m jarvis_core.installation "$@"

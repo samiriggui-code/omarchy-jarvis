@@ -1,0 +1,59 @@
+id = "apple_ipad"
+nom = "Apple iPad"
+fabricant = "Apple"
+famille = "tablette"
+categorie = "mobiles"
+generique = true
+resume = "Tablette Apple sous iPadOS."
+
+[identifier]
+mdns_service = ["_companion-link._tcp"]
+fabricant_reseau = ["Apple"]
+nom_reseau = ["ipad"]
+type_reseau = ["tablet"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — application compagnon (si installée)"]
+note = "Jarvis voit s'il est connecté ; avec l'application Home Assistant, il lit la batterie et lui envoie des notifications."
+raccorder = "Installer l'application Home Assistant sur l'iPad."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[action]]
+cle = "airplay"
+libelle = "Recopier l'écran (AirPlay)"
+groupe = "Applications"
+icone = "apps"
+voie = "appareil"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (Localiser)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse Wi-Fi privée"
+voie = "appareil"
+description = "Réglages › Wi-Fi › réseau : la désactiver pour qu'il soit reconnu."
+
+[caracteristiques]
+"Système" = "iPadOS"
+"Réseau" = "Wi-Fi ; versions cellulaires selon les modèles"
+"Services" = "AirPlay, Handoff, Continuité"

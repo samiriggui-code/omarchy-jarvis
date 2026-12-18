@@ -1,0 +1,20 @@
+id = "objet_connecte_wifi"
+nom = "Objet connecté Wi-Fi (puce Espressif)"
+fabricant = "Divers"
+famille = "capteur"
+categorie = "capteurs"
+generique = true
+resume = "Un objet connecté bâti sur une puce Wi-Fi Espressif (ESP8266, ESP32) : prise, interrupteur, capteur, climatiseur, robot… La puce ne dit pas ce qu'est l'objet."
+
+[identifier]
+fabricant_reseau = ["Espressif"]
+
+[pilotage]
+niveau = "non_pilotable"
+voies = []
+note = "Jarvis le voit sur le réseau, sans savoir encore ce que c'est ni le piloter."
+raccorder = "L'ajouter à Home Assistant par l'intégration de sa marque, ou ESPHome / Tuya / Shelly selon le cas : il prendra alors sa vraie fiche."
+
+[caracteristiques]
+"Puce" = "Espressif (ESP8266 ou ESP32)"
+"Réseau" = "Wi-Fi 2,4 GHz"

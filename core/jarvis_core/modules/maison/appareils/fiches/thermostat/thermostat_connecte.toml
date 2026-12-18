@@ -1,0 +1,93 @@
+id = "thermostat_connecte"
+nom = "Thermostat connecté"
+fabricant = "Divers"
+famille = "thermostat"
+categorie = "climat"
+generique = true
+resume = "Thermostat d'ambiance connecté (Netatmo, Tado, Nest…)."
+
+[identifier]
+ha_integration = ["netatmo", "tado", "nest", "ecobee", "matter"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration du thermostat (climate)"]
+note = "Jarvis lit la température et règle la consigne, le mode (chauffage, arrêt) et le préréglage (éco, absent…)."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "temperature"
+libelle = "Température actuelle"
+groupe = "Réglages"
+icone = "thermo"
+voie = "jarvis"
+demande = "quelle température fait-il selon {nom} ?"
+
+[[action]]
+cle = "consigne_19"
+libelle = "Consigne 19 °C"
+groupe = "Réglages"
+icone = "thermo"
+voie = "ha"
+domaine = "climate"
+service = "set_temperature"
+donnees = { temperature = 19 }
+
+[[action]]
+cle = "consigne_17"
+libelle = "Consigne 17 °C"
+groupe = "Réglages"
+icone = "thermo"
+voie = "ha"
+domaine = "climate"
+service = "set_temperature"
+donnees = { temperature = 17 }
+
+[[action]]
+cle = "chauffage"
+libelle = "Mode chauffage"
+groupe = "Alimentation"
+icone = "sun"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "heat" }
+
+[[action]]
+cle = "arret"
+libelle = "Arrêter le chauffage"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "off" }
+confirmer = true
+
+[[action]]
+cle = "eco"
+libelle = "Préréglage éco"
+groupe = "Réglages"
+icone = "moon"
+voie = "ha"
+domaine = "climate"
+service = "set_preset_mode"
+donnees = { preset_mode = "eco" }
+
+[[action]]
+cle = "absent"
+libelle = "Préréglage absent"
+groupe = "Réglages"
+icone = "moon"
+voie = "ha"
+domaine = "climate"
+service = "set_preset_mode"
+donnees = { preset_mode = "away" }
+
+[[parametre]]
+libelle = "Planning"
+voie = "appareil"
+description = "Application de la marque."
+
+[caracteristiques]
+"Entité Home Assistant" = "climate (consigne, mode, préréglages)"

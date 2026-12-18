@@ -1,0 +1,88 @@
+{
+  "titre": "Volcans et séismes",
+  "niveau": "CM2 — Sciences : la planète Terre, les phénomènes géologiques",
+  "credits": "Schémas : Wikimedia Commons (Volcano scheme, Epicenter Hypocenter — CC BY-SA ; Tectonic plates-fr — domaine public ; Hawaiian Eruption — CC BY-SA 4.0)",
+  "fiche": [
+    {"titre": "La Terre, une planète vivante",
+     "points": [
+       "La Terre est formée de couches : la croûte (en surface, là où on vit), le manteau (très chaud), puis le noyau (au centre).",
+       "La croûte est découpée en grandes plaques, comme les morceaux d'un puzzle : les plaques tectoniques.",
+       "Ces plaques bougent très lentement (quelques centimètres par an, comme la pousse des ongles).",
+       "La plupart des volcans et des séismes se trouvent là où les plaques se touchent."
+     ]},
+    {"titre": "Le volcan",
+     "points": [
+       "Sous le volcan, la roche est si chaude qu'elle fond : c'est le magma. Il est stocké dans la chambre magmatique.",
+       "Le magma monte par la cheminée et sort par le cratère, en haut du volcan.",
+       "Quand il sort à l'air libre, le magma s'appelle la lave. La lave qui descend la pente forme une coulée de lave.",
+       "Le volcan est une montagne (le cône) construite par les couches de lave et de cendres de chaque éruption.",
+       "Un volcan peut être actif (il peut encore entrer en éruption) ou éteint."
+     ]},
+    {"titre": "Deux types d'éruptions",
+     "points": [
+       "Éruption effusive (volcan « rouge ») : la lave est très liquide et coule en longues coulées. Exemple : le Piton de la Fournaise à La Réunion, le Kīlauea à Hawaï.",
+       "Éruption explosive (volcan « gris ») : la lave est épaisse, le gaz reste coincé puis tout explose ; on voit des nuages de cendres et des nuées ardentes. Exemple : la montagne Pelée en Martinique.",
+       "En France métropolitaine, les volcans d'Auvergne (comme le puy de Dôme) sont éteints."
+     ]},
+    {"titre": "Le séisme (tremblement de terre)",
+     "points": [
+       "Un séisme est une secousse du sol : les roches se cassent brusquement en profondeur, le long d'une faille.",
+       "L'endroit en profondeur où la roche casse s'appelle le foyer (ou hypocentre).",
+       "Le point à la surface, juste au-dessus du foyer, s'appelle l'épicentre : c'est là que la secousse est la plus forte.",
+       "La secousse voyage dans le sol sous forme d'ondes sismiques, comme les ronds dans l'eau quand on jette un caillou.",
+       "On mesure les séismes avec un sismographe ; leur force (magnitude) se donne sur l'échelle de Richter."
+     ]},
+    {"titre": "Les risques et comment se protéger",
+     "points": [
+       "On surveille les volcans (capteurs, scientifiques appelés volcanologues) pour prévenir les habitants avant une éruption.",
+       "Dans les régions à risque, on construit des bâtiments plus solides (constructions parasismiques).",
+       "Pendant un séisme : à l'intérieur, se mettre sous une table solide et protéger sa tête ; à l'extérieur, s'éloigner des bâtiments et des fils électriques.",
+       "Après : sortir calmement, ne pas prendre l'ascenseur, écouter les consignes."
+     ]}
+  ],
+  "vocabulaire": {
+    "magma": "roche fondue très chaude sous la terre",
+    "chambre magmatique": "réserve de magma sous le volcan",
+    "cheminée": "conduit par lequel le magma monte",
+    "cratère": "ouverture au sommet du volcan",
+    "lave": "magma sorti à l'air libre",
+    "cône": "la montagne formée par les éruptions",
+    "plaque tectonique": "grand morceau de la croûte terrestre qui bouge",
+    "faille": "cassure dans les roches",
+    "foyer (hypocentre)": "endroit en profondeur où le séisme commence",
+    "épicentre": "point de la surface au-dessus du foyer",
+    "sismographe": "appareil qui enregistre les secousses",
+    "volcanologue": "scientifique qui étudie les volcans"
+  },
+  "schemas": [
+    {"img": "volcan", "titre": "Coupe d'un volcan",
+     "legende": {"1": "chambre magmatique", "3": "cheminée", "10": "cheminée (sommet)", "12": "coulée de lave", "14": "cratère", "15": "nuage de cendres", "9": "couches de lave", "7": "couches de cendres", "11": "petit cône secondaire"}},
+    {"img": "seisme", "titre": "Un séisme",
+     "legende": {"1": "épicentre (à la surface)", "2": "foyer ou hypocentre (en profondeur)", "3": "faille"}},
+    {"img": "plaques", "titre": "Les plaques tectoniques", "legende": {}},
+    {"img": "eruption-hawaienne", "titre": "Une éruption effusive (volcan rouge)",
+     "legende": {"1": "panache de gaz", "2": "fontaine de lave", "3": "cratère", "4": "lac de lave", "6": "coulée de lave", "10": "cheminée", "11": "chambre magmatique"}}
+  ],
+  "quiz": [
+    {"question": "Comment s'appelle la roche fondue qui se trouve sous le volcan ?", "choix": ["Le sable", "Le magma", "La glace"], "reponse": 1, "explication": "Sous le volcan, la roche fond à cause de la chaleur : c'est le magma."},
+    {"question": "Par où le magma monte-t-il dans le volcan ?", "choix": ["Le cratère", "La cheminée", "La coulée"], "reponse": 1, "explication": "Le magma monte par la cheminée, puis sort par le cratère."},
+    {"question": "Comment appelle-t-on le magma quand il sort du volcan ?", "choix": ["La lave", "La cendre", "Le foyer"], "reponse": 0, "explication": "À l'air libre, le magma s'appelle la lave."},
+    {"question": "Sur le schéma du volcan, que montre le numéro 14 ?", "image": "volcan", "choix": ["La chambre magmatique", "Le cratère", "La coulée de lave"], "reponse": 1, "explication": "Le 14 est tout en haut : c'est le cratère, l'ouverture du volcan."},
+    {"question": "Sur le schéma du volcan, que montre le numéro 1 ?", "image": "volcan", "choix": ["La chambre magmatique", "Le nuage de cendres", "Le cône"], "reponse": 0, "explication": "Tout en bas, le réservoir de magma : la chambre magmatique."},
+    {"question": "Un volcan dont la lave coule en longues rivières rouges est un volcan…", "choix": ["explosif (gris)", "effusif (rouge)", "éteint"], "reponse": 1, "explication": "Lave liquide qui coule : éruption effusive, volcan rouge."},
+    {"question": "Un volcan qui fait de grosses explosions et des nuages de cendres est un volcan…", "choix": ["effusif (rouge)", "explosif (gris)", "sous-marin"], "reponse": 1, "explication": "Lave épaisse, gaz bloqué qui explose : éruption explosive, volcan gris."},
+    {"question": "Comment s'appelle l'endroit en profondeur où commence un séisme ?", "image": "seisme", "choix": ["L'épicentre", "Le foyer", "Le cratère"], "reponse": 1, "explication": "En profondeur, c'est le foyer (ou hypocentre). À la surface au-dessus, c'est l'épicentre."},
+    {"question": "Où la secousse d'un séisme est-elle la plus forte ?", "image": "seisme", "choix": ["À l'épicentre", "Très loin du séisme", "Dans le noyau de la Terre"], "reponse": 0, "explication": "L'épicentre est juste au-dessus du foyer : la secousse y est la plus forte."},
+    {"question": "Quel appareil enregistre les secousses d'un séisme ?", "choix": ["Un thermomètre", "Un sismographe", "Un télescope"], "reponse": 1, "explication": "Le sismographe enregistre les ondes sismiques."},
+    {"question": "Pourquoi y a-t-il souvent des volcans et des séismes au même endroit ?", "image": "plaques", "choix": ["Parce qu'il y fait chaud", "Parce que les plaques tectoniques s'y touchent", "Parce qu'il y a la mer"], "reponse": 1, "explication": "Volcans et séismes se trouvent surtout là où les plaques tectoniques se rencontrent."},
+    {"question": "Pendant un séisme, si tu es dans la classe, que dois-tu faire ?", "choix": ["Courir dans l'escalier", "Te mettre sous une table solide et protéger ta tête", "Prendre l'ascenseur"], "reponse": 1, "explication": "Sous une table solide en protégeant sa tête, puis sortir calmement quand ça s'arrête."},
+    {"question": "Comment appelle-t-on le scientifique qui étudie les volcans ?", "choix": ["Un volcanologue", "Un astronome", "Un archéologue"], "reponse": 0, "explication": "Le volcanologue surveille et étudie les volcans."},
+    {"question": "Les volcans d'Auvergne, comme le puy de Dôme, sont…", "choix": ["actifs", "éteints", "sous la mer"], "reponse": 1, "explication": "Les volcans d'Auvergne sont éteints : ils ne font plus d'éruption."}
+  ],
+  "videos": [
+    "1 jour 1 question pourquoi les volcans entrent-ils en éruption",
+    "1 jour 1 question comment se produit un tremblement de terre",
+    "C'est pas sorcier volcans",
+    "Lumni séisme explication enfant"
+  ]
+}

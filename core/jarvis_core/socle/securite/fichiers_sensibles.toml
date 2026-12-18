@@ -1,0 +1,33 @@
+# Ce que les outils de lecture intégrés de Claude (Read, Glob, Grep) ne lisent jamais, en DONNÉES.
+# Lu par `fichiers_sensibles.py` (brique B8 de docs/FEUILLE-DE-ROUTE-MOTEUR.md).
+#
+# `toujours` : les règles que les missions appliquaient déjà (`brain/missions.py`, LECTURES_INTERDITES), reprises telles
+# quelles. `en_plus` : ce qui s'ajoute quand `securite.fichiers_sensibles` est allumé, pour les missions ET pour le
+# cerveau principal (qui n'avait aucune règle quand la lecture libre des fichiers est permise).
+# Idée reprise du `file_policy.py` d'OpenJarvis (liste de noms, liens symboliques suivis), pas son code.
+#
+# Ne concerne ni l'outil `lire_fichier` (sa propre liste, plus large : il refuse aussi « secrets.* » et « token.* »),
+# ni le garde-fou des commits (`modules/dev/projets/chemins_sensibles.py`, qui laisse passer les modèles).
+
+[dossiers]   # sous le dossier personnel : rien de ce qu'ils contiennent n'est lu
+toujours = [".ssh", ".gnupg", ".password-store", ".local/share/keyrings", ".config/gh", ".aws", ".kube"]
+en_plus = [
+    ".docker",                               # config.json : identifiants des registres
+    ".config/gcloud", ".azure", ".config/op", ".config/rclone", ".config/Bitwarden", ".config/keepassxc",
+    ".mozilla", ".config/chromium", ".config/google-chrome", ".config/BraveSoftware",   # cookies, sessions ouvertes
+    ".local/share/jarvis/whatsapp-profile",  # la session WhatsApp de Jarvis
+]
+
+[fichiers_exacts]   # sous le dossier personnel
+toujours = [".claude/.credentials.json"]
+en_plus = [".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc"]
+
+[noms]   # où que soit le fichier ; jokers du shell (`*`), comparés au NOM seul
+toujours = [".env", ".env.*", "*.pem", "*.key", "id_rsa*", "id_ed25519*"]
+en_plus = [
+    "*.env", "*.p12", "*.pfx", "*.jks", "*.keystore", "*.kdbx", "*.gpg", "*.asc", "*.ovpn",
+    "id_ecdsa*", "id_dsa*", "known_hosts", "authorized_keys",
+    ".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc", ".htpasswd",
+    "credentials", "credentials.json", "client_secret*.json", "service-account*.json",
+    "secrets.yaml", "secrets.yml", "secrets.toml", "secrets.json", "acme.json",
+]

@@ -1,0 +1,91 @@
+id = "televiseur_connecte"
+nom = "Téléviseur connecté"
+fabricant = "Divers"
+famille = "tv"
+categorie = "multimedia"
+generique = true
+resume = "Télévision connectée au réseau."
+
+[identifier]
+type_reseau = ["television"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration de la marque (Samsung, LG webOS, Sony Bravia, Philips…)", "Google Cast", "DLNA"]
+note = "Selon la marque, Jarvis l'allume, l'éteint, règle le volume et change de source."
+raccorder = "Ajouter dans Home Assistant l'intégration de la marque de la télé et accepter la demande à l'écran."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[parametre]]
+libelle = "Allumage par le réseau"
+voie = "appareil"
+description = "Wake-on-LAN ou démarrage à distance dans les réglages réseau de la télé."
+
+[caracteristiques]
+"Liaison" = "Wi-Fi ou Ethernet"
+"Protocoles courants" = "Google Cast, AirPlay, DLNA, HDMI-CEC"

@@ -1,0 +1,127 @@
+id = "enceinte_sonos"
+nom = "Enceinte Sonos"
+fabricant = "Sonos"
+famille = "enceinte"
+categorie = "multimedia"
+generique = true
+resume = "Enceinte Wi-Fi multiroom Sonos."
+
+[identifier]
+mdns_service = ["_sonos._tcp"]
+ha_fabricant = ["Sonos"]
+ha_integration = ["sonos"]
+fabricant_reseau = ["Sonos"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Sonos"]
+note = "Jarvis pilote la lecture, le volume et le son coupé, et règle graves, aigus et options sonores."
+raccorder = "L'intégration « Sonos » est découverte automatiquement dans Home Assistant."
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "suivant"
+libelle = "Suivant"
+groupe = "Lecture"
+icone = "next"
+voie = "ha"
+domaine = "media_player"
+service = "media_next_track"
+
+[[action]]
+cle = "precedent"
+libelle = "Précédent"
+groupe = "Lecture"
+icone = "prev"
+voie = "ha"
+domaine = "media_player"
+service = "media_previous_track"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "musique"
+libelle = "Lancer de la musique"
+groupe = "Lecture"
+icone = "play"
+voie = "jarvis"
+demande = "mets de la musique sur {nom}"
+
+[[parametre]]
+libelle = "Graves"
+voie = "ha"
+domaine = "number"
+description = "Réglage des graves."
+
+[[parametre]]
+libelle = "Aigus"
+voie = "ha"
+domaine = "number"
+description = "Réglage des aigus."
+
+[[parametre]]
+libelle = "Son de nuit / amélioration des voix"
+voie = "ha"
+domaine = "switch"
+description = "Sur les barres de son."
+
+[[parametre]]
+libelle = "Regroupement"
+voie = "appareil"
+description = "Grouper les pièces — application Sonos."
+
+[caracteristiques]
+"Protocoles" = "Sonos (UPnP local), AirPlay 2 selon les modèles"

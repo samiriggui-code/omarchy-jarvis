@@ -1,0 +1,22 @@
+# Module « Registre des satellites » (Satellites). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "registre"
+destination = "satellites"
+nom = "Registre des satellites"
+ordre = 3
+mission = "Tous les satellites de Jarvis qui s'enregistrent auprès de lui (Pi, tablettes…) : leurs capacités, leur état, leur diagnostic."
+
+[[outil]]
+nom = "satellites"
+risque = "lecture"
+note = "lit le registre des appareils (devices.py, gardé dans ~/.config/jarvis/satellites.json) et le diagnostic propre à chaque type (tablette.etat_tablettes, satellite.lire pour le Pi du salon) ; aucune nouvelle sonde réseau, jamais d'adresse rendue"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "if action not in ACTIONS:"
+portee = "liste, diagnostic ; lecture seule"
+
+[besoins]
+lus = ["appareils.camera"]   # réglages lus par le code (ajustements) : ni requis ni signalés

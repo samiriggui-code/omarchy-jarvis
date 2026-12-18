@@ -1,0 +1,38 @@
+# Module « Appareils » (Maison). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Code : inventaire.py (réunit Home Assistant, le réseau local et la bibliothèque), bibliotheque.py (les fiches),
+# fiches/<famille>/<id>.toml (une fiche par modèle ou par famille, format dans LISEZMOI.md), maison_tools.py (l'outil du
+# cerveau). L'inventaire nourrit le cockpit Maison (tablette_maison.py).
+
+[module]
+id = "appareils"
+destination = "maison"
+nom = "Appareils"
+ordre = 5
+mission = "L'inventaire des appareils de la maison et leurs fiches : ce qu'est chaque appareil, ce que Jarvis peut en faire."
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+modules = ["home_assistant", "reseau"]
+
+[besoins.option]
+commandes = ["avahi-browse"]
+
+[[outil]]
+nom = "maison"
+risque = "action"
+note = "lit le cockpit Maison (appareils, fiches, boutons, sans adresse ni nom réseau), y navigue à l'écran et se sert de ses boutons : les commandes de tablette_maison.commande, liste fermée, jamais un domaine critique"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : la maison"
+portee = "agir"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"maison\""
+portee = "agir"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "if action not in ACTIONS:"
+portee = "lire, fiche, etat, ouvrir, aller, defiler, retour, fermer, agir"

@@ -1,0 +1,77 @@
+id = "ventilateur"
+nom = "Ventilateur connecté"
+fabricant = "Divers"
+famille = "ventilateur"
+categorie = "climat"
+generique = true
+resume = "Ventilateur ou purificateur connecté."
+
+[identifier]
+ha_integration = ["xiaomi_miio", "smartthings", "zha", "tuya"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque (fan)"]
+note = "Jarvis l'allume, l'éteint, règle la vitesse et l'oscillation."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "fan"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "fan"
+service = "turn_off"
+
+[[action]]
+cle = "vitesse_50"
+libelle = "Vitesse 50 %"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "fan"
+service = "set_percentage"
+donnees = { percentage = 50 }
+
+[[action]]
+cle = "vitesse_100"
+libelle = "Vitesse maximale"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "fan"
+service = "set_percentage"
+donnees = { percentage = 100 }
+
+[[action]]
+cle = "oscillation_on"
+libelle = "Oscillation"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "fan"
+service = "oscillate"
+donnees = { oscillating = true }
+
+[[action]]
+cle = "oscillation_off"
+libelle = "Arrêter l'oscillation"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "fan"
+service = "oscillate"
+donnees = { oscillating = false }
+
+[caracteristiques]
+"Entité Home Assistant" = "fan (vitesse, oscillation, préréglages)"

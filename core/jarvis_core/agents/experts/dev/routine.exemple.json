@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-dev",
+  "nom": "revue des PR",
+  "declencheur": "cron:30 8 * * 1-5",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais la revue des pull requests ouvertes sur les projets suivis : verdict et remarques principales pour chacune. Ne commente et ne fusionne rien.",
+   "expert": "dev"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

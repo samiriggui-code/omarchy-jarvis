@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-assistant",
+  "nom": "tri du matin",
+  "declencheur": "cron:30 7 * * 1-5",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais le tri du matin : mails importants, agenda du jour et météo, en un résumé court. N'envoie rien et ne change aucun rendez-vous.",
+   "expert": "assistant"
+  },
+  "destination": "notification",
+  "actif": false
+ }
+]

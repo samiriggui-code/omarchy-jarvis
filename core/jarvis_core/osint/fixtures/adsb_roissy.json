@@ -1,0 +1,11 @@
+{"ac":[
+{"hex":"39d2b5","type":"adsb_icao","flight":"AFR112  ","r":"F-HUVV","t":"A359","alt_baro":4275,"gs":256.9,"track":265.31,"baro_rate":2368,"squawk":"7563","emergency":"none","lat":48.984055,"lon":2.340299},
+{"hex":"8966ac","type":"adsb_icao","flight":"ETD2G7  ","r":"A6-LRG","t":"A21N","alt_baro":500,"gs":143.6,"track":264.81,"baro_rate":-768,"squawk":"1000","lat":49.028863,"lon":2.601664},
+{"hex":"3991e5","type":"adsb_icao","flight":"AFR76PJ ","r":"F-HEPF","t":"A320","alt_baro":11425,"gs":291.0,"track":85.27,"baro_rate":-1152,"squawk":"1000","lat":48.912622,"lon":2.388225},
+{"hex":"000001","type":"adsb_icao","flight":"","t":"A320","alt_baro":"ground","gs":12.0,"track":90,"lat":49.0097,"lon":2.5479,"emergency":"none"},
+{"hex":"000002","type":"mode_s","alt_baro":30000}
+]
+,"msg": "No error"
+,"now": 1791981924500
+,"total": 5
+}

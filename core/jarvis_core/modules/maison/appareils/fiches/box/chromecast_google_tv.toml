@@ -1,0 +1,200 @@
+id = "chromecast_google_tv"
+nom = "Chromecast / Google TV Streamer"
+fabricant = "Google"
+famille = "box"
+categorie = "multimedia"
+generique = true
+resume = "Clé ou boîtier Google (Chromecast, Chromecast avec Google TV, Google TV Streamer)."
+
+[identifier]
+mdns_service = ["_googlecast._tcp", "_androidtvremote2._tcp"]
+ha_fabricant = ["Google"]
+ha_integration = ["cast", "androidtv_remote"]
+fabricant_reseau = ["Google"]
+type_reseau = ["multimedia_device"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — Google Cast", "Home Assistant — Android TV Remote (modèles Google TV)"]
+note = "Jarvis y diffuse, règle le volume, met en pause et, sur les modèles Google TV, navigue et ouvre les applications."
+raccorder = "Google Cast est découvert seul ; pour la télécommande, ajouter « Android TV Remote » et saisir le code affiché."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "suivant"
+libelle = "Suivant"
+groupe = "Lecture"
+icone = "next"
+voie = "ha"
+domaine = "media_player"
+service = "media_next_track"
+
+[[action]]
+cle = "precedent"
+libelle = "Précédent"
+groupe = "Lecture"
+icone = "prev"
+voie = "ha"
+domaine = "media_player"
+service = "media_previous_track"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "HOME" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "BACK" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_UP" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_DOWN" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_LEFT" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_RIGHT" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_CENTER" }
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[parametre]]
+libelle = "Résolution"
+voie = "appareil"
+description = "Paramètres › Écran et son (modèles Google TV)."
+
+[caracteristiques]
+"Protocoles" = "Google Cast ; Android TV Remote sur les modèles Google TV"
+"Système" = "Google TV (modèles récents)"

@@ -1,0 +1,35 @@
+id = "four"
+nom = "Four connecté"
+fabricant = "Divers"
+famille = "four"
+categorie = "electromenager"
+generique = true
+resume = "Four connecté (Home Connect, SmartThings…)."
+
+[identifier]
+ha_integration = ["home_connect", "smartthings", "miele"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — intégration de la marque"]
+note = "Jarvis lit l'état, la température et le temps restant. Le démarrer à distance n'est pas proposé depuis la tablette."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "etat"
+libelle = "État du four"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "où en est {nom} ?"
+
+[[action]]
+cle = "fin"
+libelle = "Temps restant"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "combien de temps reste-t-il sur {nom} ?"
+
+[caracteristiques]
+"Capteurs courants" = "état, température, temps restant, porte"

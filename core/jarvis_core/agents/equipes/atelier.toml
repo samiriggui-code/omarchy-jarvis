@@ -1,0 +1,8 @@
+# Équipe (étape 8A, complétée par le plan des 14 agents) : Jarvis coordonne, les membres sont des experts ordinaires
+# (agents/experts/). Aucune orchestration nouvelle : l'équipe choisit seulement quels experts sont offerts à Jarvis.
+[equipe]
+id = "atelier"
+nom = "Atelier"
+description = "Le poste et les projets : le développeur suit les projets, le support informatique diagnostique la machine, le design dessine pages et diagrammes."
+coordinateur = "jarvis"
+membres = ["dev", "informatique", "design"]

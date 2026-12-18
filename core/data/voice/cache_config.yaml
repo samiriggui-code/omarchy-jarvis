@@ -1,0 +1,20 @@
+# Voix JARVIS — pack vocal reconstruit depuis l'historique ElevenLabs.
+elevenlabs:
+  voice_id: HhLkLX9WkAwlzDXzuHzd
+  voice_settings:
+    stability: 0.4
+    similarity_boost: 0.75
+    style: 0.3
+    speed: 0.96
+    use_speaker_boost: true
+  voice_name: jarvis3
+  model_id: eleven_multilingual_v2
+  output_format: wav
+user_roles:
+  admin: admin
+  user: user
+  child: child
+role_titles:
+  admin: monsieur
+  user: madame
+  child: mademoiselle

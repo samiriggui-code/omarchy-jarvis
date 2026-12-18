@@ -1,0 +1,50 @@
+# Module « Appareils Android » (Satellites). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "android"
+destination = "satellites"
+nom = "Appareils Android"
+ordre = 2
+mission = "Les appareils Android branchés par ADB, d'abord la tablette murale : état, capture d'écran, lancer une appli, toucher, glisser, taper, touches."
+
+[[outil]]
+nom = "android"
+risque = "action"
+note = "lecture pour appareils, etat, applis, capture (montrée dans l'interface, jamais écrite sur le disque) ; gestes par adb sur ce PC (JARVIS_ADB) ; préparation en écran mural : omarchy/bin/jarvis-tablette-kiosque"
+
+[[outil.garde]]
+id = "enfant"
+appel = "la tablette se pilote avec papa ou maman"
+portee = "lancer, toucher, glisser, taper, touche"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "if action not in ACTIONS:"
+portee = "actions et touches d'une liste fermée, commandes construites par l'outil ; jamais d'installation ni de shell libre"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "if \"tv\" in genre.lower():"
+portee = "aucun geste sur une télé Android (tv_app, plex_play, freebox)"
+
+[[outil]]
+nom = "tablette"
+risque = "action"
+note = "les tablettes connectées par l'application Jarvis (tablette.py) : la liste de leurs applis, en ouvrir une sur la tablette qui parle, leur diagnostic (etat), relancer l'application Jarvis (recharger, pas Android) ; rien installé ni désinstallé, aucun réglage touché"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "if action not in ACTIONS:"
+portee = "applis, ouvrir, plex, etat, recharger ; seulement une appli déjà installée, trouvée dans la liste envoyée par la tablette"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["ecoute.voix_min_rms", "reveil.seuil", "maison.plex_url", "appareils.telephone", "appareils.telephone_appareils", "appareils.tablette_port", "appareils.tablette_port_ha", "appareils.tablette_hote"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+commandes = ["adb"]
+
+[besoins.option]
+reglages = ["appareils.telephone_url"]
+
+[decouverte]
+sources = ["adb"]

@@ -1,0 +1,14 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "omarchy"
+nom = "Omarchy (Hyprland)"
+description = "Le bureau Omarchy par les sockets de Hyprland : requêtes, ordres et flux d'évènements (repli sur hyprctl)."
+modules = ["omarchy", "mains", "soi", "production"]
+
+[besoins.option]
+commandes = ["hyprctl"]
+
+[sante]
+sondes = ["socket:$XDG_RUNTIME_DIR/hypr"]

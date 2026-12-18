@@ -1,0 +1,36 @@
+id = "detecteur_ouverture"
+nom = "Détecteur d'ouverture"
+fabricant = "Divers"
+famille = "detecteur"
+categorie = "capteurs"
+generique = true
+resume = "Capteur de porte ou de fenêtre (aimant)."
+
+[identifier]
+ha_integration = ["zha", "mqtt", "homekit_controller"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — Zigbee (ZHA / Zigbee2MQTT) ou intégration de la marque"]
+note = "Jarvis sait si la porte ou la fenêtre est ouverte et lit la pile."
+raccorder = "L'appairer à la passerelle Zigbee (ou à la passerelle de la marque)."
+
+[[action]]
+cle = "etat"
+libelle = "Ouvert ou fermé ?"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "est-ce que {nom} est ouvert ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[caracteristiques]
+"Capteurs courants" = "ouverture, pile"
+"Protocoles courants" = "Zigbee, Z-Wave, Wi-Fi"

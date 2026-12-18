@@ -1,0 +1,21 @@
+# Module « École » (Famille et école). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "ecole"
+destination = "famille"
+nom = "École"
+ordre = 2
+mission = "Les révisions d'Ingrid et Ève : fiches, schémas et quiz."
+
+[[outil]]
+nom = "revision"
+risque = "lecture"
+
+[[outil]]
+nom = "quiz"
+risque = "lecture"
+
+# Réglages lus : famille.programme_scolaire (coupé par défaut) ajoute à revision l'action `programme` (programme.py).
+[besoins]
+lus = ["famille.programme_scolaire", "famille.ecole_dossier"]

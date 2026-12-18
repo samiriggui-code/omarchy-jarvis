@@ -1,0 +1,52 @@
+id = "routeur_generique"
+nom = "Routeur / point d'accès Wi-Fi"
+fabricant = "Divers"
+famille = "routeur"
+categorie = "reseau"
+generique = true
+resume = "Routeur, box ou point d'accès Wi-Fi."
+
+[identifier]
+ha_integration = ["upnp"]
+type_reseau = ["networking_device"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — UPnP/IGD ou intégration de la marque (Fritz!Box, TP-Link Omada, UniFi, Netgear…)"]
+note = "Jarvis lit les débits et les appareils connectés ; un redémarrage n'est possible que si l'intégration de la marque l'expose."
+raccorder = "Ajouter l'intégration UPnP/IGD (activer l'UPnP sur le routeur) ou celle de la marque."
+
+[[action]]
+cle = "debits"
+libelle = "Débits"
+groupe = "Réseau"
+icone = "info"
+voie = "jarvis"
+demande = "quels sont les débits de {nom} ?"
+
+[[action]]
+cle = "appareils"
+libelle = "Appareils connectés"
+groupe = "Réseau"
+icone = "search"
+voie = "jarvis"
+demande = "qui est connecté au réseau en ce moment ?"
+
+[[action]]
+cle = "redemarrer"
+entite = ["reboot", "redemarr", "restart"]
+libelle = "Redémarrer"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "ha"
+domaine = "button"
+service = "press"
+confirmer = true
+
+[[parametre]]
+libelle = "Réseaux Wi-Fi"
+voie = "appareil"
+description = "Interface d'administration du routeur."
+
+[caracteristiques]
+"Liaison Home Assistant" = "UPnP/IGD ou API de la marque"

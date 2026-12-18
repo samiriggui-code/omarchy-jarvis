@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Prépare la tablette Android (Samsung SM-T550, Android 7.1.1) en écran mural de Jarvis, par ADB (2/11) :
+#   1. l'écran reste allumé tant qu'elle est en charge (secteur ou USB) : settings global stay_on_while_plugged_in 3 ;
+#   2. elle se réveille ;
+#   3. le navigateur s'ouvre sur l'URL donnée, en plein écran (mode immersif d'Android 7 : policy_control,
+#      sans barre d'état ni barre de navigation pour ce navigateur seulement).
+# À BLANC PAR DÉFAUT : le script dit ce qu'il ferait, sans rien envoyer à la tablette. --appliquer pour agir.
+# Rien n'est installé ni désinstallé ; aucune donnée n'est effacée. Annuler le plein écran :
+#   adb shell settings put global policy_control null
+# Usage : jarvis-tablette-kiosque --url http(s)://… [--appareil SERIE] [--navigateur PAQUET] [--appliquer]
+set -uo pipefail
+ADB=${JARVIS_ADB:-/usr/bin/adb}
+URL=""; SERIE=""; NAV=""; APPLIQUER=0
+while (($#)); do case $1 in
+  --url) URL=${2:-}; shift ;; --appareil) SERIE=${2:-}; shift ;; --navigateur) NAV=${2:-}; shift ;;
+  --appliquer) APPLIQUER=1 ;;
+  -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "option inconnue : $1" >&2; exit 2 ;; esac; shift; done
+
+# L'URL part dans le shell de la tablette : http(s) seulement, sans apostrophe, espace ni caractère de contrôle.
+MOTIF_URL='^https?://[]A-Za-z0-9._~:/?#@!$&()*+,;=%[-]+$'
+[[ $URL =~ $MOTIF_URL ]] || { echo "donne --url http(s)://… (sans espace ni apostrophe)" >&2; exit 2; }
+[[ -z $SERIE || $SERIE =~ ^[A-Za-z0-9._:-]+$ ]] || { echo "numéro d'appareil invalide" >&2; exit 2; }
+[[ -z $NAV || $NAV =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]] || { echo "nom de paquet invalide" >&2; exit 2; }
+[[ -x $ADB ]] || { echo "adb introuvable ($ADB) : installe android-tools ou règle JARVIS_ADB" >&2; exit 1; }
+
+if [[ -z $SERIE ]]; then
+  mapfile -t prets < <("$ADB" devices | awk 'NR > 1 && $2 == "device" { print $1 }')
+  if ((${#prets[@]} != 1)); then
+    echo "il faut exactement un appareil prêt (adb devices en voit ${#prets[@]}) : précise --appareil" >&2
+    "$ADB" devices >&2; exit 1
+  fi
+  SERIE=${prets[0]}
+fi
+sh_() { "$ADB" -s "$SERIE" shell "$1"; }
+
+modele=$(sh_ "getprop ro.product.model" | tr -d '\r')
+version=$(sh_ "getprop ro.build.version.release" | tr -d '\r')
+genre=$(sh_ "getprop ro.build.characteristics" | tr -d '\r')
+echo "appareil $SERIE : $modele, Android $version"
+[[ $genre == *tv* ]] && { echo "c'est une télé Android : elle reste aux outils télé de Jarvis, rien n'est fait" >&2; exit 1; }
+
+if [[ -z $NAV ]]; then
+  for p in com.android.chrome com.sec.android.app.sbrowser org.mozilla.firefox; do
+    if sh_ "pm path $p" | grep -q '^package:'; then NAV=$p; break; fi
+  done
+  [[ -n $NAV ]] || { echo "aucun navigateur connu sur la tablette (Chrome, Samsung Internet, Firefox) : installe-le à la main" >&2; exit 1; }
+elif ! sh_ "pm path $NAV" | grep -q '^package:'; then
+  echo "$NAV n'est pas installé sur la tablette (ce script n'installe rien)" >&2; exit 1
+fi
+
+commandes=(
+  "settings put global stay_on_while_plugged_in 3"
+  "input keyevent KEYCODE_WAKEUP"
+  "settings put global policy_control immersive.full=$NAV"
+  "am start -a android.intent.action.VIEW -d '$URL' $NAV"
+)
+if ((!APPLIQUER)); then
+  echo "À BLANC (rien n'est envoyé ; --appliquer pour agir) :"
+  for c in "${commandes[@]}"; do echo "  adb -s $SERIE shell \"$c\""; done
+  exit 0
+fi
+for c in "${commandes[@]}"; do
+  echo "→ $c"
+  sortie=$(sh_ "$c" 2>&1); code=$?
+  [[ -n $sortie ]] && echo "  $sortie"
+  if ((code != 0)) || [[ $sortie == *Error* || $sortie == *Exception* ]]; then echo "échec : arrêt" >&2; exit 1; fi
+done
+echo "tablette prête : écran allumé en charge, $NAV en plein écran sur $URL"

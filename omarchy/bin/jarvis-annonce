@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Annonce vocale de Jarvis quand son Core s'arrête (appelée par jarvis-core.service, ExecStopPost).
+
+Arrêt voulu (systemctl restart/stop) : « Fermeture des services en cours. » ; arrêt sur erreur : « Nouvelle passe de réamorçage
+sur les modules défaillants. » — répliques du pack vocal (core/data/voice/cache/jarvis3), jouées par pw-play, sans réseau.
+Laisse ~/.local/state/jarvis/redemarrage.json : au retour, le Core dit « Redémarrage effectué. Tous les systèmes sont
+opérationnels. » (ou « Réamorçage réussi… » après une erreur). En anglais (Friday), rien n'est dit ici (le pack est en français).
+"""
+import json
+import os
+import random
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2] / "core/data/voice/cache/jarvis3"
+STATE = Path.home() / ".local/state/jarvis"
+
+
+def clip(event: str) -> Path | None:
+    try:
+        items = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    items = items if isinstance(items, list) else items.get("entries") or items.get("clips") or []
+    choices = [x for x in items if x.get("event") == event and (ROOT / x["file"]).is_file()]
+    return ROOT / random.choice(choices)["file"] if choices else None
+
+
+def main() -> int:
+    result = os.environ.get("SERVICE_RESULT", "success")
+    planned = result == "success"
+    STATE.mkdir(parents=True, exist_ok=True)
+    try:   # le Core a déjà sauvegardé, annoncé et montré l'arrêt (jarvis-avant-arret, desktop/cycle.py) : rien à redire
+        prev = json.loads((STATE / "redemarrage.json").read_text(encoding="utf-8"))
+        if planned and prev.get("annonce") and time.time() - float(prev.get("t") or 0) < 180:
+            return 0
+    except (OSError, ValueError):
+        pass
+    (STATE / "redemarrage.json").write_text(json.dumps({"t": time.time(), "prevu": planned, "resultat": result}), encoding="utf-8")
+    try:
+        lang = json.loads((STATE / "langue.json").read_text(encoding="utf-8")).get("lang", "fr")
+    except (OSError, ValueError):
+        lang = "fr"
+    if lang != "fr" or (len(sys.argv) > 1 and sys.argv[1] == "--silence"):
+        return 0
+    wav = clip("shutdown_services" if planned else "recovery_mode_retry")
+    if wav:
+        subprocess.run(["timeout", "6", "pw-play", str(wav)], capture_output=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

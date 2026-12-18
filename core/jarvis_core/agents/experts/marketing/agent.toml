@@ -1,0 +1,16 @@
+# Expert de Jarvis (plan des 14 agents, 17 nov. 2026) : offert à Jarvis seulement quand JARVIS_EXPERTS est allumé
+# (coupé par défaut). `mcp` : serveurs conseillés, actifs seulement s'ils sont déclarés dans jarvis.toml
+# ([[mcp.serveur]]) ; sinon ignorés. Leurs fiches de référence : connexions/mcp/catalogue.toml.
+[agent]
+id = "marketing"
+nom = "Marketing"
+description = "Le marketing : plans de campagne, messages et visuels à préparer, tests A/B, résultats des campagnes. À appeler pour monter une campagne ou lire ses résultats. Envoyer une campagne reste à Jarvis, avec l'accord."
+modele = "inherit"
+personnalite = "ENTJ"
+genre = "f"
+avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
+
+[outils]
+noms = ["document", "diaporama", "spreadsheet", "WebSearch", "WebFetch", "connaissances"]
+modules = []
+mcp = ["hubspot", "apollo", "canva"]

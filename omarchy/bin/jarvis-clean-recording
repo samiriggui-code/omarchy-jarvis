@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Nettoie le son d'un enregistrement d'écran (bruit de fond, ronflement grave, souffle entre les phrases),
+# puis normalise. L'original est gardé dans ~/Videos/.originaux.
+#   jarvis-clean-recording <fichier.mp4>     un fichier
+#   jarvis-clean-recording --watch           surveille ~/Videos (service jarvis-clean-recording)
+set -euo pipefail
+DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}"
+DONE="$HOME/.local/state/jarvis/enregistrements-nettoyes.txt"
+CHAIN="highpass=f=100,afftdn=nr=12:nf=-45:tn=1,agate=threshold=0.008:ratio=2:attack=10:release=300,loudnorm=I=-14:TP=-1.5:LRA=11"
+mkdir -p "$(dirname "$DONE")" "$DIR/.originaux"; touch "$DONE"
+
+clean() {
+  local f=$1 tmp
+  [[ -f $f ]] || return 0
+  grep -qxF "$(basename "$f")" "$DONE" && return 0
+  ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$f" 2>/dev/null | grep -q audio || { basename "$f" >> "$DONE"; return 0; }
+  tmp="${f%.mp4}.nettoyage.mp4"
+  if ffmpeg -nostdin -v error -y -i "$f" -map 0 -c:v copy -af "$CHAIN" -c:a aac -b:a 192k "$tmp"; then
+    cp -p "$f" "$DIR/.originaux/"
+    basename "$f" >> "$DONE"
+    mv "$tmp" "$f"
+    notify-send -a Jarvis "Enregistrement" "Son nettoyé : $(basename "$f")" || true
+  else
+    rm -f -- "$tmp"
+  fi
+}
+
+if [[ ${1:-} == --watch ]]; then
+  inotifywait -m -q -e close_write -e moved_to --format '%f' "$DIR" | while read -r name; do
+    [[ $name == screenrecording-*.mp4 && $name != *-processed.mp4 && $name != *.nettoyage.mp4 ]] || continue
+    # attendre la fin de l'enregistreur et de son post-traitement (normalisation Omarchy)
+    for _ in $(seq 1 60); do pgrep -f "^gpu-screen-recorder|ffmpeg.*${name%.mp4}" >/dev/null || break; sleep 2; done
+    sleep 2
+    clean "$DIR/$name"
+  done
+else
+  clean "$1"
+fi

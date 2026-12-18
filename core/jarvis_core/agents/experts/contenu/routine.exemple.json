@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-contenu",
+  "nom": "calendrier de la semaine",
+  "declencheur": "cron:0 9 * * 1",
+  "action": {
+   "type": "phrase",
+   "texte": "Prépare le calendrier de contenu de la semaine : trois idées de posts et leurs brouillons. Ne publie rien.",
+   "expert": "contenu"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

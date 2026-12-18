@@ -1,0 +1,79 @@
+# Module « Cinéma » (Maison). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "cinema"
+destination = "maison"
+nom = "Cinéma"
+ordre = 2
+mission = "Films, séries et télé : Plex, applis des télés, Freebox, streaming, serveur Plex."
+
+[[outil]]
+nom = "plex_play"
+risque = "action"
+
+[[outil]]
+nom = "plex_search"
+risque = "lecture"
+
+[[outil]]
+nom = "plex_library"
+risque = "lecture"
+
+[[outil]]
+nom = "tv_app"
+risque = "action"
+
+[[outil]]
+nom = "plex_server"
+risque = "critique"
+note = "alimentation du serveur ProLiant par l'iLO (allumer, éteindre, redémarrer)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and action in (\"on\", \"off\", \"restart\")"
+portee = "on, off, restart"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"plex_server\""
+portee = "on, off, restart"
+
+[[outil]]
+nom = "freebox"
+risque = "action"
+note = "téléchargements de la box ; la configuration du réseau n'existe pas encore (elle sera critique)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+portee = "téléchargements"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"freebox_telecharger\""
+portee = "telecharger"
+
+[[outil]]
+nom = "streaming"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+portee = "ouvrir"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["maison.home_assistant_url", "maison.plex_client", "maison.freebox_jetons", "serveurs.ilo_url", "serveurs.ilo_utilisateur"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+modules = ["home_assistant"]
+
+[besoins.option]
+secrets = ["JARVIS_PLEX_TOKEN", "JARVIS_ILO_PASSWORD"]
+reglages = ["maison.plex_url", "maison.freebox_url", "maison.tele_salon"]
+
+[sante]
+sondes = ["secret:JARVIS_PLEX_TOKEN", "http:maison.freebox_url/api_version"]
+
+[decouverte]
+sources = ["mdns:_fbx-api._tcp:maison.freebox_url", "mdns:_plexmediasvr._tcp:maison.plex_url"]

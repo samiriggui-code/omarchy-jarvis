@@ -1,0 +1,297 @@
+id = "sony_bravia_android_tv"
+nom = "Téléviseur Sony Bravia (Android TV / Google TV)"
+fabricant = "Sony"
+famille = "tv"
+categorie = "multimedia"
+generique = false
+resume = "Téléviseur Sony Bravia sous Android TV ou Google TV : chaînes, applications, Chromecast, entrées HDMI."
+
+[identifier]
+mdns_service = ["_googlecast._tcp", "_androidtvremote2._tcp"]
+ha_fabricant = ["Sony"]
+ha_integration = ["braviatv"]
+fabricant_reseau = ["Sony"]
+nom_reseau = ["bravia"]
+type_reseau = ["television"]
+oui = ["F0:BF:97"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Sony Bravia TV (lecteur, télécommande, boutons)", "Home Assistant — Android TV Remote", "Google Cast", "outil tv_app de Jarvis (applications)"]
+note = "Jarvis l'allume, la met en veille, règle le volume, change d'entrée, navigue à la télécommande, ouvre les applications et peut redémarrer la télé ou fermer les applications ouvertes."
+raccorder = "Sur la télé : Réglages › Réseau › Réglages du périphérique distant › Contrôle à distance ; puis Réseau › Configuration du réseau domestique › Contrôle IP › Authentification « Normal et clé pré-partagée ». Ajouter l'intégration « Sony Bravia TV » (code PIN ou clé pré-partagée)."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "suivant"
+libelle = "Suivant"
+groupe = "Lecture"
+icone = "next"
+voie = "ha"
+domaine = "media_player"
+service = "media_next_track"
+
+[[action]]
+cle = "precedent"
+libelle = "Précédent"
+groupe = "Lecture"
+icone = "prev"
+voie = "ha"
+domaine = "media_player"
+service = "media_previous_track"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Home" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Return" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Up" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Down" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Left" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Right" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Confirm" }
+
+[[action]]
+cle = "quitter"
+libelle = "Quitter"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "Exit" }
+
+[[action]]
+cle = "menu_actions"
+libelle = "Menu rapide"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "ActionMenu" }
+
+[[action]]
+cle = "hdmi"
+libelle = "Changer d'entrée"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "passe {nom} sur l'entrée HDMI 1"
+
+[[action]]
+cle = "netflix"
+libelle = "Ouvrir Netflix"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre Netflix sur {nom}"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[action]]
+cle = "plex"
+libelle = "Lancer un film Plex"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "qu'est-ce que je peux regarder sur Plex ce soir sur {nom} ?"
+
+[[action]]
+cle = "fermer_applis"
+entite = ["terminate", "fermer"]
+libelle = "Fermer les applications"
+groupe = "Maintenance"
+icone = "stop"
+voie = "ha"
+domaine = "button"
+service = "press"
+
+[[action]]
+cle = "redemarrer"
+entite = ["restart", "redemarr", "reboot"]
+libelle = "Redémarrer la télé"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "ha"
+domaine = "button"
+service = "press"
+confirmer = true
+
+[[action]]
+cle = "caster"
+libelle = "Caster depuis un téléphone (Chromecast)"
+groupe = "Applications"
+icone = "apps"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Contrôle à distance"
+voie = "appareil"
+description = "Indispensable à Home Assistant — Réglages › Réseau › Réglages du périphérique distant."
+
+[[parametre]]
+libelle = "Contrôle IP et clé pré-partagée"
+voie = "appareil"
+description = "Réseau › Configuration du réseau domestique › Contrôle IP."
+
+[[parametre]]
+libelle = "Démarrage à distance"
+voie = "appareil"
+description = "Permet de l'allumer par le réseau depuis la veille — Réglages › Réseau."
+
+[[parametre]]
+libelle = "Mode image"
+voie = "appareil"
+description = "Standard, Cinéma, Jeu… — Réglages › Écran."
+
+[[parametre]]
+libelle = "Bravia Sync (HDMI-CEC)"
+voie = "appareil"
+description = "Commande des appareils HDMI — Réglages › Entrées externes."
+
+[caracteristiques]
+"Gamme" = "Sony Bravia connectée"
+"Système" = "Android TV (modèles 2015 à 2020) ou Google TV (depuis 2021)"
+"Assistant" = "Assistant Google, Chromecast intégré"
+"Pilotage réseau" = "API Sony (Contrôle IP), Google Cast, Android TV Remote"
+"Modèle exact" = "non identifié — étiquette arrière ou Réglages › Système › À propos"

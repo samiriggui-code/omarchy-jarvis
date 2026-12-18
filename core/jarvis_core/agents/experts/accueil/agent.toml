@@ -1,0 +1,16 @@
+# Expert de Jarvis (plan des 14 agents, 17 nov. 2026) : offert à Jarvis seulement quand JARVIS_EXPERTS est allumé
+# (coupé par défaut). `mcp` : serveurs conseillés, actifs seulement s'ils sont déclarés dans jarvis.toml
+# ([[mcp.serveur]]) ; sinon ignorés. Leurs fiches de référence : connexions/mcp/catalogue.toml.
+[agent]
+id = "accueil"
+nom = "Accueil WhatsApp"
+description = "L'accueil des messages entrants (WhatsApp, bientôt par Kapso) : comprendre la demande, la classer, proposer une réponse et un rendez-vous. À appeler pour trier les messages reçus ou préparer une réponse à un contact. Écrire à un nouveau contact ou envoyer en nombre reste à Jarvis."
+modele = "inherit"
+personnalite = "ESFJ"
+genre = "f"
+avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
+
+[outils]
+noms = ["messageries", "whatsapp", "contacts", "agenda", "note_search", "WebSearch", "connaissances"]
+modules = []
+mcp = ["kapso", "google-agenda", "hubspot", "notion"]

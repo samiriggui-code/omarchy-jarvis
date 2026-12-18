@@ -1,0 +1,68 @@
+# Module « Interface » (Corps). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "interface"
+destination = "corps"
+nom = "Interface"
+ordre = 1
+mission = "Composer ce que Jarvis montre dans son interface : fenêtres, récits, diagrammes, vidéos, décor."
+essentiel = "Jarvis s'affiche par ce module (fenêtres, ranger, fermer) : sans lui, plus rien à l'écran"
+
+[[outil]]
+nom = "display"
+risque = "lecture"
+
+[[outil]]
+nom = "ambiance"
+risque = "lecture"
+note = "change seulement le décor de l'interface (image Wikipédia ou image locale)"
+
+[[outil]]
+nom = "documentary"
+risque = "lecture"
+
+[[outil]]
+nom = "diagram"
+risque = "lecture"
+
+[[outil]]
+nom = "artefact"
+risque = "action"
+note = "fait générer une page par Claude et l'écrit sur le disque (ouverte en bac à sable)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and action in (\"new\", \"edit\")"
+portee = "new, edit"
+
+[[outil]]
+nom = "youtube_play"
+risque = "lecture"
+
+[[outil]]
+nom = "player"
+risque = "lecture"
+note = "lit un fichier ou un dossier local dans l'interface"
+
+[[outil]]
+nom = "flight_map"
+risque = "lecture"
+
+[[outil]]
+nom = "affichage"
+risque = "action"
+note = "range, ferme ou agrandit des fenêtres (y compris sur les bureaux du PC)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+portee = "ranger, fermer, déplacer"
+
+[[outil]]
+nom = "sentinelle"
+risque = "lecture"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[sante]
+sondes = ["unite:jarvis-interface", "socket:$XDG_RUNTIME_DIR/jarvis/orb.sock"]

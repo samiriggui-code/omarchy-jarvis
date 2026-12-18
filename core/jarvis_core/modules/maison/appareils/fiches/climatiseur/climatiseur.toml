@@ -1,0 +1,104 @@
+id = "climatiseur"
+nom = "Climatiseur / pompe à chaleur air-air"
+fabricant = "Divers"
+famille = "climatiseur"
+categorie = "climat"
+generique = true
+resume = "Climatiseur ou pompe à chaleur réversible."
+
+[identifier]
+ha_integration = ["smartthings", "daikin", "melcloud", "sensibo"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque (climate)"]
+note = "Jarvis allume, éteint, choisit le mode (froid, chaud, déshumidification, ventilation), la consigne, la vitesse et l'oscillation."
+raccorder = "Ajouter l'intégration de la marque (ou un module Wi-Fi compatible) dans Home Assistant."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "climate"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "climate"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "froid"
+libelle = "Froid"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "cool" }
+
+[[action]]
+cle = "chaud"
+libelle = "Chaud"
+groupe = "Réglages"
+icone = "sun"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "heat" }
+
+[[action]]
+cle = "sec"
+libelle = "Déshumidifier"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "dry" }
+
+[[action]]
+cle = "ventilation"
+libelle = "Ventilation seule"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "fan_only" }
+
+[[action]]
+cle = "consigne_24"
+libelle = "Consigne 24 °C"
+groupe = "Réglages"
+icone = "thermo"
+voie = "ha"
+domaine = "climate"
+service = "set_temperature"
+donnees = { temperature = 24 }
+
+[[action]]
+cle = "vitesse_auto"
+libelle = "Vitesse auto"
+groupe = "Réglages"
+icone = "fan"
+voie = "ha"
+domaine = "climate"
+service = "set_fan_mode"
+donnees = { fan_mode = "auto" }
+
+[[parametre]]
+libelle = "Oscillation"
+voie = "ha"
+domaine = "climate"
+description = "Mode de balayage (set_swing_mode)."
+
+[caracteristiques]
+"Entité Home Assistant" = "climate (modes, consigne, vitesse, balayage)"

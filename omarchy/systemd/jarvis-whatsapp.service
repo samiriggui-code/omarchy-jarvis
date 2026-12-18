@@ -1,0 +1,14 @@
+[Unit]
+Description=WhatsApp Web permanent (profil dédié, fenêtre cachée, piloté par Jarvis)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-whatsapp run
+# Fermé par erreur, planté, ou rien au démarrage : il revient tout seul (arrêt volontaire : systemctl --user stop jarvis-whatsapp)
+Restart=always
+RestartSec=20
+
+[Install]
+WantedBy=graphical-session.target

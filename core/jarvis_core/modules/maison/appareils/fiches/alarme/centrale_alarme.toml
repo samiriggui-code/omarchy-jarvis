@@ -1,0 +1,71 @@
+id = "centrale_alarme"
+nom = "Centrale d'alarme"
+fabricant = "Divers"
+famille = "alarme"
+categorie = "securite"
+generique = true
+resume = "Système d'alarme de la maison."
+
+[identifier]
+ha_integration = ["verisure", "risco"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — panneau d'alarme de la marque"]
+note = "Jarvis lit l'état de l'alarme. L'armer ou la désarmer est critique : voix et visage du propriétaire, jamais depuis la tablette."
+raccorder = "Ajouter l'intégration de la centrale dans Home Assistant (panneau alarm_control_panel)."
+
+[[action]]
+cle = "etat"
+libelle = "État de l'alarme"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "l'alarme est-elle armée ?"
+
+[[action]]
+cle = "armer_absent"
+libelle = "Armer (absent)"
+groupe = "Sécurité"
+icone = "lock"
+voie = "ha"
+domaine = "alarm_control_panel"
+service = "alarm_arm_away"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "armer_present"
+libelle = "Armer (présent)"
+groupe = "Sécurité"
+icone = "lock"
+voie = "ha"
+domaine = "alarm_control_panel"
+service = "alarm_arm_home"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "armer_nuit"
+libelle = "Armer (nuit)"
+groupe = "Sécurité"
+icone = "moon"
+voie = "ha"
+domaine = "alarm_control_panel"
+service = "alarm_arm_night"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "desarmer"
+libelle = "Désarmer"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "alarm_control_panel"
+service = "alarm_disarm"
+confirmer = true
+critique = true
+
+[caracteristiques]
+"Modes courants" = "absent, présent, nuit, désarmé"

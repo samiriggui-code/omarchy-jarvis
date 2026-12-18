@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-marketing",
+  "nom": "résultats des campagnes",
+  "declencheur": "cron:0 11 * * 1",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais le point des résultats des campagnes de la semaine passée, comparés aux objectifs. N'envoie rien.",
+   "expert": "marketing"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

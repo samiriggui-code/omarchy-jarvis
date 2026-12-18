@@ -1,0 +1,43 @@
+id = "detecteur_fumee"
+nom = "Détecteur de fumée"
+fabricant = "Divers"
+famille = "detecteur"
+categorie = "securite"
+generique = true
+resume = "Détecteur de fumée connecté."
+
+[identifier]
+ha_integration = ["zha", "mqtt"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — Zigbee (ZHA / Zigbee2MQTT) ou intégration de la marque"]
+note = "Jarvis lit l'alarme fumée et la pile, et prévient dès qu'il se déclenche."
+raccorder = "L'appairer à la passerelle Zigbee ou ajouter l'intégration de la marque."
+
+[[action]]
+cle = "etat"
+libelle = "État"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "est-ce que {nom} a détecté quelque chose ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[action]]
+cle = "test"
+libelle = "Tester (bouton)"
+groupe = "Maintenance"
+icone = "info"
+voie = "appareil"
+
+[caracteristiques]
+"Capteurs courants" = "fumée, pile, autotest"
+"Norme" = "NF EN 14604 (obligatoire en France)"

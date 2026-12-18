@@ -1,0 +1,23 @@
+[Unit]
+Description=JARVIS — interface plein écran (surcouche du bureau Omarchy)
+# Pas « After=jarvis-core » : le Core est déjà « After=jarvis-interface » (à l'arrêt il s'éteint avant elle, qui montre la
+# sauvegarde jusqu'au bout). Les deux à la fois faisaient un CERCLE : systemd abandonnait un des deux démarrages, et Jarvis
+# ne démarrait pas avec la session (4/11). L'interface n'attend plus le Core : elle attend son pont (/_pont, overlay.py).
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/jarvis-os-linux/omarchy/interface
+# gtk-layer-shell doit être chargé avant libwayland-client (sinon fenêtre normale).
+Environment=LD_PRELOAD=/usr/lib/libgtk-layer-shell.so
+# Rendu DMA-BUF de WebKitGTK coupé (11/12) : l'affichage se figeait au bout de ~30 s (page vivante, plus aucune image à
+# l'écran) — défaut connu de WebKitGTK sur Wayland avec les puces Intel. Le chien de garde d'overlay.py surveille aussi
+# les images dessinées.
+Environment=WEBKIT_DISABLE_DMABUF_RENDERER=1
+ExecStart=/usr/bin/python3 overlay.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

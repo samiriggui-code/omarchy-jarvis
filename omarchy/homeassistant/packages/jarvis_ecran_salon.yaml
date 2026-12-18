@@ -1,0 +1,70 @@
+# Écran Samsung du salon (série DME — affichage professionnel, pas une télé grand public) — 2026-10-12.
+#
+# L'intégration « Samsung TV » ne peut pas le piloter : il n'expose pas l'API des télés (ports 8001/8002), mais le
+# protocole MDC des écrans pro (TCP 1515). Le script /config/jarvis/mdc.py le parle ; ce paquet en fait un interrupteur,
+# des capteurs et des actions. L'adresse de l'écran est dans /config/jarvis/mdc_host (pas dans ce fichier versionné).
+
+command_line:
+  - switch:
+      name: Écran salon
+      unique_id: jarvis_ecran_salon_alimentation
+      icon: mdi:television
+      command_on: "python3 /config/jarvis/mdc.py power on"
+      command_off: "python3 /config/jarvis/mdc.py power off"
+      command_state: "python3 /config/jarvis/mdc.py power"
+      value_template: "{{ value == 'ON' }}"
+      scan_interval: 30
+  - sensor:
+      name: Écran salon volume
+      unique_id: jarvis_ecran_salon_volume
+      icon: mdi:volume-high
+      command: "python3 /config/jarvis/mdc.py volume"
+      unit_of_measurement: "%"
+      scan_interval: 30
+  - sensor:
+      name: Écran salon source
+      unique_id: jarvis_ecran_salon_source
+      icon: mdi:video-input-hdmi
+      command: "python3 /config/jarvis/mdc.py source"
+      scan_interval: 30
+  - switch:
+      name: Écran salon muet
+      unique_id: jarvis_ecran_salon_muet
+      icon: mdi:volume-off
+      command_on: "python3 /config/jarvis/mdc.py muet on"
+      command_off: "python3 /config/jarvis/mdc.py muet off"
+      command_state: "python3 /config/jarvis/mdc.py muet"
+      value_template: "{{ value == 'ON' }}"
+      scan_interval: 30
+
+shell_command:
+  ecran_salon_volume: "python3 /config/jarvis/mdc.py volume {{ niveau | int }}"
+  ecran_salon_source: "python3 /config/jarvis/mdc.py source {{ source }}"
+
+script:
+  ecran_salon_volume:
+    alias: Écran salon — régler le volume
+    icon: mdi:volume-high
+    fields:
+      niveau:
+        description: Volume de 0 à 100
+        example: 12
+        selector: { number: { min: 0, max: 100 } }
+    sequence:
+      - action: shell_command.ecran_salon_volume
+        data: { niveau: "{{ niveau }}" }
+      - action: homeassistant.update_entity
+        target: { entity_id: sensor.ecran_salon_volume }
+  ecran_salon_source:
+    alias: Écran salon — changer de source
+    icon: mdi:video-input-hdmi
+    fields:
+      source:
+        description: hdmi1, hdmi2 (Freebox Player), hdmi3, hdmi4, dp, pc
+        example: hdmi2
+        selector: { select: { options: [hdmi1, hdmi2, hdmi3, hdmi4, dp, pc] } }
+    sequence:
+      - action: shell_command.ecran_salon_source
+        data: { source: "{{ source }}" }
+      - action: homeassistant.update_entity
+        target: { entity_id: sensor.ecran_salon_source }

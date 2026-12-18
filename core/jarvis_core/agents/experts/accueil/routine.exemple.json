@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-accueil",
+  "nom": "résumé des messages du soir",
+  "declencheur": "cron:0 19 * * *",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais le résumé des messages reçus aujourd'hui : demandes, contacts nouveaux, réponses en attente. N'envoie rien.",
+   "expert": "accueil"
+  },
+  "destination": "notification",
+  "actif": false
+ }
+]

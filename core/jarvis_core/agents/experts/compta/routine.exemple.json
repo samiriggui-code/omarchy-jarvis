@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-compta",
+  "nom": "justificatifs du vendredi",
+  "declencheur": "cron:0 10 * * 5",
+  "action": {
+   "type": "phrase",
+   "texte": "Liste les justificatifs manquants de la semaine et prépare les brouillons de relance. N'envoie rien.",
+   "expert": "compta"
+  },
+  "destination": "notification",
+  "actif": false
+ }
+]

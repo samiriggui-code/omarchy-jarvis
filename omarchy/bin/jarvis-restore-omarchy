@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Remet les réglages de Jarvis sur Omarchy — à lancer APRÈS une mise à jour d'Omarchy (le hook post-update le fait tout seul).
+
+Une mise à jour d'Omarchy peut remplacer ~/.config/hypr/*.lua et ~/.config/omarchy/shell.json par ses valeurs par défaut :
+on perd alors l'icône Jarvis de la barre, F12, les plugins (réseau, avions, stats), le clavier AZERTY, la veilleuse et le
+verrouillage automatique désactivé. Ce script RÉAPPLIQUE nos réglages par-dessus ce qui est en place (jamais d'écrasement
+aveugle : on ajoute ce qui manque), après une copie de sauvegarde. Idempotent : on peut le relancer sans risque.
+Usage : jarvis-restore-omarchy [--no-reload]
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+HYPR = HOME / ".config/hypr"
+SHELL = HOME / ".config/omarchy/shell.json"
+REPO = Path(__file__).resolve().parents[2]
+PENSE_BETE = str(REPO / "omarchy/bin/jarvis-pense-bete")
+WHATSAPP = str(REPO / "omarchy/bin/jarvis-whatsapp")
+PLUGINS = ["io.github.jarvis-os.jarvis", "io.github.pedroolivy.flightline", "nosignal.network-scan",
+           "io.github.alexmirkovic99-hue.system-stats"]
+done: list[str] = []
+
+
+def backup() -> None:
+    dest = HOME / ".config/jarvis/omarchy-backups" / time.strftime("%Y%m%d-%H%M%S")
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in [*HYPR.glob("*.lua"), HYPR / "hyprsunset.conf", SHELL]:
+        if f.exists():
+            shutil.copy2(f, dest / f.name)
+
+
+def ensure_block(path: Path, marker: str, block: str, present: str | None = None) -> None:
+    """Ajoute `block` à la fin de `path` s'il n'y est pas déjà (repéré par `present` ou par le marqueur)."""
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    live = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith(("--", "#")))   # les exemples commentés ne comptent pas
+    if (present or marker) in live:
+        return
+    path.write_text(text.rstrip("\n") + f"\n\n-- >>> {marker} (réglage Jarvis, remis par jarvis-restore-omarchy) >>>\n{block.strip()}\n-- <<< {marker} <<<\n",
+                    encoding="utf-8")
+    done.append(f"{path.name} : {marker}")
+
+
+def hypr() -> None:
+    ensure_block(HYPR / "bindings.lua", "jarvis-ui", '''o.bind("F12", "Interface Jarvis", "jarvis-ui toggle")
+o.bind("SUPER + SHIFT + J", "Interface Jarvis", "jarvis-ui toggle")''', present='"jarvis-ui toggle"')
+    ensure_block(HYPR / "bindings.lua", "flightline", '''o.bind("SUPER + ALT + P", "Flightline", "omarchy-shell shell toggle io.github.pedroolivy.flightline")''',
+                 present="io.github.pedroolivy.flightline")
+    ensure_block(HYPR / "autostart.lua", "hyprsunset", 'o.launch_on_start("hyprsunset")', present='launch_on_start("hyprsunset")')
+    ensure_block(HYPR / "input.lua", "clavier-azerty", '''hl.config({
+  input = {
+    kb_layout = "fr",
+    numlock_by_default = true,
+  },
+})''', present='kb_layout = "fr"')
+    ensure_block(HYPR / "looknfeel.lua", "sans-espaces", '''hl.config({
+  general = {
+    gaps_in = 0,
+    gaps_out = 0,
+  },
+})''', present="gaps_in = 0")
+    sun = HYPR / "hyprsunset.conf"
+    live_sun = "\n".join(ln for ln in sun.read_text().splitlines() if not ln.lstrip().startswith("#")) if sun.exists() else ""
+    if sun.exists() and "temperature = 4000" not in live_sun:
+        sun.write_text(sun.read_text().rstrip("\n") + "\n\n# Veilleuse automatique le soir (Jarvis)\nprofile {\n    time = 20:00\n    temperature = 4000\n}\n",
+                       encoding="utf-8")
+        done.append("hyprsunset.conf : veilleuse 20 h")
+
+
+def shell_json() -> None:
+    d = json.loads(SHELL.read_text(encoding="utf-8"))
+    changed = False
+
+    def ids(side: str) -> list[str]:
+        return [(x.get("id") if isinstance(x, dict) else x) for x in d["bar"]["layout"].setdefault(side, [])]
+
+    def add(side: str, item: dict, after: str | None = None, first: bool = False) -> None:
+        nonlocal changed
+        if item["id"] in ids(side):
+            return
+        lst = d["bar"]["layout"][side]
+        if first:
+            lst.insert(0, item)
+        elif after and after in ids(side):
+            lst.insert(ids(side).index(after) + 1, item)
+        else:
+            lst.append(item)
+        changed = True
+        done.append(f"barre ({side}) : {item['id']}")
+
+    add("left", {"id": "omarchy.active-window"})
+    add("center", {"id": "omarchy.microphone"}, after="omarchy.weather")
+    add("center", {"id": "io.github.jarvis-os.jarvis"}, after="omarchy.weather")          # l'icône Jarvis en haut
+    add("center", {"id": "omarchy.media"}, after="omarchy.microphone")
+    add("right", {"id": "jarvis-pense-bete", "type": "command", "exec": f"{PENSE_BETE} status", "interval": 20,
+                  "tooltip": "Pense-bête de Jarvis", "onClick": f"{PENSE_BETE} toggle"}, first=True)
+    add("right", {"id": "jarvis-whatsapp", "type": "command", "exec": f"{WHATSAPP} bar", "interval": 10,
+                  "tooltip": "WhatsApp", "onClick": f"{WHATSAPP} toggle"}, after="jarvis-pense-bete")   # icône : afficher / ranger
+    add("right", {"id": "nosignal.network-scan"}, after="omarchy.tray")
+    add("right", {"id": "io.github.pedroolivy.flightline"}, after="nosignal.network-scan")
+    add("right", {"id": "io.github.alexmirkovic99-hue.system-stats"}, after="io.github.pedroolivy.flightline")
+    if (d.setdefault("idle", {}).get("lock") or 0) < 31536000:       # pas de verrouillage automatique (sauf sur demande)
+        d["idle"]["lock"] = 31536000
+        changed = True
+        done.append("verrouillage automatique : désactivé")
+    plugs = d.setdefault("plugins", [])
+    if not any((p.get("id") if isinstance(p, dict) else p) == "nosignal.network-scan" for p in plugs):
+        plugs.append({"id": "nosignal.network-scan"})
+        changed = True
+        done.append("plugins : réseau déclaré")
+    if changed:
+        SHELL.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def plugins() -> None:
+    state = subprocess.run(["omarchy", "plugin", "list"], capture_output=True, text=True).stdout
+    for pid in PLUGINS:
+        line = next((ln for ln in state.splitlines() if ln.startswith(pid + " ")), "")
+        if " disabled " in line:
+            subprocess.run(["omarchy", "plugin", "enable", pid], capture_output=True, text=True, timeout=60)
+            done.append(f"plugin activé : {pid}")
+
+
+def main() -> None:
+    backup()
+    plugins()
+    shell_json()          # après les plugins : « enable » peut avoir placé des widgets, on complète sans doublon
+    hypr()
+    if "--no-reload" not in sys.argv:
+        subprocess.run(["hyprctl", "reload"], capture_output=True)
+        if any(x.startswith(("barre", "plugin", "plugins", "verrouillage")) for x in done):
+            subprocess.run(["omarchy-restart-shell"], capture_output=True, timeout=60)
+    print("Jarvis remis sur Omarchy :" if done else "Rien à remettre : tout est déjà en place.")
+    for x in done:
+        print("  ·", x)
+
+
+if __name__ == "__main__":
+    main()

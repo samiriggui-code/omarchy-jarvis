@@ -1,0 +1,41 @@
+id = "sonnette_video"
+nom = "Sonnette vidéo"
+fabricant = "Divers"
+famille = "sonnette"
+categorie = "securite"
+generique = true
+resume = "Sonnette connectée avec caméra (Ring, Nest Doorbell, Reolink…)."
+
+[identifier]
+ha_integration = ["ring", "nest", "reolink"]
+type_reseau = ["ip_camera"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — intégration de la marque (caméra, appui sonnette, mouvement)"]
+note = "Jarvis sait quand on sonne et peut montrer l'image ; il n'ouvre rien."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "dernier"
+libelle = "Dernier passage"
+groupe = "Sécurité"
+icone = "camera"
+voie = "jarvis"
+demande = "qui a sonné à {nom} ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[parametre]]
+libelle = "Sensibilité de détection"
+voie = "appareil"
+description = "Application de la marque."
+
+[caracteristiques]
+"Capteurs courants" = "appui sonnette, mouvement, image"

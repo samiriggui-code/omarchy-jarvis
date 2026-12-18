@@ -1,0 +1,296 @@
+id = "samsung_tv_tizen"
+nom = "Téléviseur Samsung (Tizen)"
+fabricant = "Samsung"
+famille = "tv"
+categorie = "multimedia"
+generique = false
+resume = "Téléviseur Samsung Smart TV sous Tizen : chaînes, entrées HDMI, applications (Plex for Samsung, Netflix, YouTube…)."
+
+[identifier]
+ha_fabricant = ["Samsung"]
+ha_integration = ["samsungtv"]
+fabricant_reseau = ["Samsung"]
+type_reseau = ["television"]
+nom_reseau = ["tvsamsung", "samsungtv"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Samsung Smart TV (lecteur et télécommande KEY_…)", "Plex (application Plex for Samsung)", "outil tv_app de Jarvis (applications)"]
+note = "Jarvis l'allume (Wake-on-LAN), l'éteint, règle le volume, change de source et de chaîne, envoie les touches de la télécommande et lance un film Plex dessus."
+raccorder = "Ajouter l'intégration « Samsung Smart TV » et accepter la demande sur la télé ; régler « Notification d'accès » sur « Première fois seulement » ; pour l'allumage, activer « Allumer avec mobile » (Wake-on-LAN). La télé et Home Assistant doivent être sur le même sous-réseau."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "source_tv"
+libelle = "Source TV"
+groupe = "Applications"
+icone = "apps"
+voie = "ha"
+domaine = "media_player"
+service = "select_source"
+donnees = { source = "TV" }
+
+[[action]]
+cle = "source_hdmi"
+libelle = "Source HDMI"
+groupe = "Applications"
+icone = "apps"
+voie = "ha"
+domaine = "media_player"
+service = "select_source"
+donnees = { source = "HDMI" }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil (Smart Hub)"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_HOME" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_RETURN" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_UP" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_DOWN" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_LEFT" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_RIGHT" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_ENTER" }
+
+[[action]]
+cle = "menu"
+libelle = "Menu"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_MENU" }
+
+[[action]]
+cle = "sources"
+libelle = "Liste des sources"
+groupe = "Navigation"
+icone = "apps"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_SOURCE" }
+
+[[action]]
+cle = "chaine_plus"
+libelle = "Chaîne +"
+groupe = "Lecture"
+icone = "plus"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_CHUP" }
+
+[[action]]
+cle = "chaine_moins"
+libelle = "Chaîne −"
+groupe = "Lecture"
+icone = "moins"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_CHDOWN" }
+
+[[action]]
+cle = "guide"
+libelle = "Guide"
+groupe = "Navigation"
+icone = "info"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_GUIDE" }
+
+[[action]]
+cle = "info"
+libelle = "Infos"
+groupe = "Navigation"
+icone = "info"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "KEY_INFO" }
+
+[[action]]
+cle = "plex"
+libelle = "Lancer un film Plex"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "qu'est-ce que je peux regarder sur Plex ce soir sur {nom} ?"
+
+[[action]]
+cle = "netflix"
+libelle = "Ouvrir Netflix"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre Netflix sur {nom}"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[parametre]]
+libelle = "Allumer avec mobile (Wake-on-LAN)"
+voie = "appareil"
+description = "Paramètres › Général › Réseau › Paramètres expert."
+
+[[parametre]]
+libelle = "Notification d'accès"
+voie = "appareil"
+description = "« Première fois seulement » — Général › Gestionnaire de périphériques externes."
+
+[[parametre]]
+libelle = "Anynet+ (HDMI-CEC)"
+voie = "appareil"
+description = "Paramètres › Général › Gestionnaire de périphériques externes."
+
+[[parametre]]
+libelle = "Mode image"
+voie = "appareil"
+description = "Paramètres › Image."
+
+[caracteristiques]
+"Système" = "Tizen (modèles 2016 et suivants pilotables par Home Assistant)"
+"Pilotage réseau" = "WebSocket local ; séries H et J : protocole chiffré, appairage manuel"
+"Allumage" = "Wake-on-LAN"
+"Applications" = "Plex for Samsung, Netflix, YouTube, Prime Video…"
+"Modèle exact" = "non identifié — étiquette arrière ou Paramètres › Assistance › À propos de ce téléviseur"

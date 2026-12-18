@@ -1,0 +1,16 @@
+# Expert de Jarvis (plan des 14 agents, 17 nov. 2026) : offert à Jarvis seulement quand JARVIS_EXPERTS est allumé
+# (coupé par défaut). `mcp` : serveurs conseillés, actifs seulement s'ils sont déclarés dans jarvis.toml
+# ([[mcp.serveur]]) ; sinon ignorés. Leurs fiches de référence : connexions/mcp/catalogue.toml.
+[agent]
+id = "assistant"
+nom = "Assistant personnel"
+description = "Le quotidien du propriétaire : mails, agenda, rappels, notes, météo, contacts. À appeler pour trier les mails, préparer une réunion, faire un compte rendu ou un point de la journée. Il prépare et résume ; envoyer un mail ou créer un rendez-vous reste à Jarvis, avec l'accord."
+modele = "inherit"
+personnalite = "ESTJ"
+genre = "m"
+avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
+
+[outils]
+noms = ["gmail", "messageries", "contacts", "weather", "journee", "evenements", "brief", "note_read", "note_search", "note_write", "document", "WebSearch", "WebFetch", "connaissances"]
+modules = ["agenda"]
+mcp = ["google-agenda", "notion", "asana"]

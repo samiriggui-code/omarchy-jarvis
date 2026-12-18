@@ -1,0 +1,74 @@
+id = "hp_elitedesk_800_g3_dm"
+nom = "HP EliteDesk 800 G3 Desktop Mini 65W"
+fabricant = "HP"
+famille = "ordinateur"
+categorie = "informatique"
+photo = "hp_elitedesk_800g3"
+generique = false
+annee = 2017
+resume = "Le mini-PC qui fait tourner Jarvis (Omarchy) et Home Assistant : c'est Jarvis lui-même."
+
+[identifier]
+mdns_modele = ["HP EliteDesk 800 G3 DM 65W", "HP EliteDesk 800 G3 DM 35W"]   # la machine de Jarvis lit son modèle dans le système (DMI)
+mdns_service = ["_home-assistant._tcp"]
+fabricant_reseau = ["Intel", "HP"]
+type_reseau = ["workstation"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Jarvis lui-même (outils self_overview et diagnostic)", "Home Assistant (hébergé sur cette machine)"]
+note = "C'est la machine de Jarvis : il dit sur quoi il tourne, l'état de ses services et fait son diagnostic. Elle ne s'éteint ni ne redémarre depuis la tablette ; Jarvis ne se redémarre qu'au repos, depuis la machine."
+raccorder = "Rien à raccorder."
+
+[[action]]
+cle = "etat"
+libelle = "Sur quoi tourne Jarvis"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "sur quoi tu tournes en ce moment ?"
+
+[[action]]
+cle = "diagnostic"
+libelle = "Diagnostic de Jarvis"
+groupe = "Maintenance"
+icone = "search"
+voie = "jarvis"
+demande = "fais ton diagnostic"
+
+[[action]]
+cle = "reseau"
+libelle = "Appareils du réseau"
+groupe = "Réseau"
+icone = "search"
+voie = "jarvis"
+demande = "qui est connecté au réseau en ce moment ?"
+
+[[action]]
+cle = "redemarrer_jarvis"
+libelle = "Redémarrer Jarvis (au repos)"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "appareil"
+confirmer = true
+
+[[parametre]]
+libelle = "Démarrage après coupure"
+voie = "appareil"
+description = "BIOS (F10) › Avancé › Options d'alimentation › Après une coupure de courant."
+
+[[parametre]]
+libelle = "Wake-on-LAN"
+voie = "appareil"
+description = "BIOS (F10) › Avancé › Options d'alimentation."
+
+[caracteristiques]
+"Format" = "Desktop Mini (environ 1 litre)"
+"Processeur" = "Intel Core 6e ou 7e génération jusqu'à 65 W (ici Core i5-7500, 4 cœurs, 3,4 GHz)"
+"Chipset" = "Intel Q270"
+"Graphique" = "Intel HD Graphics 630 (avec le Core i5-7500)"
+"Mémoire" = "2 emplacements SO-DIMM DDR4, 32 Go au plus"
+"Stockage" = "SSD SATA 2,5 pouces (ici 240 Go)"
+"Ethernet" = "Intel I219-LM, 1 Gbit/s"
+"Wi-Fi" = "carte M.2 en option (ici Intel Wireless 3165 : Wi-Fi 5, Bluetooth 4.2)"
+"Rôle" = "fait tourner Jarvis (Omarchy) et Home Assistant"

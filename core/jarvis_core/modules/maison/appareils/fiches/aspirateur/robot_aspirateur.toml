@@ -1,0 +1,87 @@
+id = "robot_aspirateur"
+nom = "Robot aspirateur"
+fabricant = "Divers"
+famille = "aspirateur"
+categorie = "electromenager"
+generique = true
+resume = "Robot aspirateur (Roborock, Ecovacs, iRobot…)."
+
+[identifier]
+ha_integration = ["roborock", "ecovacs", "roomba", "xiaomi_miio"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque (vacuum)"]
+note = "Jarvis lance, met en pause, arrête, renvoie à la base, fait sonner le robot et règle la puissance d'aspiration."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "demarrer"
+libelle = "Démarrer le ménage"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "vacuum"
+service = "start"
+
+[[action]]
+cle = "pause"
+libelle = "Pause"
+groupe = "Lecture"
+icone = "pause"
+voie = "ha"
+domaine = "vacuum"
+service = "pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêter"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "vacuum"
+service = "stop"
+
+[[action]]
+cle = "base"
+libelle = "Retour à la base"
+groupe = "Lecture"
+icone = "home"
+voie = "ha"
+domaine = "vacuum"
+service = "return_to_base"
+
+[[action]]
+cle = "localiser"
+libelle = "Le faire sonner"
+groupe = "Maintenance"
+icone = "search"
+voie = "ha"
+domaine = "vacuum"
+service = "locate"
+
+[[action]]
+cle = "spot"
+libelle = "Nettoyage localisé"
+groupe = "Lecture"
+icone = "ok"
+voie = "ha"
+domaine = "vacuum"
+service = "clean_spot"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[parametre]]
+libelle = "Puissance d'aspiration"
+voie = "ha"
+domaine = "vacuum"
+description = "Niveaux propres à la marque (set_fan_speed)."
+
+[caracteristiques]
+"Entité Home Assistant" = "vacuum (états, batterie, puissance)"

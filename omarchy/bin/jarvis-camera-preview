@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Fenêtre de contrôle : ce que voit la caméra de Jarvis (gestes reconnus en direct)."""
+import os
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
+
+FLAG = Path.home() / ".cache/jarvis/camera_preview"
+IMG = Path.home() / ".cache/jarvis/camera_preview.jpg"
+FLAG.parent.mkdir(parents=True, exist_ok=True)
+FLAG.touch()
+win = Gtk.Window(title="Jarvis — caméra")
+win.set_default_size(800, 600)
+image = Gtk.Image()
+win.add(image)
+
+
+def tick():
+    try:
+        image.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(str(IMG), 800, 600, True))
+    except Exception:  # noqa: BLE001
+        pass
+    return True
+
+
+def quit_(*_):
+    FLAG.unlink(missing_ok=True)
+    Gtk.main_quit()
+
+
+win.connect("destroy", quit_)
+GLib.timeout_add(120, tick)
+win.show_all()
+try:
+    Gtk.main()
+finally:
+    FLAG.unlink(missing_ok=True)

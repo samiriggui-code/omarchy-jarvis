@@ -1,0 +1,6 @@
+#!/bin/bash
+# Artefacts Jarvis : jarvis-artifact new "<demande>" | edit <id> "<modif>" | list | open <id> | log [id]
+# (aussi « jarvis artifact … » via omarchy/bin/jarvis). Voir core/jarvis_core/artifacts/cli.py.
+REPO=${JARVIS_REPO:-$HOME/Projects/jarvis-os-linux}
+cd "$REPO/core" || exit 1
+exec "$REPO/core/.venv/bin/python" -m jarvis_core.artifacts "$@"

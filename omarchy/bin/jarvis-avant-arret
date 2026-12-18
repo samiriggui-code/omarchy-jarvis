@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Avant que le Core s'arrête (ExecStop de jarvis-core.service) : il SAUVEGARDE, le DIT et le MONTRE, puis rend la main.
+
+Devine le genre d'arrêt — redémarrage du Core, arrêt de Jarvis, redémarrage ou extinction de l'ordinateur — et l'envoie au
+Core (« arret <genre> » sur orb.sock). Le Core sauvegarde (instantanés git du travail en cours ; pour l'ordinateur, copie des
+bases), l'annonce à voix haute et coche une liste à l'écran (desktop/cycle.py), puis écrit ~/.local/state/jarvis/arret-pret.
+Ce script attend ce signal (45 s au plus) : systemd n'arrête le Core qu'ensuite. Core injoignable : rien à attendre.
+"""
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE = Path.home() / ".local/state/jarvis"
+PRET = STATE / "arret-pret"
+SOCK = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "jarvis/orb.sock"
+ATTENTE_S = 45
+
+
+def sh(*argv: str) -> str:
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def genre() -> str:
+    if sh("systemctl", "is-system-running").strip() == "stopping":     # l'ordinateur s'arrête
+        jobs = sh("systemctl", "list-jobs", "--no-legend")
+        if "reboot.target" in jobs or "kexec.target" in jobs:
+            return "redemarrage-pc"
+        return "extinction"
+    jobs = sh("systemctl", "--user", "list-jobs", "--no-legend")
+    for line in jobs.splitlines():
+        if "jarvis-core.service" in line:
+            return "redemarrage" if "restart" in line else "arret"
+    return "redemarrage"
+
+
+def main() -> int:
+    g = sys.argv[1] if len(sys.argv) > 1 else genre()
+    t0 = time.time()
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(3)
+            s.connect(str(SOCK))
+            s.sendall(f"arret {g}\n".encode())
+            while time.time() - t0 < ATTENTE_S:                  # le Core sauvegarde, parle et coche l'écran
+                try:
+                    if PRET.stat().st_mtime >= t0 - 1:
+                        return 0
+                except OSError:
+                    pass
+                time.sleep(0.3)
+    except OSError:
+        return 0                                                  # Core déjà arrêté : rien à attendre
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

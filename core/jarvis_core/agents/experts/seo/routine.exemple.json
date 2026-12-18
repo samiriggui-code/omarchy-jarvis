@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-seo",
+  "nom": "rapport SEO du lundi",
+  "declencheur": "cron:0 9 * * 1",
+  "action": {
+   "type": "phrase",
+   "texte": "Prépare le rapport SEO de la semaine : positions, trafic, alertes et trois actions prioritaires. Ne publie et ne modifie rien.",
+   "expert": "seo"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

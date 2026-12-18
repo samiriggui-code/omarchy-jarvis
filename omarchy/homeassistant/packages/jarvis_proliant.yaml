@@ -1,0 +1,35 @@
+# Serveur ProLiant MicroServer Gen8 (le serveur Plex), lu par son iLO 4 — 2026-10-12.
+#
+# Adresse et identifiants dans /config/secrets.yaml (ilo_host, ilo_user, ilo_password), tapés par le propriétaire,
+# jamais dans ce fichier versionné. L'iLO est interrogé toutes les 5 minutes (limite de l'intégration hp_ilo).
+# Pas de mesure de consommation : non prise en charge par l'iLO de ce modèle.
+
+sensor:
+  - platform: hp_ilo
+    host: !secret ilo_host
+    username: !secret ilo_user
+    password: !secret ilo_password
+    monitored_variables:
+      - name: ProLiant alimentation
+        sensor_type: server_power_status
+      - name: ProLiant santé
+        sensor_type: server_health
+        value_template: >-
+          {% set ko = ilo_data.health_at_a_glance | dictsort | selectattr('1.status', 'ne', 'OK') | map(attribute='0') | list %}
+          {{ 'OK' if not ko else 'Problème : ' ~ ko | join(', ') }}
+      - name: ProLiant température entrée d'air
+        sensor_type: server_health
+        unit_of_measurement: "°C"
+        value_template: "{{ ilo_data.temperature['01-Inlet Ambient'].currentreading[0] }}"
+      - name: ProLiant température processeur
+        sensor_type: server_health
+        unit_of_measurement: "°C"
+        value_template: "{{ ilo_data.temperature['02-CPU'].currentreading[0] }}"
+      - name: ProLiant température sortie d'air
+        sensor_type: server_health
+        unit_of_measurement: "°C"
+        value_template: "{{ ilo_data.temperature['12-Sys Exhaust'].currentreading[0] }}"
+      - name: ProLiant ventilateur
+        sensor_type: server_health
+        unit_of_measurement: "%"
+        value_template: "{{ ilo_data.fans['Fan 1'].speed[0] }}"

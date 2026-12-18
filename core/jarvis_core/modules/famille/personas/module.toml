@@ -1,0 +1,64 @@
+# Module « Personas et proches » (Famille et école). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "personas"
+destination = "famille"
+nom = "Personas et proches"
+ordre = 1
+mission = "Les personnages de Jarvis, leurs carnets, les proches, et la recette guidée de Gaston."
+essentiel = "les voix des personnages et les proches (âges qui fixent les règles enfant) : sans lui, Jarvis resterait coincé dans un personnage"
+
+[[outil]]
+nom = "persona"
+risque = "action"
+note = "change de personnage, en crée un"
+
+[[outil.garde]]
+id = "dialogue_ia"
+appel = "if a[\"action\"] != \"list\" and ai_dialogue.active()"
+
+[[outil]]
+nom = "people"
+risque = "action"
+note = "écrit les profils des proches et déclare qui parle"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and (a.get(\"age\") is not None or a.get(\"horaires\"))"
+portee = "âge et horaires"
+
+[[outil.garde]]
+id = "enfant"
+appel = "un enfant ne se déclare pas adulte"
+portee = "speaking"
+
+[[outil]]
+nom = "persona_cards"
+risque = "lecture"
+
+[[outil]]
+nom = "carnet"
+risque = "action"
+note = "écrit le carnet d'un persona (programme, historique) dans ~/.config/jarvis/carnets"
+
+[[outil.garde]]
+id = "dialogue_ia"
+appel = "if action != \"lire\" and ai_dialogue.active()"
+
+[[outil]]
+nom = "recette"
+risque = "lecture"
+
+[[outil]]
+nom = "seance"
+risque = "lecture"
+note = "séance guidée de la coach : affichage et minuteur d'étape, sans effet hors du bureau"
+
+[[outil]]
+nom = "minuteur"
+risque = "action"
+note = "minuteurs du chef : systemd-run --user sur ce PC, annonce par l'orbe"
+
+[besoins]
+lus = ["veilleur.rituels"]   # réglages lus par le code (ajustements) : ni requis ni signalés

@@ -1,0 +1,54 @@
+id = "intel_nuc"
+nom = "Intel NUC"
+fabricant = "Intel"
+famille = "ordinateur"
+categorie = "informatique"
+generique = true
+resume = "Mini-PC Intel NUC (Next Unit of Computing)."
+
+[identifier]
+fabricant_reseau = ["Intel"]
+nom_reseau = ["nuc"]
+type_reseau = ["workstation"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — Wake-on-LAN (si configuré)"]
+note = "Jarvis voit s'il est allumé sur le réseau. Avec un interrupteur Wake-on-LAN dans Home Assistant, il peut le réveiller ; l'éteindre se fait sur la machine."
+raccorder = "Activer le Wake-on-LAN dans le BIOS et le système, puis ajouter l'interrupteur « wake_on_lan » (adresse MAC de la machine) dans Home Assistant."
+
+[[action]]
+cle = "present"
+libelle = "Est-il allumé ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "reveiller"
+entite = ["wake", "wol", "reveil"]
+libelle = "Réveiller (Wake-on-LAN)"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "appareil"
+confirmer = true
+
+[[parametre]]
+libelle = "Wake-on-LAN"
+voie = "appareil"
+description = "BIOS › options d'alimentation, et pilote réseau du système."
+
+[caracteristiques]
+"Gamme" = "mini-PC Intel NUC (repris par ASUS en 2023)"
+"Processeur" = "Intel Core, Celeron ou Pentium selon le modèle"
+"Réseau" = "Ethernet Intel ; Wi-Fi Intel sur la plupart des modèles"

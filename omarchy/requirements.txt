@@ -1,0 +1,9 @@
+# Dépendances du poste Omarchy, en plus de core/requirements.txt (sans openwakeword).
+claude-agent-sdk>=0.2.163
+# openwakeword s'installe --no-deps : sa dépendance tflite-runtime n'existe pas
+# pour Python ≥ 3.12. On tourne sur son moteur ONNX.
+onnxruntime>=1.18
+scipy
+scikit-learn
+tqdm
+requests

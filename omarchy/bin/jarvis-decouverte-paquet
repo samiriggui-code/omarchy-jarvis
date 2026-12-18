@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Découverte (§5.2) : écrit un évènement « nouveau logiciel » par paquet installé, pour Jarvis (`brain/decouverte.py`).
+
+Deux façons de l'appeler :
+  - hook pacman (root, `omarchy/hooks/jarvis-decouverte.hook`, NeedsTargets) : les paquets installés arrivent sur
+    l'entrée standard ; seuls ceux installés EXPLICITEMENT (pacman -Qqe) sont gardés, pas les dépendances ; dépôt
+    système /var/lib/jarvis/decouverte/evenements.jsonl (lisible par tous, rien de secret : un nom et une description) ;
+  - hook Omarchy post-update (utilisateur, `--utilisateur --depuis-liste`) : compare `pacman -Qqe` à la liste gardée
+    au passage précédent ; le premier passage ne fait que l'enregistrer ; dépôt ~/.local/state/jarvis/decouverte/.
+Essai sans root ni pacman : `--sans-pacman` (pas de description), `--liste FICHIER` (la liste des explicites),
+`--spool FICHIER` (où écrire). Stdlib seulement : ne dépend pas du Core.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SYSTEME = Path(os.environ.get("JARVIS_DECOUVERTE_SYSTEME") or "/var/lib/jarvis/decouverte")
+UTILISATEUR = Path(os.environ.get("JARVIS_DECOUVERTE_DIR") or Path.home() / ".local/state/jarvis/decouverte")
+MAX = 40            # au-delà, une grosse mise à jour : on n'inonde pas Jarvis
+
+
+def pacman(*args: str) -> str:
+    try:
+        return subprocess.run(["pacman", *args], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def explicites(a: argparse.Namespace) -> set[str]:
+    if a.liste:
+        return set(Path(a.liste).read_text(encoding="utf-8").split())
+    return set(pacman("-Qqe").split())
+
+
+def description(nom: str, a: argparse.Namespace) -> str:
+    if a.sans_pacman:
+        return ""
+    for l in pacman("-Qi", nom).splitlines():
+        if l.startswith("Description"):
+            return l.split(":", 1)[1].strip()
+    return ""
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--utilisateur", action="store_true", help="dépôt de l'utilisateur (hook Omarchy)")
+    p.add_argument("--depuis-liste", action="store_true", help="nouveaux = explicites absents de la liste précédente")
+    p.add_argument("--tous", action="store_true", help="garder aussi les dépendances")
+    p.add_argument("--sans-pacman", action="store_true")
+    p.add_argument("--liste", default="")
+    p.add_argument("--spool", default="")
+    a = p.parse_args()
+
+    dossier = UTILISATEUR if a.utilisateur else SYSTEME
+    spool = Path(a.spool) if a.spool else dossier / "evenements.jsonl"
+    if a.depuis_liste:
+        connus_f = dossier / "paquets-connus.txt"
+        actuels = explicites(a)
+        premier = not connus_f.is_file()
+        connus = set() if premier else set(connus_f.read_text(encoding="utf-8").split())
+        connus_f.parent.mkdir(parents=True, exist_ok=True)
+        connus_f.write_text("\n".join(sorted(actuels)) + "\n", encoding="utf-8")
+        noms = [] if premier else sorted(actuels - connus)
+        source = "omarchy post-update"
+    else:
+        noms = [l.strip() for l in sys.stdin.read().split() if l.strip()]
+        if not a.tous:
+            exp = explicites(a)
+            noms = [n for n in noms if n in exp]
+        source = "pacman"
+    if not noms:
+        return 0
+    spool.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+    quand = time.strftime("%Y-%m-%dT%H:%M:%S")
+    with spool.open("a", encoding="utf-8") as f:
+        for n in noms[:MAX]:
+            f.write(json.dumps({"type": "logiciel", "nom": n, "description": description(n, a), "quand": quand,
+                                "source": source}, ensure_ascii=False) + "\n")
+        if len(noms) > MAX:
+            f.write(json.dumps({"type": "lot", "nom": f"{len(noms) - MAX} autres paquets", "quand": quand,
+                                "source": source, "description": "grosse installation, liste tronquée"},
+                               ensure_ascii=False) + "\n")
+    try:
+        os.chmod(spool, 0o644)
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

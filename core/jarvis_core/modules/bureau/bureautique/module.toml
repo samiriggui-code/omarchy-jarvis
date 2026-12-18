@@ -1,0 +1,45 @@
+# Module « Bureautique » (Bureau). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "bureautique"
+destination = "bureau"
+nom = "Bureautique"
+ordre = 4
+mission = "Rédiger des courriers (Word, PDF), tenir des tableaux (Excel), faire des présentations (PowerPoint) et lire les fichiers et documents du disque."
+
+[[outil]]
+nom = "document"
+risque = "action"
+
+[[outil]]
+nom = "spreadsheet"
+risque = "action"
+
+[[outil]]
+nom = "diaporama"
+risque = "action"
+note = "écrit un .pptx dans ~/Documents/Jarvis ; open l'ouvre par appli (Impress), posé dans l'interface"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "def image_permise("
+portee = "images sous ~/Pictures, ~/Downloads, ~/Documents, ~/Projects"
+
+[[outil]]
+nom = "lire_fichier"
+risque = "lecture"
+note = "lecture seule : texte, PDF (pas d'OCR : un scan est dit tel quel), tableurs .xlsx/.ods/.csv, Word .docx ; jamais les fichiers de secrets ; clés masquées ; contenu rendu comme une donnée ; servi aux missions"
+
+[[outil.garde]]
+id = "enfant"
+appel = "les fichiers de l'ordinateur restent fermés"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "lecture permise seulement dans ~/Projects, ~/Documents et ~/Downloads"
+portee = "dossiers permis"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins.option]
+commandes = ["soffice"]

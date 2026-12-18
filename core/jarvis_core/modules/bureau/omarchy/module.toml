@@ -1,0 +1,100 @@
+# Module « Omarchy » (Bureau). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "omarchy"
+destination = "bureau"
+nom = "Omarchy"
+ordre = 1
+mission = "Piloter le bureau Omarchy : commandes, applis, liens, notifications, bureaux."
+
+[[outil]]
+nom = "omarchy_commands"
+risque = "lecture"
+
+[[outil]]
+nom = "omarchy_run"
+risque = "critique"
+note = "critique par prudence : installe, supprime, met à jour, touche aux disques et à l'alimentation (absorbe l'outil omarchy le 13/10 : thème, rappel, capture, verrouillage)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and group not in _OMARCHY_CHILD_OK"
+portee = "hors thème, toggle, rappel, capture, menu, version, verrouillage"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "commande inconnue d'Omarchy"
+portee = "catalogue `omarchy commands`, liste fermée s'il est muet"
+
+[[outil.garde]]
+id = "command_impact"
+appel = "command_impact.classify(\"omarchy \""
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"omarchy_run\""
+portee = "familles système (dont reboot, shutdown, logout) ou commande destructive ; pas system lock"
+
+[[outil.garde]]
+id = "sudo_terminal"
+appel = "if match.get(\"requires_sudo\"):"
+portee = "commandes administrateur"
+
+[[outil]]
+nom = "shell_plugin"
+risque = "action"
+note = "pilote les plugins de la barre (Bluetooth, nuit, notifications…)"
+
+[[outil]]
+nom = "list_apps"
+risque = "lecture"
+
+[[outil]]
+nom = "open_app"
+risque = "action"
+
+[[outil]]
+nom = "open_url"
+risque = "action"
+note = "prudent : ouvre une page dans le navigateur du PC (hors interface)"
+
+[[outil]]
+nom = "notify"
+risque = "lecture"
+note = "affiche une notification, rien d'autre"
+
+[[outil]]
+nom = "notifications_read"
+risque = "lecture"
+
+[[outil]]
+nom = "movie_mode"
+risque = "action"
+
+[[outil]]
+nom = "appli"
+risque = "action"
+note = "lance et pilote les applis d'Omarchy, imprime, gère les services utilisateur (jamais jarvis-core)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if action in (\"service\", \"theme\", \"enregistrer\") and _child()"
+portee = "service, theme, enregistrer"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"service_user\""
+portee = "démarrer, arrêter, redémarrer un service utilisateur"
+
+[[outil]]
+nom = "bureaux"
+risque = "lecture"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["maison.home_assistant_url"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+commandes = ["hyprctl"]
+
+[besoins.option]
+commandes = ["ydotool"]

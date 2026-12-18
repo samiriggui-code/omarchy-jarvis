@@ -1,0 +1,101 @@
+id = "google_nest"
+nom = "Google Nest / Google Home"
+fabricant = "Google"
+famille = "assistant"
+categorie = "multimedia"
+generique = true
+resume = "Enceinte ou écran Google avec l'Assistant Google."
+
+[identifier]
+mdns_service = ["_googlecast._tcp"]
+ha_fabricant = ["Google"]
+ha_integration = ["cast"]
+fabricant_reseau = ["Google"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — Google Cast"]
+note = "Jarvis y diffuse du son, règle le volume, met en pause et peut y faire parler une annonce ; l'Assistant Google lui-même reste à part."
+raccorder = "Google Cast est découvert seul dans Home Assistant."
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "arreter"
+libelle = "Arrêter la diffusion"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+
+[[action]]
+cle = "annonce"
+libelle = "Faire une annonce"
+groupe = "Applications"
+icone = "mic"
+voie = "jarvis"
+demande = "annonce sur {nom} : le repas est prêt"
+
+[[parametre]]
+libelle = "Volume par défaut"
+voie = "appareil"
+description = "Application Google Home."
+
+[caracteristiques]
+"Protocoles" = "Google Cast"
+"Assistant" = "Assistant Google"

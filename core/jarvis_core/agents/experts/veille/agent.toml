@@ -1,0 +1,17 @@
+# Expert de Jarvis (plan des 14 agents, 17 nov. 2026) : offert à Jarvis seulement quand JARVIS_EXPERTS est allumé
+# (coupé par défaut). `mcp` : serveurs conseillés, actifs seulement s'ils sont déclarés dans jarvis.toml
+# ([[mcp.serveur]]) ; sinon ignorés. Leurs fiches de référence : connexions/mcp/catalogue.toml.
+[agent]
+id = "veille"
+nom = "Veille et presse"
+description = "La veille : actualités, revue de presse sur les sujets suivis, vérification des faits, lecture de pages web. À appeler pour « quoi de neuf sur X », vérifier une information ou résumer un article. Lecture seule ; elle peut proposer de ranger une source dans la base de connaissances (accord)."
+modele = "inherit"
+personnalite = "INFJ"
+genre = "f"
+avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
+lecture_seule = true
+
+[outils]
+noms = ["monde", "actus", "watch", "note_read", "note_search", "WebSearch", "WebFetch", "connaissances"]
+modules = []
+mcp = ["firecrawl"]

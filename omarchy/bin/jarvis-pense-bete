@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Pense-bête de Jarvis (note Obsidian épinglée).
+#   jarvis-pense-bete status  → texte pour la barre Omarchy (nombre de rappels ouverts)
+#   jarvis-pense-bete toggle  → affiche (flottante, épinglée en haut à droite) ou masque la fenêtre
+NOTE="$HOME/Documents/Obsidian Vault/Jarvis/Pense-bête.md"
+URI="obsidian://open?vault=Obsidian%20Vault&file=Jarvis%2FPense-b%C3%AAte"
+
+win() { hyprctl clients -j | python3 -c "import json,sys;print(next((c['address'] for c in json.load(sys.stdin) if 'obsidian' in c['class'].lower()),''))"; }
+
+case "${1:-toggle}" in
+  status)
+    n=$(grep -c '^- \[ \]' "$NOTE" 2>/dev/null || true)
+    printf '{"text": "󰎞 %s", "tooltip": "Pense-bête : %s rappel(s) en cours"}\n' "${n:-0}" "${n:-0}"
+    ;;
+  toggle)
+    a=$(win)
+    if [[ -z $a ]]; then
+      setsid env -u ELECTRON_RUN_AS_NODE obsidian "$URI" >/dev/null 2>&1 < /dev/null &
+      for _ in $(seq 1 20); do sleep 0.5; a=$(win); [[ -n $a ]] && break; done
+      [[ -z $a ]] && exit 1
+      hyprctl dispatch "hl.dsp.window.float({ window = \"address:$a\", action = \"enable\" })" >/dev/null
+      hyprctl dispatch "hl.dsp.window.resize({ window = \"address:$a\", x = 520, y = 640, exact = true })" >/dev/null
+      hyprctl dispatch "hl.dsp.window.move({ window = \"address:$a\", x = 1384, y = 60, exact = true })" >/dev/null
+      hyprctl dispatch "hl.dsp.window.pin({ window = \"address:$a\" })" >/dev/null
+    else
+      # déjà ouverte : on l'enlève de l'écran (fermée proprement, la note est enregistrée)
+      hyprctl dispatch "hl.dsp.window.close({ window = \"address:$a\" })" >/dev/null 2>&1 || true
+    fi
+    ;;
+esac

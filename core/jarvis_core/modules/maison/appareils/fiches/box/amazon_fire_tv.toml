@@ -1,0 +1,214 @@
+id = "amazon_fire_tv"
+nom = "Amazon Fire TV"
+fabricant = "Amazon"
+famille = "box"
+categorie = "multimedia"
+generique = true
+resume = "Clé ou boîtier Amazon Fire TV (Fire OS)."
+
+[identifier]
+ha_fabricant = ["Amazon"]
+ha_integration = ["androidtv"]
+fabricant_reseau = ["Amazon"]
+type_reseau = ["multimedia_device"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Android TV (ADB)"]
+note = "Jarvis l'allume, la met en veille, pilote la lecture et le volume, navigue et ouvre les applications par l'ADB."
+raccorder = "Sur la Fire TV : Paramètres › Ma Fire TV › Options pour les développeurs › Débogage ADB ; ajouter l'intégration « Android TV » dans Home Assistant et accepter la connexion à l'écran (« toujours autoriser »)."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "suivant"
+libelle = "Suivant"
+groupe = "Lecture"
+icone = "next"
+voie = "ha"
+domaine = "media_player"
+service = "media_next_track"
+
+[[action]]
+cle = "precedent"
+libelle = "Précédent"
+groupe = "Lecture"
+icone = "prev"
+voie = "ha"
+domaine = "media_player"
+service = "media_previous_track"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "HOME" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "BACK" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "UP" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DOWN" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "LEFT" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "RIGHT" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "CENTER" }
+
+[[action]]
+cle = "menu"
+libelle = "Menu"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "MENU" }
+
+[[action]]
+cle = "netflix"
+libelle = "Ouvrir Netflix"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre Netflix sur {nom}"
+
+[[parametre]]
+libelle = "Débogage ADB"
+voie = "appareil"
+description = "Paramètres › Ma Fire TV › Options pour les développeurs (7 appuis sur « À propos » s'il manque)."
+
+[[parametre]]
+libelle = "Rester joignable en veille"
+voie = "appareil"
+description = "Certains modèles quittent le réseau éteints : Paramètres › Contrôle de l'alimentation."
+
+[caracteristiques]
+"Système" = "Fire OS (dérivé d'Android)"
+"Pilotage réseau" = "ADB"

@@ -1,0 +1,15 @@
+# Environnement du service jarvis-voix-pipecat (étape 9), séparé de celui du Core (.venv) : Pipecat et ses modèles
+# livrés (Silero VAD, Smart Turn v3, en ONNX, dans le paquet : rien à télécharger au lancement).
+#   uv venv --python 3.12 ~/.local/share/jarvis/venv-voix
+#   uv pip install --python ~/.local/share/jarvis/venv-voix/bin/python -r core/requirements-voix.txt
+# Le service se lance depuis core/ (python -m jarvis_core.boucle.pipecat.service) : jarvis_core est sur son chemin.
+pipecat-ai[silero,elevenlabs,local]==1.16.0
+websockets>=14
+numpy>=2.0
+PyYAML>=6.0            # voix et réglages du cache vocal (data/voice/cache_config.yaml)
+keyring>=25.0          # la clé ElevenLabs du trousseau de Jarvis (sinon core/.env)
+pytest>=8              # tests/boucle/voix_pipecat_cas.py
+# Qui parle (JARVIS_SPEAKER_ID=1, facultatif) : ECAPA de SpeechBrain, CPU. Le modèle (speechbrain/spkrec-ecapa-voxceleb)
+# se télécharge au premier chargement : à faire une fois, à la main.
+#   speechbrain>=1.0
+#   torch (CPU)

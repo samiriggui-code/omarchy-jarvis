@@ -1,0 +1,58 @@
+id = "sony_kdl_40ex521"
+nom = "Sony BRAVIA KDL-40EX521"
+fabricant = "Sony"
+famille = "tv"
+categorie = "multimedia"
+generique = false
+annee = 2011
+photo = "sony_kdl40ex521"
+resume = "Téléviseur LED Full HD 40 pouces de 2011, avec Bravia Internet Video. Pas d'Android TV ni de Google TV."
+
+[identifier]
+mdns_modele = ["KDL-40EX521"]            # lu sur le téléviseur (description UPnP)
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)"]
+note = "Jarvis voit s'il est branché au réseau, rien de plus : aucune intégration Home Assistant ne le pilote aujourd'hui. Il annonce un lecteur DLNA, qui n'est pas raccordé."
+raccorder = "À essayer : l'intégration DLNA de Home Assistant, pour lui envoyer une vidéo. Le pilotage de l'alimentation n'a pas été vérifié sur ce modèle."
+
+[[action]]
+cle = "present"
+libelle = "Est-il branché au réseau ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "alimentation"
+libelle = "Allumer / éteindre"
+groupe = "Alimentation"
+icone = "power"
+voie = "appareil"
+
+[[action]]
+cle = "source"
+libelle = "Changer de source"
+groupe = "Navigation"
+icone = "menu"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Réseau et serveurs DLNA"
+voie = "appareil"
+description = "Menu principal › Réglages › Réseau."
+
+[caracteristiques]
+"Modèle" = "KDL-40EX521, lu sur le téléviseur"
+"Écran" = "40 pouces (102 cm), LED, 1920 × 1080, 16/9"
+"Image" = "X-Reality, Live Colour, 24p"
+"Son" = "2 haut-parleurs, 2 × 10 W, S-Master"
+"Fonctions réseau" = "Bravia Internet Video, navigateur, DLNA"
+"Entrées" = "4 HDMI CEC, composante, péritel, composite, entrée PC"
+"Sorties" = "audio optique, casque"
+"Autres" = "2 USB 2.0, RJ45"
+"Tuner" = "TNT HD, DVB-C, CI+"
+"Consommation en veille" = "0,30 W"
+"Dimensions" = "94,3 × 58,6 × 4,2 cm sans pied, 11,2 kg"

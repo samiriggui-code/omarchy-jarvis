@@ -1,0 +1,35 @@
+# Les signes de réussite ou d'échec d'un tour, en DONNÉES (lus par `qualite.py`, brique B16 de la feuille de route).
+#
+# Calibrés le 21 nov. 2026 sur le fil réel (1 291 tours). Tout est comparé sans accents ni majuscules.
+# Aucun de ces textes n'est lu par le modèle : ils servent seulement à compter.
+
+[fenetres]
+suite_s = 180        # la demande suivante compte si elle arrive dans la même session, avant ce délai
+coupure_s = 45       # la parole de Jarvis coupée compte si elle l'est dans ce délai après la fin du tour
+repetition = 0.8     # ressemblance (0 à 1) à partir de laquelle la demande suivante est la même, redite
+repetition_min = 12  # en dessous de cette longueur, une demande redite ne dit rien (« suivant », « oui »)
+
+[interne]   # la demande n'est pas une phrase de quelqu'un : le tour n'est pas jugé
+debuts = ["[consigne interne", "▸"]
+
+[conteste]  # la demande SUIVANTE commence ainsi : le tour d'avant a raté
+# « non » ne conteste rien quand Jarvis venait de poser une question : c'est alors une réponse.
+debuts_hors_question = ["non ", "non,", "non.", "mais non"]
+# … ni quand la suite dit que tout va bien.
+sauf = ["non merci", "non c'est bon", "non c bon", "non c'est parfait", "non c parfait", "non ca va", "non rien",
+        "non pas besoin", "non laisse", "non c'est tout", "non c tout", "non ca ira"]
+debuts = [
+    "pas ca", "c'est pas ca", "ce n'est pas ca", "c'est faux", "faux",
+    "je t'ai dit", "je t'avais dit", "j'ai dit", "j'avais dit", "je t'ai demande", "j'ai demande",
+    "tu n'as pas", "tu as pas", "t'as pas", "tu ne m'as pas", "n'importe quoi", "ca marche pas", "ca ne marche pas",
+    "ca n'a pas marche", "toujours pas", "toujours rien", "rate", "mauvais", "tu te trompes", "tu t'es trompe",
+]
+
+[panne]     # la réponse commence ainsi : Jarvis n'a pas pu répondre
+debuts = ["je n'arrive pas a joindre"]
+
+[outil_en_erreur]  # le résultat d'un outil, quand le journal ne dit pas lui-même qu'il a échoué
+debuts = ["rien n'est fait", "rien n'est lu", "impossible", "refuse", "input validation error", "<tool_use_error>",
+          "erreur", "error", "echec", "analyse impossible"]
+contient = ["introuvable"]
+motifs = ['^code [1-9]\d* ']   # une commande de dev sortie en erreur

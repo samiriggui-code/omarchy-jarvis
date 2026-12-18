@@ -1,0 +1,43 @@
+id = "pc_portable_lenovo"
+nom = "PC portable Lenovo"
+fabricant = "Lenovo"
+famille = "portable"
+categorie = "informatique"
+generique = true
+resume = "Ordinateur portable Lenovo (ThinkPad, IdeaPad, Yoga…)."
+
+[identifier]
+fabricant_reseau = ["Lenovo", "Intel"]
+nom_reseau = ["thinkpad", "ideapad", "lenovo"]
+type_reseau = ["laptop"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — Wake-on-LAN (si configuré)"]
+note = "Jarvis voit s'il est allumé sur le réseau. Avec un interrupteur Wake-on-LAN dans Home Assistant, il peut le réveiller ; l'éteindre se fait sur la machine."
+raccorder = "Activer le Wake-on-LAN dans le BIOS et le système, puis ajouter l'interrupteur « wake_on_lan » (adresse MAC de la machine) dans Home Assistant."
+
+[[action]]
+cle = "present"
+libelle = "Est-il allumé ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "appareil"
+confirmer = true
+
+[[parametre]]
+libelle = "Wake-on-LAN"
+voie = "appareil"
+description = "BIOS › options d'alimentation, et pilote réseau du système."
+
+[caracteristiques]
+"Gamme" = "ThinkPad, IdeaPad, Yoga, Legion"
+"Réseau" = "Wi-Fi (souvent carte Intel)"

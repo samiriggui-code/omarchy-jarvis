@@ -1,0 +1,65 @@
+id = "tablette_android"
+nom = "Tablette Android"
+fabricant = "Divers"
+famille = "tablette"
+categorie = "mobiles"
+generique = true
+resume = "Tablette sous Android ; peut devenir une tablette Jarvis."
+
+[identifier]
+fabricant_reseau = ["Samsung", "Lenovo", "Xiaomi", "Huawei"]
+type_reseau = ["tablet"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Application Jarvis (outil tablette)", "ADB (outil android de Jarvis)", "Home Assistant — application compagnon"]
+note = "Avec l'application Jarvis ou l'ADB, Jarvis ouvre ses applications, lit son état et prend une capture."
+raccorder = "Installer l'application Jarvis ; pour l'ADB, activer le débogage (USB ou sans fil) et appairer avec la machine de Jarvis."
+
+[[action]]
+cle = "etat"
+libelle = "État"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "applis"
+libelle = "Applications installées"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "quelles applications sont sur {nom} ?"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[action]]
+cle = "capture"
+libelle = "Capture d'écran"
+groupe = "Applications"
+icone = "camera"
+voie = "jarvis"
+demande = "fais une capture de l'écran de {nom}"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[parametre]]
+libelle = "Débogage USB / sans fil"
+voie = "appareil"
+description = "Paramètres › Options de développement."
+
+[caracteristiques]
+"Système" = "Android"

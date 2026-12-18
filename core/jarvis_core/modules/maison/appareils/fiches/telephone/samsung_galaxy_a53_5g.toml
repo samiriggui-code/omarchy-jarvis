@@ -1,0 +1,47 @@
+id = "samsung_galaxy_a53_5g"
+nom = "Samsung Galaxy A53 5G"
+fabricant = "Samsung"
+famille = "telephone"
+categorie = "mobiles"
+generique = false
+annee = 2022
+photo = "galaxy_a53"
+resume = "Smartphone Android 5G de milieu de gamme Samsung."
+
+[identifier]
+mdns_modele = ["SM-A536B"]
+nom_modele = ["Galaxy-A53-5G"]
+fabricant_reseau = ["Samsung"]
+nom_reseau = ["galaxya53", "a53"]
+type_reseau = ["smartphone"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)"]
+note = "Jarvis voit s'il est à la maison. Il ne le pilote pas sans l'application Jarvis ou Home Assistant dessus."
+raccorder = "Installer l'application Jarvis, ou l'application Home Assistant, sur le téléphone."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (SmartThings Find)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[caracteristiques]
+"Modèle" = "SM-A536B"
+"Écran" = "6,5 pouces Super AMOLED, 2400 × 1080, 120 Hz"
+"Processeur" = "Samsung Exynos 1280"
+"Appareil photo principal" = "64 Mpx"
+"Batterie" = "5 000 mAh, charge 25 W"
+"Étanchéité" = "IP67"
+"Système de départ" = "Android 12"
+"Réseau" = "5G, Wi-Fi, Bluetooth, NFC"

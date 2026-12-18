@@ -1,0 +1,48 @@
+# Module « Mémoire » (Mémoire). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "memoire"
+destination = "memoire"
+nom = "Mémoire"
+ordre = 1
+mission = "Noter, relire, chercher, et retenir les décisions pour toujours."
+essentiel = "noter, relire et retenir : sans lui Jarvis oublie ce qu'on lui confie"
+externes = ["palace_query"]
+
+[[outil]]
+nom = "note_write"
+risque = "action"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "sanitize(str(a[\"text\"]).strip(), \"note\")"
+
+[[outil]]
+nom = "note_read"
+risque = "lecture"
+
+[[outil]]
+nom = "note_search"
+risque = "lecture"
+
+[[outil]]
+nom = "memoire_retenir"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "text = _clean(text)"
+portee = "écriture dans le journal"
+fichier = "brain/memory_feed.py"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins.option]
+reglages = ["memoire.obsidian"]
+
+[sante]
+sondes = ["chemin:memoire.obsidian"]

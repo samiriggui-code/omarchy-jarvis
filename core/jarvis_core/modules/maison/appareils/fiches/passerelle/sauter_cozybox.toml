@@ -1,0 +1,53 @@
+id = "sauter_cozybox"
+nom = "CozyBox Sauter (Hub IO Cozytouch)"
+fabricant = "Sauter (groupe Atlantic)"
+famille = "passerelle"
+categorie = "climat"
+generique = false
+photo = "sauter_cozybox"
+resume = "Box Wi-Fi qui relie les radiateurs Sauter (radio io-homecontrol) au cloud Cozytouch d'Atlantic : c'est par elle que Home Assistant et Jarvis pilotent le chauffage."
+
+[identifier]
+ha_modele = ["Hub IO Sauter"]
+ha_integration = ["cozytouch"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Cozytouch (gduteil, cloud Atlantic « Magellan »)"]
+note = "Elle ne chauffe rien elle-même : elle porte le mode absence de toute la maison et dit si les radiateurs sont joignables. Les radiateurs ont chacun leur fiche."
+raccorder = "Appairer la box et les radiateurs dans l'appli Cozytouch, puis ajouter l'intégration Cozytouch dans Home Assistant avec le même compte."
+
+[[action]]
+cle = "absence"
+libelle = "Mode absence (toute la maison)"
+groupe = "Réglages"
+icone = "moon"
+voie = "ha"
+domaine = "switch"
+service = "toggle"
+entite = ["absence"]
+confirmer = true
+
+[[action]]
+cle = "etat"
+libelle = "État de la box"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "la CozyBox est-elle en ligne, avec quel signal Wi-Fi et quel code d'erreur ?"
+
+[[parametre]]
+libelle = "Début et fin d'absence"
+voie = "ha"
+domaine = "datetime"
+description = "Les dates du mode absence (vacances) ; les radiateurs passent hors-gel entre les deux."
+
+[[parametre]]
+libelle = "Radiateurs, zones et programmes"
+voie = "appareil"
+description = "Dans l'appli Cozytouch : appairage des radiateurs, pièces, plannings."
+
+[caracteristiques]
+"Radio vers les radiateurs" = "io-homecontrol"
+"Liaison" = "Wi-Fi 2,4 GHz, cloud Atlantic (pas de commande locale)"
+"Appli" = "Cozytouch (Atlantic, Sauter, Thermor)"

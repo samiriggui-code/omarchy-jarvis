@@ -1,0 +1,6 @@
+# Outils de développement (étape 2 du chantier « Jarvis structuré ») : make verifier.
+-r requirements.txt
+pytest>=8
+ruff>=0.15
+mypy>=1.15
+pytest-xdist>=3.6

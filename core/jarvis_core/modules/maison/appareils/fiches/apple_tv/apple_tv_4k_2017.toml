@@ -1,0 +1,193 @@
+id = "apple_tv_4k_2017"
+nom = "Apple TV 4K (1re génération)"
+fabricant = "Apple"
+famille = "apple_tv"
+categorie = "multimedia"
+generique = false
+annee = 2017
+photo = "apple_tv_4k_1"
+modele_3d = "sketchfab:dcea0dc1ca2f430da6e7fa13def943a9"
+resume = "Boîtier multimédia tvOS relié à la télévision : applications (Plex, YouTube, Netflix…), AirPlay, HomeKit."
+
+[identifier]
+mdns_modele = ["AppleTV6,2"]
+mdns_service = ["_airplay._tcp", "_companion-link._tcp"]
+ha_modele = ["Apple TV 4K"]
+ha_fabricant = ["Apple"]
+ha_integration = ["apple_tv"]
+fabricant_reseau = ["Apple"]
+nom_reseau = ["appletv"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Apple TV (lecteur et télécommande)", "AirPlay", "Plex (outil de Jarvis)"]
+note = "Jarvis l'allume, la met en veille, pilote la lecture et le volume, navigue avec la télécommande et lance un film Plex dessus."
+raccorder = "Ajouter l'intégration « Apple TV » dans Home Assistant et saisir le code affiché sur la télé."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Mettre en veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "suivant"
+libelle = "Suivant"
+groupe = "Lecture"
+icone = "next"
+voie = "ha"
+domaine = "media_player"
+service = "media_next_track"
+
+[[action]]
+cle = "precedent"
+libelle = "Précédent"
+groupe = "Lecture"
+icone = "prev"
+voie = "ha"
+domaine = "media_player"
+service = "media_previous_track"
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "home" }
+
+[[action]]
+cle = "menu"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "menu" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "up" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "down" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "left" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "right" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "select" }
+
+[[action]]
+cle = "plex"
+libelle = "Lancer un film Plex"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "qu'est-ce que je peux regarder sur Plex ce soir sur {nom} ?"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "ha"
+domaine = "media_player"
+service = "select_source"
+donnees = { source = "YouTube" }
+
+[[action]]
+cle = "airplay"
+libelle = "Recopier un écran (AirPlay)"
+groupe = "Applications"
+icone = "apps"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Format vidéo"
+voie = "appareil"
+description = "4K HDR / Dolby Vision, 4K SDR, 1080p — Réglages › Vidéo et audio › Format."
+
+[[parametre]]
+libelle = "Veille automatique"
+voie = "appareil"
+description = "Après 15 min à 10 h ou jamais — Réglages › Général › Veille."
+
+[[parametre]]
+libelle = "Contrôle de la télé (HDMI-CEC)"
+voie = "appareil"
+description = "Allume et éteint la télé avec l'Apple TV — Réglages › Télécommandes et appareils."
+
+[caracteristiques]
+"Modèle" = "A1842 (AppleTV6,2)"
+"Puce" = "Apple A10X Fusion"
+"Vidéo" = "2160p, HDR10, Dolby Vision"
+"Audio" = "Dolby Atmos (via HDMI)"
+"Stockage" = "32 ou 64 Go"
+"Réseau" = "Gigabit Ethernet, Wi-Fi 5 (802.11ac, MIMO 2×2)"
+"Bluetooth" = "5.0"
+"Sorties" = "HDMI 2.0a"
+"Télécommande" = "Siri Remote (1re génération)"
+"Système" = "tvOS"

@@ -1,0 +1,7 @@
+#!/bin/bash
+# Hook Omarchy de Jarvis (post-update, sans root) : après « omarchy update », les logiciels installés EXPLICITEMENT
+# depuis le dernier passage deviennent des évènements « nouveau logiciel » (dépôt utilisateur de la découverte).
+# NON installé par Jarvis. Installation : copier ce fichier dans ~/.config/omarchy/hooks/post-update.d/ (exécutable).
+# Essai à blanc : JARVIS_DECOUVERTE_DIR=/tmp/essai bash omarchy/hooks/post-update.d/jarvis-decouverte
+SCRIPT="$(command -v jarvis-decouverte-paquet || echo "$HOME/Projects/jarvis-os-linux/omarchy/bin/jarvis-decouverte-paquet")"
+exec python3 "$SCRIPT" --utilisateur --depuis-liste

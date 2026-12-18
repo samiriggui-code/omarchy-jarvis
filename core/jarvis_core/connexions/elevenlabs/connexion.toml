@@ -1,0 +1,15 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "elevenlabs"
+nom = "ElevenLabs"
+description = "La synthèse de la voix de Jarvis par l'API d'ElevenLabs (repli quand voicebox est absent, voix hors de la maison)."
+modules = []
+
+[besoins]
+secrets = ["ELEVENLABS_API_KEY"]
+lus = ["voix.modele_elevenlabs", "voix.repli_elevenlabs", "voix.langue", "voix.voix_anglaise"]
+
+[sante]
+sondes = ["secret:ELEVENLABS_API_KEY"]

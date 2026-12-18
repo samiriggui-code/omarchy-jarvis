@@ -1,0 +1,36 @@
+id = "compteur_linky"
+nom = "Compteur Linky"
+fabricant = "Enedis"
+famille = "compteur"
+categorie = "energie"
+generique = true
+resume = "Compteur électrique communicant Enedis."
+
+[identifier]
+ha_integration = ["zha", "mqtt"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — module TIC (ZLinky, Lixee…) ou données Enedis"]
+note = "Jarvis lit la puissance appelée, les index et la consommation du jour."
+raccorder = "Brancher un module de téléinformation (TIC) sur le compteur ou récupérer les données Enedis dans Home Assistant."
+
+[[action]]
+cle = "puissance"
+libelle = "Puissance en ce moment"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien consomme la maison en ce moment ?"
+
+[[action]]
+cle = "jour"
+libelle = "Consommation du jour"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien la maison a consommé aujourd'hui ?"
+
+[caracteristiques]
+"Gestionnaire" = "Enedis"
+"Sortie locale" = "téléinformation client (TIC)"

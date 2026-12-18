@@ -1,0 +1,113 @@
+id = "hp_officejet_pro_8120e"
+nom = "HP OfficeJet Pro 8120e"
+fabricant = "HP"
+famille = "imprimante"
+categorie = "informatique"
+generique = false
+photo = "imprimante"
+resume = "Imprimante jet d'encre couleur tout-en-un (impression, copie, numérisation) en Wi-Fi et Ethernet."
+
+[identifier]
+mdns_modele = ["HP OfficeJet Pro 8120e series"]
+mdns_service = ["_ipp._tcp"]
+ha_modele = ["OfficeJet Pro 8120e"]
+ha_fabricant = ["HP"]
+ha_integration = ["ipp"]
+fabricant_reseau = ["HP", "Hewlett"]
+type_reseau = ["printer"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — intégration IPP (état, niveaux d'encre, compteurs)"]
+note = "Jarvis lit l'état de l'imprimante (prête, en impression, arrêtée), les niveaux d'encre et les compteurs de pages. Il ne lance pas d'impression."
+raccorder = "Lecture : intégration « Internet Printing Protocol (IPP) » dans Home Assistant (découverte automatique). Imprimer depuis Jarvis demanderait un outil d'impression (CUPS) qui n'existe pas encore."
+
+[[action]]
+cle = "etat"
+libelle = "État de l'imprimante"
+groupe = "Maintenance"
+icone = "print"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "encre"
+libelle = "Niveaux d'encre"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quels sont les niveaux d'encre de {nom} ?"
+
+[[action]]
+cle = "pages"
+libelle = "Pages imprimées"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien de pages a imprimé {nom} ?"
+
+[[action]]
+cle = "page_test"
+libelle = "Imprimer une page de test"
+groupe = "Maintenance"
+icone = "print"
+voie = "appareil"
+
+[[action]]
+cle = "nettoyage"
+libelle = "Nettoyer les têtes"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "appareil"
+
+[[action]]
+cle = "numeriser"
+libelle = "Numériser (HP Smart)"
+groupe = "Applications"
+icone = "camera"
+voie = "appareil"
+
+[[action]]
+cle = "copier"
+libelle = "Copier"
+groupe = "Applications"
+icone = "print"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Mode silencieux"
+voie = "appareil"
+description = "Panneau de commande ou application HP Smart."
+
+[[parametre]]
+libelle = "Mise en veille et arrêt automatique"
+voie = "appareil"
+description = "Panneau de commande › Paramètres › Gestion de l'alimentation."
+
+[[parametre]]
+libelle = "Wi-Fi Direct"
+voie = "appareil"
+description = "Impression sans passer par la box."
+
+[[parametre]]
+libelle = "Serveur web intégré"
+voie = "appareil"
+description = "Page de l'imprimante dans un navigateur : réseau, mises à jour, consommables."
+
+[[parametre]]
+libelle = "HP Instant Ink"
+voie = "appareil"
+description = "Abonnement d'encre (modèle « e ») — application HP Smart."
+
+[caracteristiques]
+"Fonctions" = "impression, copie, numérisation"
+"Vitesse (ISO)" = "jusqu'à 20 ppm noir, 10 ppm couleur (A4)"
+"Vitesse brouillon" = "jusqu'à 29 ppm noir"
+"Recto verso" = "automatique"
+"Chargeur de documents" = "automatique, 35 feuilles"
+"Bac d'entrée" = "225 feuilles"
+"Résolution" = "jusqu'à 1200 × 1200 ppp en noir, 4800 × 1200 ppp optimisés en couleur (papier photo)"
+"Écran" = "tactile couleur 2,7 pouces"
+"Connectivité" = "Wi-Fi double bande (802.11 a/b/g/n/ac), Ethernet, USB 2.0, Wi-Fi Direct"
+"Impression mobile" = "HP Smart, Apple AirPrint, Mopria"
+"Cartouches" = "HP 924 / 924e (Europe)"

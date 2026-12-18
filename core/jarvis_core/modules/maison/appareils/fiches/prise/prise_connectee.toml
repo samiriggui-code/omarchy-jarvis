@@ -1,0 +1,61 @@
+id = "prise_connectee"
+nom = "Prise connectée"
+fabricant = "Divers"
+famille = "prise"
+categorie = "energie"
+generique = true
+resume = "Prise commandée, souvent avec mesure de consommation."
+
+[identifier]
+ha_integration = ["tplink", "shelly", "zha", "mqtt", "matter", "tuya"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque, Zigbee ou Matter (switch)"]
+note = "Jarvis l'allume, l'éteint et lit la puissance et l'énergie quand la prise les mesure."
+raccorder = "L'appairer ou ajouter l'intégration de la marque."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "switch"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "basculer"
+libelle = "Basculer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "toggle"
+confirmer = true
+
+[[action]]
+cle = "conso"
+libelle = "Consommation"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien consomme {nom} ?"
+
+[[parametre]]
+libelle = "État au retour du courant"
+voie = "appareil"
+description = "Allumée, éteinte ou dernier état — selon la marque."
+
+[caracteristiques]
+"Capteurs courants" = "puissance, énergie, parfois tension et courant"

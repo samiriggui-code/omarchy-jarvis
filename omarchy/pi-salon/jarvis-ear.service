@@ -1,0 +1,26 @@
+[Unit]
+Description=JARVIS Ear — micro/enceinte salon (Pi headless)
+After=network.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/jarvis/salon.env
+Environment=JARVIS_EAR_DEVICE=plughw:CARD=Headphones,DEV=0
+Environment=JARVIS_EAR_MIC=plughw:CARD=Camera,DEV=0
+Environment=JARVIS_EAR_HOST=0.0.0.0
+Environment=JARVIS_EAR_PORT=8767
+Environment=JARVIS_CORE_SALON_URL=http://jarvis-core.local:8766
+Environment=JARVIS_PLAYER_ADB=freebox-player.local:5555
+Environment=JARVIS_ADB=adb
+Environment=JARVIS_EAR_WAKE=1
+Environment=JARVIS_EAR_WAKE_MODEL=hey_jarvis
+Environment=JARVIS_EAR_WAKE_THRESHOLD=0.55
+Environment=JARVIS_EAR_ENERGY=700
+# Jeton partagé avec le Core : JARVIS_SALON_TOKEN=… dans /etc/jarvis/salon.env (hors git)
+ExecStart=/usr/bin/python3 /opt/jarvis/pi-salon/jarvis_ear.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

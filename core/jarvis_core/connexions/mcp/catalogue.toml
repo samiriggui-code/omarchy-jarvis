@@ -1,0 +1,275 @@
+# Catalogue de RÉFÉRENCE des serveurs MCP conseillés aux experts (plan des 14 agents, 17 nov. 2026).
+#
+# RIEN ICI N'EST ACTIF : Jarvis ne lit que ~/.config/jarvis/jarvis.toml. Ce fichier sert de fiche toute prête : pour
+# brancher un serveur, samir recopie son bloc [[mcp.serveur]] dans jarvis.toml, range le jeton dans le trousseau
+#   cd core && .venv/bin/python -m keyring set jarvis <NOM_DU_SECRET>
+# puis vérifie les vrais noms d'outils avec la sonde (`client.sonder(nom)`) avant d'allonger la liste `outils`.
+# Lu par `connexions/mcp/client.py:catalogue()` (tests, page Paramètres) avec la MÊME validation que jarvis.toml.
+#
+# Règles : offres gratuites seulement (limite notée sur chaque fiche) ; aucun éditeur chinois ; ni Calendly ni Stripe
+# (retirés : réservation payante, paiements). `outils` : liste PRUDENTE, lecture seulement ; vide quand les noms exacts
+# ne sont pas encore vérifiés (vide = aucun outil permis). Un outil dont le nom dit qu'il écrit, envoie ou supprime
+# demande de toute façon l'accord du propriétaire (garde : `ecrit()`), et un expert ne le recueille jamais.
+#
+# OAuth : beaucoup de ces serveurs se connectent par OAuth 2.1 (PKCE, découverte, enregistrement dynamique). Après la
+# recopie du bloc : `jarvis mcp connecter <nom>` (le navigateur s'ouvre ; le jeton va dans le trousseau sous
+# MCP_<NOM>_OAUTH et se rafraîchit tout seul). Sans OAuth, le secret nommé part en « Authorization: Bearer … ».
+#
+# GsKnora n'est pas ici : il est branché pour de vrai dans jarvis.toml (exemple commenté : memoire/gsknora.exemple.toml).
+#
+# Serveurs conseillés mais pas encore écrits (aucune fiche possible) :
+#   global-it-ss  MCP à créer sur l'API du projet GlobalITSS (tickets, clients, devis, rendez-vous) — expert informatique
+#   Légifrance    API officielle de l'État (portail PISTE, clé gratuite) : petit module maison, pas un MCP — juridique
+#   Google News   flux RSS : petit module maison, pas un MCP — veille
+
+[catalogue]
+a_creer = ["global-it-ss"]
+
+# ── Palier 1 : assistant, informatique, dev, veille ──────────────────────────────────────────────────────────────────
+
+# Google Agenda — gratuit ; OAuth avec un client Google Cloud à samir (décision I). Pour : assistant, accueil.
+[[mcp.serveur]]
+nom = "google-agenda"
+description = "Google Agenda (MCP officiel de Google)"
+transport = "http"
+url = "https://calendarmcp.googleapis.com/mcp/v1"
+secret = "GOOGLE_AGENDA_MCP_JETON"
+outils = []
+
+# Notion — gratuit (offre personnelle) ; OAuth. Pour : assistant, accueil, contenu, vente, juridique.
+[[mcp.serveur]]
+nom = "notion"
+description = "Notion (MCP officiel)"
+transport = "http"
+url = "https://mcp.notion.com/mcp"
+secret = "NOTION_MCP_JETON"
+outils = ["notion-search", "notion-fetch"]
+
+# Asana — offre gratuite (Personal, jusqu'à 10 personnes) ; OAuth. Pour : assistant.
+[[mcp.serveur]]
+nom = "asana"
+description = "Asana (MCP officiel)"
+transport = "http"
+url = "https://mcp.asana.com/v2/mcp"
+secret = "ASANA_MCP_JETON"
+outils = []
+
+# GitHub — gratuit ; OAuth ou jeton personnel à droits fins (lecture). Pour : informatique, dev.
+[[mcp.serveur]]
+nom = "github"
+description = "GitHub (MCP officiel)"
+transport = "http"
+url = "https://api.githubcopilot.com/mcp/"
+secret = "GITHUB_MCP_JETON"
+outils = ["get_me", "search_repositories", "get_file_contents", "list_issues", "get_issue", "list_pull_requests", "get_pull_request", "search_code"]
+
+# Jira / Confluence (Atlassian) — offre gratuite jusqu'à 10 utilisateurs ; OAuth ou jeton d'API. Pour : informatique.
+[[mcp.serveur]]
+nom = "atlassian"
+description = "Jira et Confluence (MCP officiel d'Atlassian)"
+transport = "http"
+url = "https://mcp.atlassian.com/v2/mcp"
+secret = "ATLASSIAN_MCP_JETON"
+outils = []
+
+# Sentry — offre gratuite Developer (1 utilisateur, quota d'erreurs mensuel limité) ; OAuth. Pour : informatique.
+[[mcp.serveur]]
+nom = "sentry"
+description = "Sentry (MCP officiel)"
+transport = "http"
+url = "https://mcp.sentry.dev/mcp"
+secret = "SENTRY_MCP_JETON"
+outils = ["whoami", "find_organizations", "find_projects", "find_issues", "get_issue_details"]
+
+# Vercel — offre gratuite Hobby (usage personnel, non commercial) ; OAuth. Pour : dev. Tout outil dont le nom contient
+# « deploy » (même en lecture) demande l'accord par prudence de la garde : laissés de côté, déployer reste à Jarvis.
+[[mcp.serveur]]
+nom = "vercel"
+description = "Vercel (MCP officiel)"
+transport = "http"
+url = "https://mcp.vercel.com"
+secret = "VERCEL_MCP_JETON"
+outils = ["list_projects", "get_project"]
+
+# Figma — offre gratuite (Starter), appels limités ; OAuth. Pour : dev, design.
+[[mcp.serveur]]
+nom = "figma"
+description = "Figma (MCP officiel, distant)"
+transport = "http"
+url = "https://mcp.figma.com/mcp"
+secret = "FIGMA_MCP_JETON"
+outils = ["get_metadata", "get_design_context", "get_screenshot", "get_variable_defs"]
+
+# PostgreSQL — gratuit, open source (crystaldba/postgres-mcp, `pipx install postgres-mcp`), mode restreint = lecture
+# seule. Le secret est la chaîne de connexion d'un utilisateur en LECTURE SEULE. Pour : dev.
+[[mcp.serveur]]
+nom = "postgres"
+description = "PostgreSQL en lecture seule (postgres-mcp, mode restreint)"
+transport = "stdio"
+commande = "postgres-mcp"
+arguments = ["--access-mode=restricted"]
+secret = "POSTGRES_MCP_URI"
+variable = "DATABASE_URI"
+outils = ["list_schemas", "list_objects", "get_object_details", "explain_query"]
+
+# Firecrawl — offre gratuite : crédits limités (quelques centaines de pages, une fois) ; clé d'API. Pour : veille,
+# prospection.
+[[mcp.serveur]]
+nom = "firecrawl"
+description = "Firecrawl : lire et chercher des pages web (MCP officiel)"
+transport = "http"
+url = "https://mcp.firecrawl.dev/v2/mcp"
+secret = "FIRECRAWL_MCP_CLE"
+outils = ["firecrawl_scrape", "firecrawl_search", "firecrawl_map"]
+
+# ── Palier 2 : accueil (WhatsApp par Kapso) ──────────────────────────────────────────────────────────────────────────
+
+# Kapso — gratuit : numéro de test et 2 000 messages par mois ; clé d'API du projet. Pour : accueil. L'envoi demande
+# l'accord ; l'envoi groupé est critique : aucun outil d'envoi ici.
+[[mcp.serveur]]
+nom = "kapso"
+description = "WhatsApp officiel par Kapso"
+transport = "http"
+url = "https://api.kapso.ai/mcp"
+secret = "KAPSO_MCP_CLE"
+outils = []
+
+# HubSpot — CRM gratuit (fonctions limitées) ; OAuth. Pour : accueil, vente, prospection, marketing.
+[[mcp.serveur]]
+nom = "hubspot"
+description = "HubSpot CRM (MCP officiel)"
+transport = "http"
+url = "https://mcp.hubspot.com"
+secret = "HUBSPOT_MCP_JETON"
+outils = []
+
+# ── Palier 3 : seo, contenu, design ──────────────────────────────────────────────────────────────────────────────────
+
+# gsms-seo — le MCP de samir (projet seo-audit-skill), gratuit. Le chemin du programme est à écrire à la place de
+# CHEMIN (dist/mcp.js du projet, lancé par node). « audit » (lance un audit) laissé de côté par prudence. Pour : seo.
+[[mcp.serveur]]
+nom = "gsms-seo"
+description = "Audit et suivi SEO (MCP de samir)"
+transport = "stdio"
+commande = "node"
+arguments = ["CHEMIN/seo-audit-skill/dist/mcp.js"]
+outils = ["statut", "resultat", "rapport", "historique", "alertes", "contenus", "missions"]
+
+# WordPress — gratuit (adaptateur officiel WordPress/mcp-adapter, sur votre hébergement) ; mot de passe d'application.
+# Adresse et identifiant à adapter au site ; l'adaptateur attend une authentification Basic (auth = "basic" :
+# l'identifiant ici, le mot de passe d'application dans le trousseau). Pour : seo, contenu.
+[[mcp.serveur]]
+nom = "wordpress"
+description = "WordPress (adaptateur MCP officiel)"
+transport = "http"
+url = "https://exemple.fr/wp-json/mcp/mcp-adapter-default-server"
+secret = "WORDPRESS_MCP_MOT_DE_PASSE"
+auth = "basic"
+utilisateur = "IDENTIFIANT-WORDPRESS"
+outils = []
+
+# PostHog — offre gratuite (1 million d'évènements par mois) ; OAuth ou clé personnelle. Serveur européen. Pour : seo,
+# données.
+[[mcp.serveur]]
+nom = "posthog"
+description = "PostHog, analytique (MCP officiel, région UE)"
+transport = "http"
+url = "https://mcp-eu.posthog.com/mcp"
+secret = "POSTHOG_MCP_CLE"
+outils = []
+
+# Search Console — gratuit ; serveur communautaire AminForou/mcp-gsc (ou module maison, décision F), compte de service
+# en lecture. Le secret est le chemin du fichier du compte de service. Pour : seo.
+[[mcp.serveur]]
+nom = "search-console"
+description = "Google Search Console (mcp-gsc, communautaire, lecture)"
+transport = "stdio"
+commande = "mcp-gsc"
+secret = "SEARCH_CONSOLE_COMPTE"
+variable = "GSC_CREDENTIALS_PATH"
+outils = []
+
+# Canva — offre gratuite ; OAuth. Pour : contenu, design, marketing.
+[[mcp.serveur]]
+nom = "canva"
+description = "Canva (MCP officiel)"
+transport = "http"
+url = "https://mcp.canva.com/mcp"
+secret = "CANVA_MCP_JETON"
+outils = []
+
+# ElevenLabs — déjà utilisé pour la voix de Jarvis ; chaque synthèse consomme des crédits : aucun outil permis tant que
+# samir n'a pas choisi lesquels. Pour : contenu (voix off).
+[[mcp.serveur]]
+nom = "elevenlabs"
+description = "ElevenLabs (voix off, MCP officiel)"
+transport = "http"
+url = "https://api.elevenlabs.io/v1/mcp"
+secret = "ELEVENLABS_MCP_JETON"
+outils = []
+
+# Linear — offre gratuite (nombre de tickets limité) ; OAuth. Pour : design.
+[[mcp.serveur]]
+nom = "linear"
+description = "Linear (MCP officiel)"
+transport = "http"
+url = "https://mcp.linear.app/mcp"
+secret = "LINEAR_MCP_JETON"
+outils = ["list_issues", "get_issue", "list_projects", "list_teams"]
+
+# Excalidraw — gratuit ; adresse vue sur une seule source, NON VÉRIFIÉE. Pour : design.
+[[mcp.serveur]]
+nom = "excalidraw"
+description = "Excalidraw (adresse à confirmer)"
+transport = "http"
+url = "https://mcp.excalidraw.com/mcp"
+outils = []
+
+# Box — offre gratuite personnelle (10 Go) ; OAuth. Pour : design.
+[[mcp.serveur]]
+nom = "box"
+description = "Box (MCP officiel)"
+transport = "http"
+url = "https://mcp.box.com"
+secret = "BOX_MCP_JETON"
+outils = []
+
+# ── Palier 4 : compta, données, vente, prospection, marketing, juridique ─────────────────────────────────────────────
+# (compta : Stripe retiré, aucun MCP ; juridique : Notion ci-dessus et Légifrance en module maison.)
+
+# BigQuery — bac à sable gratuit (10 Go de stockage, 1 To de requêtes par mois) ; OAuth avec le client Google Cloud de
+# samir. Pour : données. « execute_sql » laissé de côté (coût).
+[[mcp.serveur]]
+nom = "bigquery"
+description = "Google BigQuery (MCP officiel de Google)"
+transport = "http"
+url = "https://bigquery.googleapis.com/mcp"
+secret = "BIGQUERY_MCP_JETON"
+outils = ["list_dataset_ids", "get_dataset_info", "list_table_ids", "get_table_info"]
+
+# Twelve Data — offre gratuite (800 appels par jour, 8 par minute) ; OAuth ou clé. Pour : données.
+[[mcp.serveur]]
+nom = "twelve-data"
+description = "Twelve Data, marchés financiers (MCP officiel)"
+transport = "http"
+url = "https://mcp.twelvedata.com/mcp"
+secret = "TWELVE_DATA_MCP_CLE"
+outils = []
+
+# Hunter — offre gratuite : quelques dizaines de recherches par mois ; OAuth ou clé. Pour : prospection.
+[[mcp.serveur]]
+nom = "hunter"
+description = "Hunter, adresses professionnelles (MCP officiel)"
+transport = "http"
+url = "https://mcp.hunter.io/mcp"
+secret = "HUNTER_MCP_CLE"
+outils = []
+
+# Apollo — offre gratuite, crédits limités ; OAuth ou clé. Pour : prospection, marketing.
+[[mcp.serveur]]
+nom = "apollo"
+description = "Apollo, prospection (MCP officiel)"
+transport = "http"
+url = "https://mcp.apollo.io/mcp"
+secret = "APOLLO_MCP_CLE"
+outils = []

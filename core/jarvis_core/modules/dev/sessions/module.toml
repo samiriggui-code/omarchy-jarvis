@@ -1,0 +1,141 @@
+# Module « Sessions et agents » (Dev). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "sessions"
+destination = "dev"
+nom = "Sessions et agents"
+ordre = 3
+mission = "Faire travailler des agents : atelier de projets, orchestrateur, agents de VS Code, bac à sable, Autark, Hermes, prompts pour Claude Code, missions en fond, forge de modules."
+
+[[outil]]
+nom = "studio"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if motif := _studio_refuse_enfant(a)"
+portee = "idea, search, clone, create, launch, task, research, commit"
+
+[[outil.garde]]
+id = "project_policy"
+appel = "project_policy.check_diff"
+portee = "commits des projets protégés"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"studio_commit\""
+portee = "commit d'un projet protégé, après le oui"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "from jarvis_core.socle.securite.memory_guard import sanitize"
+portee = "mémoire du projet"
+
+[[outil]]
+nom = "orchestrateur"
+risque = "action"
+note = "lance des sous-agents et pousse leurs branches ; pas de déploiement"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and action not in (\"etat\",)"
+portee = "adopter, lancer, pousser, stop"
+
+[[outil.garde]]
+id = "project_policy"
+appel = "project_policy.check_diff"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"orchestrateur_pousser\""
+portee = "pousser"
+
+[[outil]]
+nom = "coding_agents"
+risque = "lecture"
+
+[[outil]]
+nom = "sandbox"
+risque = "action"
+note = "conteneur Docker jetable, tests sans réseau"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil]]
+nom = "autark"
+risque = "lecture"
+
+[[outil]]
+nom = "hermes"
+risque = "action"
+note = "confie une tâche à Hermes (agent local, 127.0.0.1) ; Hermes refuse lui-même les commandes dangereuses (approvals.unattended_mode: deny)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+portee = "tache"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "sanitize(texte, \"hermes\")"
+portee = "consigne envoyée à Hermes"
+
+[[outil]]
+nom = "claude_prompt"
+risque = "action"
+note = "écrit dans Obsidian et le presse-papiers (sans memory_guard aujourd'hui)"
+
+[[outil]]
+nom = "mission"
+risque = "action"
+note = "lance une session Claude à part, en fond (§5.9) ; la mission n'a que des outils de lecture et note_write (brain/missions.py)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if action in (\"lancer\", \"arreter\", \"accepter\", \"ecarter\") and _child()"
+portee = "lancer, arreter, accepter, ecarter"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"mission_passerelle\""
+portee = "consigne d'une session Claude, après le oui"
+
+[[outil]]
+nom = "forge"
+risque = "action"
+note = "écrit un module candidat dans ~/.local/share/jarvis/forge et le teste au bac à sable (§5.4) ; un module neuf est en lecture ; signature et montée : voix + visage ; chargé seulement avec JARVIS_FORGE=1 ; evolution écrit la demande du Core pour omarchy/bin/jarvis-superviseur (signature au terminal, mot de passe)"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if action != \"etat\" and _child()"
+portee = "proposer, signer, monter, retirer"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"forge_signer\""
+portee = "signer"
+fichier = "brain/forge.py"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"forge_monter\""
+portee = "monter"
+fichier = "brain/forge.py"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"core_evolution\""
+portee = "evolution (demande au superviseur)"
+fichier = "brain/forge.py"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["projets.atelier_duree_s", "projets.atelier_premier_signe_s", "projets.atelier_pause_limite_s", "projets.orchestrateur_controle_s", "projets.cursor_url", "projets.cursor_depot", "projets.cursor_branche", "projets.atelier_codeur", "cerveau.moteur"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+reglages = ["projets.racine"]
+commandes = ["claude"]
+
+[besoins.option]
+secrets = ["CURSOR_API_KEY"]

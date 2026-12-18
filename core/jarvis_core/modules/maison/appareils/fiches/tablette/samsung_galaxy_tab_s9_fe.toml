@@ -1,0 +1,122 @@
+id = "samsung_galaxy_tab_s9_fe"
+nom = "Samsung Galaxy Tab S9 FE"
+fabricant = "Samsung"
+famille = "tablette"
+categorie = "mobiles"
+generique = false
+annee = 2023
+photo = "tablette_s9"
+resume = "Tablette Android 10,9 pouces avec S Pen ; peut servir de tablette Jarvis avec l'application Jarvis."
+
+[identifier]
+mdns_modele = ["SM-X516B", "SM-X510"]
+mdns_service = ["_adb-tls-connect._tcp"]
+fabricant_reseau = ["Samsung"]
+type_reseau = ["tablet"]
+nom_reseau = ["tabs9fe", "galaxytabs9fe"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Application Jarvis (outil tablette : applications, Plex)", "ADB sans fil (outil android de Jarvis)"]
+note = "Avec l'application Jarvis, Jarvis liste et ouvre ses applications et y ouvre un film Plex. Par l'ADB sans fil, il lit son état, prend une capture et envoie des touches."
+raccorder = "Installer l'application Jarvis sur la tablette ; pour l'ADB : Options de développement › Débogage sans fil, puis appairer la tablette avec la machine de Jarvis."
+
+[[action]]
+cle = "etat"
+libelle = "État de la tablette"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "applis"
+libelle = "Applications installées"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "quelles applications sont sur {nom} ?"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[action]]
+cle = "plex"
+libelle = "Ouvrir un film Plex"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre un film Plex sur {nom}"
+
+[[action]]
+cle = "capture"
+libelle = "Capture d'écran"
+groupe = "Applications"
+icone = "camera"
+voie = "jarvis"
+demande = "fais une capture de l'écran de {nom}"
+
+[[action]]
+cle = "accueil"
+libelle = "Écran d'accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "jarvis"
+demande = "appuie sur accueil sur {nom}"
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "jarvis"
+demande = "appuie sur retour sur {nom}"
+
+[[action]]
+cle = "veille"
+libelle = "Mettre l'écran en veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "jarvis"
+demande = "mets {nom} en veille"
+
+[[action]]
+cle = "reveil"
+libelle = "Réveiller l'écran"
+groupe = "Alimentation"
+icone = "sun"
+voie = "jarvis"
+demande = "réveille l'écran de {nom}"
+
+[[parametre]]
+libelle = "Débogage sans fil"
+voie = "appareil"
+description = "Paramètres › Options de développement (7 touches sur « Numéro de version »)."
+
+[[parametre]]
+libelle = "Mise en veille de l'écran"
+voie = "appareil"
+description = "Paramètres › Affichage › Mise en veille de l'écran."
+
+[[parametre]]
+libelle = "Économie de batterie"
+voie = "appareil"
+description = "Paramètres › Batterie (protéger la batterie à 85 % pour un usage mural)."
+
+[caracteristiques]
+"Modèles" = "SM-X510 (Wi-Fi), SM-X516B (5G)"
+"Écran" = "10,9 pouces LCD, 2304 × 1440, 90 Hz"
+"Processeur" = "Samsung Exynos 1380 (8 cœurs)"
+"Mémoire et stockage" = "6 Go / 128 Go ou 8 Go / 256 Go, microSD jusqu'à 1 To"
+"Appareils photo" = "8 Mpx au dos, 12 Mpx ultra grand-angle en façade"
+"Batterie" = "8 000 mAh, charge rapide jusqu'à 45 W"
+"Étanchéité" = "IP68"
+"Stylet" = "S Pen fourni"
+"Réseau" = "Wi-Fi 6, Bluetooth 5.3, 5G sur le SM-X516B"
+"Port" = "USB-C"
+"Système de départ" = "Android 13 (One UI 5.1)"

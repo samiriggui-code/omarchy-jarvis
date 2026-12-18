@@ -1,0 +1,49 @@
+id = "portail"
+nom = "Portail motorisé"
+fabricant = "Divers"
+famille = "portail"
+categorie = "ouvrants"
+generique = true
+resume = "Portail battant ou coulissant motorisé."
+
+[identifier]
+ha_integration = ["overkiz", "shelly", "mqtt"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — module ou box de la marque (cover)"]
+note = "Jarvis lit s'il est ouvert ou fermé. L'ouvrir ou le fermer est critique : voix et visage du propriétaire, jamais depuis la tablette."
+raccorder = "Ajouter l'intégration de la motorisation (ou un module relais) dans Home Assistant."
+
+[[action]]
+cle = "etat"
+libelle = "Ouvert ou fermé ?"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "est-ce que {nom} est ouvert ?"
+
+[[action]]
+cle = "ouvrir"
+libelle = "Ouvrir"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "cover"
+service = "open_cover"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "fermer"
+libelle = "Fermer"
+groupe = "Sécurité"
+icone = "lock"
+voie = "ha"
+domaine = "cover"
+service = "close_cover"
+confirmer = true
+critique = true
+
+[caracteristiques]
+"Entité Home Assistant" = "cover (type gate)"

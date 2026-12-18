@@ -1,0 +1,12 @@
+[Unit]
+Description=Jarvis : le Core publié sur le réseau local par mDNS (jarvis-core.local, _jarvis._tcp)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-mdns
+Restart=always
+RestartSec=20
+
+[Install]
+WantedBy=default.target

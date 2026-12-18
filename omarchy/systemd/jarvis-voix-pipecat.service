@@ -1,0 +1,23 @@
+# Exemple (étape 9) : la voix Pipecat de Jarvis dans son propre processus. NON INSTALLÉE.
+# Ne sert qu'avec jarvis-core réglé sur voix.moteur = "pipecat" (JARVIS_VOIX=pipecat) : jarvis-core n'ouvre alors plus
+# le micro et sert la prise du cerveau ($XDG_RUNTIME_DIR/jarvis/voix-pipecat.sock).
+#   Environnement : uv venv --python 3.12 ~/.local/share/jarvis/venv-voix
+#                   uv pip install --python ~/.local/share/jarvis/venv-voix/bin/python -r core/requirements-voix.txt
+#   Installer     : cp omarchy/systemd/jarvis-voix-pipecat.service ~/.config/systemd/user/ && systemctl --user daemon-reload
+#   Raccourci     : ~/.local/share/jarvis/venv-voix/bin/python -m jarvis_core.boucle.pipecat.service parler
+[Unit]
+Description=JARVIS voix Pipecat (micro, Scribe temps réel, ElevenLabs en flux) reliée à jarvis-core
+After=pipewire.service pipewire-pulse.service jarvis-core.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/jarvis-os-linux/core
+ExecStart=%h/.local/share/jarvis/venv-voix/bin/python -m jarvis_core.boucle.pipecat.service lancer
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

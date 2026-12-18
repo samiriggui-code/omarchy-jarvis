@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jarvis Mur : l'application de la tablette murale, satellite de Jarvis (core/jarvis_core/tablette.py).
+     Elle n'a aucune intelligence : micro natif vers le Core, affichage de la page du Core, démarrage avec la tablette. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="fr.jarvis.mur" android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- MURALE --><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /><!-- /MURALE -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 11+ : voir les applications qu'on peut lancer (pour que Jarvis puisse les ouvrir à la demande). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <application android:label="Jarvis" android:icon="@mipmap/icone" android:roundIcon="@mipmap/icone" android:allowBackup="false"
+        android:hardwareAccelerated="true" android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+        <activity android:name=".Principale" android:exported="true" android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout" android:keepScreenOn="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- MURALE : peut servir d'écran d'accueil ; le bouton Accueil ramène à Jarvis (choix « Toujours »). -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter><!-- /MURALE -->
+        </activity>
+        <!-- MURALE --><receiver android:name=".Demarrage" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver><!-- /MURALE -->
+    </application>
+</manifest>

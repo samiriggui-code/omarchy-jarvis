@@ -1,0 +1,17 @@
+# Module « Météo » (Maison). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "meteo"
+destination = "maison"
+nom = "Météo"
+ordre = 4
+mission = "Les prévisions météo fiables."
+
+[[outil]]
+nom = "weather"
+risque = "lecture"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins.option]
+reglages = ["maison.position"]

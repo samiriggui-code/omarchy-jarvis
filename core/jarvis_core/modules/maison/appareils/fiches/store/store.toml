@@ -1,0 +1,64 @@
+id = "store"
+nom = "Store motorisé"
+fabricant = "Divers"
+famille = "store"
+categorie = "ouvrants"
+generique = true
+resume = "Store banne ou store intérieur motorisé."
+
+[identifier]
+ha_integration = ["overkiz", "somfy_mylink", "zha", "mqtt"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la marque (cover)"]
+note = "Jarvis déroule, enroule, arrête et règle l'inclinaison des lames quand le store en a."
+raccorder = "Ajouter l'intégration de la box ou du module du store."
+
+[[action]]
+cle = "ouvrir"
+libelle = "Ouvrir / enrouler"
+groupe = "Réglages"
+icone = "up"
+voie = "ha"
+domaine = "cover"
+service = "open_cover"
+
+[[action]]
+cle = "fermer"
+libelle = "Fermer / dérouler"
+groupe = "Réglages"
+icone = "down"
+voie = "ha"
+domaine = "cover"
+service = "close_cover"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêter"
+groupe = "Réglages"
+icone = "stop"
+voie = "ha"
+domaine = "cover"
+service = "stop_cover"
+
+[[action]]
+cle = "lames_ouvrir"
+libelle = "Ouvrir les lames"
+groupe = "Réglages"
+icone = "up"
+voie = "ha"
+domaine = "cover"
+service = "open_cover_tilt"
+
+[[action]]
+cle = "lames_fermer"
+libelle = "Fermer les lames"
+groupe = "Réglages"
+icone = "down"
+voie = "ha"
+domaine = "cover"
+service = "close_cover_tilt"
+
+[caracteristiques]
+"Entité Home Assistant" = "cover (position, inclinaison)"

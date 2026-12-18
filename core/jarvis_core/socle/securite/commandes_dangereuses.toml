@@ -1,0 +1,130 @@
+# Règles de commandes shell dangereuses, en DONNÉES (lues par `command_impact.py`, en plus de ses règles en code).
+#
+# Reprises de `dangerous_shell_commands.yaml` d'Octop (17 nov. 2026) pour ce qui manquait à Jarvis. Une règle ne peut
+# que MONTER le niveau d'une commande (« modification » ou « destructif »), jamais le baisser : rien ici n'assouplit.
+# Les motifs sont des expressions régulières Python (chaînes littérales TOML, entre apostrophes), cherchées dans toute
+# la commande ; `exclusions` : la règle ne compte pas si l'une d'elles correspond (ex. une ligne de commentaire).
+# Écartées d'Octop parce qu'elles étaient déjà couvertes ici (rm -rf, dd, curl | sh, reboot, kill -9, pkill, chmod -R…)
+# ou propres à Windows et macOS (del, Remove-Item, taskkill, launchctl…).
+#
+# Champs : id, niveau (modification | destructif), raison (ce que Jarvis journalise et dit), source, motifs, exclusions.
+
+[[regle]]
+id = "FS_DETRUIT"
+niveau = "destructif"
+raison = "système de fichiers recréé"
+source = "TOOL_CMD_FS_DESTRUCTION"
+motifs = ['\bmke2fs\b', '\bdd\s+.*of=/dev/']
+
+[[regle]]
+id = "SHELL_INVERSE"
+niveau = "destructif"
+raison = "shell ouvert vers une autre machine"
+source = "TOOL_CMD_REVERSE_SHELL"
+motifs = ['/dev/(tcp|udp)/', '\bnc\s+.*-e\s*\S+', '\bncat\s+.*-e\s*\S+', '\bsocat\s+.*EXEC:']
+
+[[regle]]
+id = "SYSTEME_ALTERE"
+niveau = "destructif"
+raison = "accès ou tâches du système modifiés"
+source = "TOOL_CMD_SYSTEM_TAMPERING"
+motifs = ['\bauthorized_keys\b', '/etc/sudoers', '/etc/crontab', '\bcrontab\s+(-\w*r|-\w*e)']
+exclusions = ['^\s*#']
+
+[[regle]]
+id = "CRONTAB"
+niveau = "modification"
+raison = "tâches planifiées du système"
+source = "TOOL_CMD_SYSTEM_TAMPERING"
+motifs = ['\bcrontab\b']
+exclusions = ['^\s*#']
+
+[[regle]]
+id = "FICHIER_VERROUILLE"
+niveau = "destructif"
+raison = "fichier rendu impossible à modifier ou droits ouverts à tous"
+source = "TOOL_CMD_UNSAFE_PERMISSIONS"
+motifs = ['\bchattr\s+\+i', '\bchmod\s+-[a-zA-Z]*R[a-zA-Z]*\s+(777|a\+rwx)\s+/']
+
+[[regle]]
+id = "EXECUTION_MASQUEE"
+niveau = "destructif"
+raison = "commande cachée (base64) exécutée"
+source = "TOOL_CMD_OBFUSCATED_EXEC"
+motifs = ['\bbase64\s+(-d|--decode)\b[^|]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b']
+
+[[regle]]
+id = "REDEMARRAGE"
+niveau = "destructif"
+raison = "arrêt ou redémarrage de la machine"
+source = "TOOL_CMD_SYSTEM_REBOOT"
+motifs = ['\binit\s+(0|6)\b', '\btelinit\s+(0|6)\b']
+
+[[regle]]
+id = "ELEVATION"
+niveau = "modification"
+raison = "élévation de privilèges"
+source = "TOOL_CMD_PRIVILEGE_ESCALATION"
+motifs = ['\bsudo\s+', '\bsu\b', '\bdoas\s+', '\bpkexec\b']
+exclusions = ['^\s*#']
+
+[[regle]]
+id = "SERVICE"
+niveau = "modification"
+raison = "service démarré, arrêté ou relancé"
+source = "TOOL_CMD_SERVICE_RESTART"
+motifs = ['\bsystemctl\s+(--user\s+)?(restart|stop|start|reload|kill)\b', '\bservice\s+\S+\s+(restart|stop|start|reload)\b', '\brc-service\s+(restart|stop|start)\b']
+
+[[regle]]
+id = "PROCESSUS"
+niveau = "modification"
+raison = "processus arrêté"
+source = "TOOL_CMD_PROCESS_KILL"
+motifs = ['\bkill\s+(-(9|KILL|15|TERM|1|HUP|2|INT)\s+)?[^-\s]']
+exclusions = ['kill\s+\$\$']
+
+[[regle]]
+id = "IFS"
+niveau = "modification"
+raison = "séparateur IFS détourné"
+source = "TOOL_CMD_IFS_INJECTION"
+motifs = ['\$IFS(?![A-Za-z0-9_])', '\$\{[^}]*IFS']
+exclusions = ['^\s*#']
+
+[[regle]]
+id = "CARACTERES_DE_CONTROLE"
+niveau = "destructif"
+raison = "caractères de contrôle cachés dans la commande"
+source = "TOOL_CMD_CONTROL_CHARS"
+motifs = ['[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]']
+
+[[regle]]
+id = "ESPACES_TROMPEURS"
+niveau = "destructif"
+raison = "espaces Unicode trompeurs dans la commande"
+source = "TOOL_CMD_UNICODE_WHITESPACE"
+motifs = ['[   -     　﻿]']
+
+[[regle]]
+id = "SECRETS_DU_PROCESSUS"
+niveau = "destructif"
+raison = "lecture des variables secrètes d'un processus"
+source = "TOOL_CMD_PROC_ENVIRON"
+motifs = ['/proc/(?:self|\d+)/environ(?:\b|$)']
+exclusions = ['^\s*#']
+
+[[regle]]
+id = "JQ_EXECUTION"
+niveau = "modification"
+raison = "jq qui exécute ou lit des fichiers"
+source = "TOOL_CMD_JQ_SYSTEM / TOOL_CMD_JQ_FILE_FLAGS"
+motifs = ['\bjq\b.*\bsystem\s*\(', '\bjq\b.*(?:\s-f\b|\s--from-file\b|\s--rawfile\b|\s--slurpfile\b|\s-L\b|\s--library-path\b)']
+exclusions = ['^\s*#']
+
+[[regle]]
+id = "ZSH_BAS_NIVEAU"
+niveau = "modification"
+raison = "fonctions bas niveau de zsh"
+source = "TOOL_CMD_ZSH_DANGEROUS"
+motifs = ['\bzmodload\b', '\bemulate\b(?:\s+-\S+)*\s+-c\b', '\b(sysopen|sysread|syswrite|sysseek)\b', '\b(zpty|ztcp|zsocket)\b', '\bzf_(rm|mv|ln|chmod|chown|mkdir|rmdir|chgrp)\b']
+exclusions = ['^\s*#']

@@ -1,0 +1,59 @@
+id = "samsung_galaxy_a26_5g"
+nom = "Samsung Galaxy A26 5G"
+fabricant = "Samsung"
+famille = "telephone"
+categorie = "mobiles"
+photo = "galaxy_a26"
+generique = false
+annee = 2025
+resume = "Smartphone Android 5G de milieu de gamme Samsung."
+
+[identifier]
+mdns_modele = ["SM-A266B"]
+fabricant_reseau = ["Samsung"]
+nom_reseau = ["galaxya265g", "galaxya26", "a26"]
+type_reseau = ["smartphone"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — application compagnon (si installée)"]
+note = "Jarvis voit s'il est à la maison (connecté au Wi-Fi). Avec l'application Home Assistant, il lit la batterie et peut lui envoyer une notification."
+raccorder = "Installer l'application Home Assistant (compagnon) sur le téléphone et la relier à Home Assistant."
+
+[[action]]
+cle = "present"
+libelle = "Est-il à la maison ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (SmartThings Find)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse MAC aléatoire"
+voie = "appareil"
+description = "Wi-Fi › réseau › Type d'adresse MAC : « MAC du téléphone » pour être reconnu."
+
+[caracteristiques]
+"Modèle" = "SM-A266B"
+"Écran" = "6,7 pouces Super AMOLED FHD+ (2340 × 1080), 120 Hz"
+"Processeur" = "Samsung Exynos 1380 (version internationale)"
+"Appareils photo" = "50 Mpx stabilisé + 8 Mpx ultra grand-angle + 2 Mpx macro ; 13 Mpx en façade"
+"Batterie" = "5 000 mAh, charge 25 W"
+"Étanchéité" = "IP67"
+"Système de départ" = "Android 15 (One UI 7)"
+"Réseau" = "5G, Wi-Fi, Bluetooth, NFC"

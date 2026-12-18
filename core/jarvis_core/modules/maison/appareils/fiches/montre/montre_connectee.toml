@@ -1,0 +1,35 @@
+id = "montre_connectee"
+nom = "Montre connectée"
+fabricant = "Divers"
+famille = "montre"
+categorie = "mobiles"
+generique = true
+resume = "Montre connectée (Wear OS, Apple Watch, Galaxy Watch…)."
+
+[identifier]
+type_reseau = ["watch"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — application compagnon (Wear OS)"]
+note = "Jarvis peut la voir connectée au Wi-Fi ; avec l'application Home Assistant sur Wear OS, il lit sa batterie."
+raccorder = "Sur Wear OS, installer l'application Home Assistant sur la montre. Les autres montres passent par le téléphone."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[caracteristiques]
+"Systèmes courants" = "Wear OS, watchOS, Tizen (anciennes Galaxy Watch)"

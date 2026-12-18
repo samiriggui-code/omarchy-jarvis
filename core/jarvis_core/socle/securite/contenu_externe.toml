@@ -1,0 +1,20 @@
+# Les outils de Jarvis qui rapportent du contenu écrit par quelqu'un d'autre, en DONNÉES.
+# Lu par `contenu_externe.py` (brique B6 de docs/FEUILLE-DE-ROUTE-MOTEUR.md).
+#
+# S'y ajoutent d'office, sans être listés : la recherche et la lecture du web intégrées à Claude, et tous les outils
+# des serveurs MCP extérieurs. Noms courts, tels qu'ils sont au registre (`module.toml`) : un nom inconnu est signalé
+# par les tests. Ne pas y mettre un outil qui ne lit que l'état de la maison ou de la machine.
+
+[outils]
+noms = [
+    "gmail",               # le corps d'un mail
+    "whatsapp",            # les messages lus
+    "notifications_read",  # le texte des notifications du bureau
+    "browser",             # le contenu d'une page
+    "actus",               # presse, vidéos, dépôts
+    "monde",               # sources publiques
+    "watch",               # la transcription d'une vidéo
+    "dialogue_ia",         # ce que dit une autre IA
+    "lire_fichier",        # un document téléchargé ou reçu
+    "connaissances",       # des documents ajoutés aux bases
+]

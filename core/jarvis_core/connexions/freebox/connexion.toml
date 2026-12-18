@@ -1,0 +1,20 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "freebox"
+nom = "Freebox"
+description = "L'API de la box : programme télé, téléchargements, enregistrements, appareils du réseau local."
+modules = ["cinema", "reseau"]
+
+[besoins]
+lus = ["maison.freebox_jetons"]
+
+[besoins.option]
+reglages = ["maison.freebox_url"]
+
+[sante]
+sondes = ["http:maison.freebox_url/api_version"]
+
+[decouverte]
+sources = ["mdns:_fbx-api._tcp:maison.freebox_url"]

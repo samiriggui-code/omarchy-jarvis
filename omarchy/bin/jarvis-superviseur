@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Le superviseur de Jarvis (cahier des charges §5.4, niveau 3) : faire évoluer le Core sans se tirer une balle dans le pied.
+
+Une évolution du Core est une BRANCHE git du dépôt en service. Le superviseur, hors du package Python que Claude
+modifie (aucun import de jarvis_core), la fait passer par :
+  verifier   le dépôt est propre, la branche existe, ce qu'elle change ; refus si elle touche aux garde-fous
+             (superviseur, critique, owner_gate, bac à sable, hooks, services) sans --garde-fous ;
+  bac        la branche exportée (git archive, le dossier en service n'est pas touché) dans un conteneur Docker jetable
+             et plafonné : dépendances avec réseau, puis essai de démarrage et tests SANS réseau ; rapport gardé ;
+  signer     le propriétaire, DEVANT UN TERMINAL : il relit le résumé et le rapport, retape un code affiché, puis
+             tape son mot de passe sudo pour que le superviseur lise la clé de signature (root, 0600) ; le jeton
+             (HMAC de la branche, du commit et du rapport) est écrit ; la demande vocale (voix + visage, écrite par le
+             Core après critique.exiger) est exigée en témoin ;
+  appliquer  jeton vérifié avec la clé, dépôt propre ; bascule du dossier sur la branche, redémarrage du Core,
+             surveillance de « Jarvis bureau prêt » dans le journal pendant 30 s ; sinon retour au commit précédent,
+             redémarrage et trace du retour arrière ;
+  tout       verifier, bac, signer, appliquer à la suite.
+Chaque étape est notée dans ~/.local/state/jarvis/superviseur/journal.jsonl et chaque décision (rapport, signature,
+bascule, retour arrière) dans le journal des décisions de la mémoire (~/.local/share/jarvis/journal/decisions/).
+
+--a-blanc : simulation. Les commandes qui changent quelque chose (git switch, systemctl, docker, sudo, journalctl)
+ne sont PAS lancées : elles sont affichées et leur résultat est simulé (--bac-simule, --journal-simule). Seules des
+lectures git (status, rev-parse, diff) sont faites, sur le dépôt donné. La clé est lue directement (fichier de test) et
+le jeton porte « a_blanc » : un vrai `appliquer` le refuse.
+
+Pourquoi le mot de passe sudo (et pas un fichier écrit par le Core) : tout ce que le Core écrit, Claude peut l'écrire
+(même utilisateur). La clé de signature appartient à root (/etc/jarvis/superviseur.key, 0600) ; la lire demande le
+mot de passe du propriétaire, que Claude ne voit jamais (pwgate le garde hors du cerveau) ; le service jarvis-core a
+NoNewPrivileges=yes et ne peut pas l'utiliser.
+
+Installation (par le propriétaire, avec sudo ; rien n'est installé par Jarvis) :
+  sudo install -D -o root -g root -m 0755 omarchy/bin/jarvis-superviseur /usr/local/bin/jarvis-superviseur
+  sudo install -d -o root -g root -m 0700 /etc/jarvis
+  sudo sh -c "umask 077; head -c 32 /dev/urandom | base64 > /etc/jarvis/superviseur.key && chmod 0600 /etc/jarvis/superviseur.key"
+C'est la copie de /usr/local/bin (root) qui fait foi : celle du dépôt est la source, que Claude peut modifier.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import selectors
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+DEPOT = Path(os.environ.get("JARVIS_DEPOT") or Path.home() / "Projects/jarvis-os-linux")
+ETAT = Path(os.environ.get("JARVIS_SUPERVISEUR_ETAT") or Path.home() / ".local/state/jarvis/superviseur")
+MEMOIRE = Path(os.environ.get("JARVIS_SUPERVISEUR_MEMOIRE") or Path.home() / ".local/share/jarvis/journal/decisions")
+CLE = Path(os.environ.get("JARVIS_SUPERVISEUR_CLE") or "/etc/jarvis/superviseur.key")
+SERVICE = "jarvis-core"
+PRET = "Jarvis bureau prêt"
+ATTENTE_S = 30
+PROTEGES = ("omarchy/bin/jarvis-superviseur", "core/jarvis_core/socle/securite/critique.py", "core/jarvis_core/socle/securite/owner_gate.py",
+            "core/jarvis_core/modules/dev/sessions/sandbox_tools.py", "core/jarvis_core/socle/securite/pwgate.py", "omarchy/hooks/",
+            "omarchy/systemd/")
+LIMITES = ["--cpus", "2", "--memory", "3g", "--memory-swap", "3g", "--pids-limit", "512",
+           "--security-opt", "no-new-privileges", "--cap-drop", "ALL"]
+IMAGE = "python:3.12-slim"
+TESTS = ("_smoke_modules", "_smoke_outils_etages", "_smoke_regles_outils", "_smoke_critique", "_smoke_desktop_core")
+DEMARRAGE = "import jarvis_core.desktop_core, jarvis_core.brain.omarchy_tools"
+
+
+class Refus(Exception):
+    pass
+
+
+class Superviseur:
+    def __init__(self, a: argparse.Namespace) -> None:
+        self.a = a
+        self.blanc: bool = a.a_blanc
+        self.depot = Path(a.depot).resolve()
+        self.simulees: list[list[str]] = []          # commandes non lancées (à blanc)
+
+    # ── traces ──────────────────────────────────────────────────────────────────────────────────────────────────────
+    def dire(self, msg: str) -> None:
+        print(("[à blanc] " if self.blanc else "") + msg, flush=True)
+
+    def noter(self, etape: str, **info) -> None:
+        ETAT.mkdir(parents=True, exist_ok=True)
+        ligne = {"quand": datetime.now().isoformat(timespec="seconds"), "etape": etape, "a_blanc": self.blanc, **info}
+        with (ETAT / "journal.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+
+    def memoire(self, titre: str, texte: str) -> None:
+        """Une décision dans le journal de la mémoire (même format que memory_feed.remember, indexé par MemPalace)."""
+        now = datetime.now()
+        slug = re.sub(r"[^a-z0-9]+", "-", titre.lower())[:48].strip("-") or "superviseur"
+        MEMOIRE.mkdir(parents=True, exist_ok=True)
+        marque = " (à blanc)" if self.blanc else ""
+        (MEMOIRE / f"{now:%Y-%m-%d_%H%M%S}-superviseur-{slug}.md").write_text(
+            f"# Décision du {now:%d/%m/%Y à %H:%M} — projet jarvis\n\nSuperviseur{marque} : {texte.strip()}\n", encoding="utf-8")
+
+    # ── commandes ───────────────────────────────────────────────────────────────────────────────────────────────────
+    def git(self, *args: str) -> str:
+        """Lecture git (status, rev-parse, diff…) : faite même à blanc, elle ne change rien."""
+        r = subprocess.run(["git", "-C", str(self.depot), *args], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise Refus(f"git {' '.join(args)} : {r.stderr.strip() or r.stdout.strip()}")
+        return r.stdout.strip()
+
+    def agir(self, argv: list[str], *, timeout: float = 120, entree: bytes | None = None) -> tuple[int, str]:
+        """Une commande qui CHANGE quelque chose : jamais lancée à blanc."""
+        if self.blanc:
+            self.simulees.append(argv)
+            self.dire("$ " + " ".join(argv) + "   (non lancée)")
+            return 0, ""
+        r = subprocess.run(argv, capture_output=True, timeout=timeout, input=entree)
+        return r.returncode, (r.stdout + r.stderr).decode(errors="replace")
+
+    # ── étapes ──────────────────────────────────────────────────────────────────────────────────────────────────────
+    def commit_de(self, branche: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9._/\-]{1,100}", branche) or branche.startswith("-"):
+            raise Refus(f"nom de branche refusé : {branche!r}")
+        return self.git("rev-parse", "--verify", f"refs/heads/{branche}^{{commit}}")
+
+    def propre(self) -> None:
+        if sale := self.git("status", "--porcelain", "--untracked-files=no"):
+            raise Refus("le dépôt n'est pas propre (modifications non validées) :\n" + sale)
+
+    def proteges_touches(self, commit: str) -> list[str]:
+        fichiers = self.git("diff", "--name-only", f"HEAD...{commit}").splitlines()
+        return [f for f in fichiers if any(f == p or (p.endswith("/") and f.startswith(p)) for p in PROTEGES)]
+
+    def verifier(self, branche: str) -> dict:
+        self.propre()
+        commit = self.commit_de(branche)
+        actuel = self.git("rev-parse", "HEAD")
+        if commit == actuel:
+            raise Refus(f"la branche {branche} est déjà en service ({commit[:10]})")
+        resume = self.git("diff", "--stat", f"HEAD...{commit}")
+        journal = self.git("log", "--oneline", f"HEAD..{commit}")
+        touches = self.proteges_touches(commit)
+        if touches and not self.a.garde_fous:
+            raise Refus("la branche touche aux garde-fous (" + ", ".join(touches) + ") : relecture à la main, puis "
+                        "--garde-fous en connaissance de cause")
+        self.dire(f"branche {branche} au commit {commit[:10]} ; en service : {actuel[:10]}")
+        self.dire(journal or "(aucun commit nouveau)")
+        self.dire(resume)
+        self.noter("verifier", branche=branche, commit=commit, actuel=actuel, garde_fous=touches)
+        return {"commit": commit, "actuel": actuel, "resume": resume, "journal": journal, "garde_fous": touches}
+
+    def chemin_rapport(self, branche: str, commit: str) -> Path:
+        return ETAT / "rapports" / f"{branche.replace('/', '_')}-{commit[:12]}.json"
+
+    def bac(self, branche: str) -> dict:
+        commit = self.commit_de(branche)
+        if self.blanc:
+            ok = self.a.bac_simule != "rouge"
+            tmp = Path("/tmp/jarvis-superviseur-XXXX")
+            vol = f"jarvis-sup-{commit[:10]}"
+            self.agir(["git", "-C", str(self.depot), "archive", commit, "|", "tar", "-x", "-C", str(tmp)])
+            self.agir(self.docker(tmp, vol, "bridge", "pip install -q -r core/requirements.txt"))
+            self.agir(self.docker(tmp, vol, "none", self.commande_tests()))
+            self.agir(["docker", "volume", "rm", "-f", vol])
+            rapport = {"ok": ok, "simule": True, "verdict": "simulé " + ("vert" if ok else "rouge")}
+        else:
+            if not shutil.which("docker"):
+                raise Refus("Docker est introuvable : pas de bac à sable, pas d'évolution")
+            rapport = self.bac_reel(commit)
+        rapport.update(branche=branche, commit=commit, quand=datetime.now().isoformat(timespec="seconds"))
+        f = self.chemin_rapport(branche, commit)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(rapport, ensure_ascii=False, indent=1), encoding="utf-8")
+        self.dire(f"bac à sable : {'VERT' if rapport['ok'] else 'ROUGE'} — {rapport['verdict']}")
+        self.noter("bac", branche=branche, commit=commit, ok=rapport["ok"], verdict=rapport["verdict"])
+        self.memoire(f"bac {branche}", f"bac à sable de la branche {branche} ({commit[:10]}) : "
+                     f"{'vert' if rapport['ok'] else 'rouge'} — {rapport['verdict']}.")
+        return rapport
+
+    def commande_tests(self) -> str:
+        tests = self.a.tests.split(",") if self.a.tests else list(TESTS)
+        essais = " && ".join(f"python -m jarvis_core.{t}" for t in tests if re.fullmatch(r"_smoke_[a-z0-9_]+", t))
+        return f". /work/.venv/bin/activate && cd /work/core && python -c '{DEMARRAGE}' && {essais}"
+
+    def docker(self, src: Path, vol: str, reseau: str, cmd: str) -> list[str]:
+        if reseau == "bridge":
+            cmd = f"cp -a /src/. /work/ && python -m venv /work/.venv && . /work/.venv/bin/activate && {cmd}"
+        return ["docker", "run", "--rm", *LIMITES, "--network", reseau, "-v", f"{src}:/src:ro", "-v", f"{vol}:/work",
+                "-e", "HOME=/work", "-w", "/work", IMAGE, "sh", "-c", cmd]
+
+    def bac_reel(self, commit: str) -> dict:
+        tmp = Path(tempfile.mkdtemp(prefix="jarvis-superviseur-"))
+        vol = f"jarvis-sup-{commit[:10]}-{int(time.time())}"
+        t0 = time.time()
+        try:
+            arch = subprocess.run(["git", "-C", str(self.depot), "archive", commit], capture_output=True, check=True)
+            subprocess.run(["tar", "-x", "-C", str(tmp)], input=arch.stdout, check=True)
+            os.chmod(tmp, 0o755)
+            ci, oi = self.agir(self.docker(tmp, vol, "bridge", "pip install -q -r core/requirements.txt"), timeout=1800)
+            ct, ot = (1, "installation échouée : tests non lancés")
+            if ci == 0:
+                ct, ot = self.agir(self.docker(tmp, vol, "none", self.commande_tests()), timeout=1800)
+        finally:
+            subprocess.run(["docker", "volume", "rm", "-f", vol], capture_output=True)
+            shutil.rmtree(tmp, ignore_errors=True)
+        ok = ci == 0 and ct == 0
+        return {"ok": ok, "installation": "ok" if ci == 0 else "échec", "tests": "ok" if ct == 0 else "échec",
+                "duree_s": round(time.time() - t0), "extrait": (oi if ci else ot).strip()[-800:],
+                "verdict": "le Core de la branche démarre et ses tests passent, sans avoir tourné sur la machine" if ok
+                           else "la branche ne passe pas le bac à sable"}
+
+    # ── la clé et le jeton ──────────────────────────────────────────────────────────────────────────────────────────
+    def cle(self) -> bytes:
+        if getattr(self, "_cle", None):
+            return self._cle
+        self._cle = self._lire_cle()
+        return self._cle
+
+    def _lire_cle(self) -> bytes:
+        if self.blanc:                                   # fichier de test, lu directement ; jamais en vrai
+            return CLE.read_bytes().strip()
+        self.dire("Mot de passe sudo du propriétaire, pour lire la clé de signature :")
+        subprocess.run(["sudo", "-k"])                   # pas de mot de passe gardé en cache d'une autre fenêtre
+        r = subprocess.run(["sudo", "-p", "[sudo] mot de passe de %u : ", "cat", str(CLE)], stdout=subprocess.PIPE)
+        if r.returncode != 0 or not r.stdout.strip():
+            raise Refus("clé de signature illisible (mot de passe refusé ou clé non installée)")
+        return r.stdout.strip()
+
+    @staticmethod
+    def message(j: dict) -> bytes:
+        return "\n".join([j["branche"], j["commit"], j["rapport_sha"], str(bool(j["garde_fous"])),
+                          str(bool(j["a_blanc"]))]).encode()
+
+    def chemin_jeton(self, branche: str, commit: str) -> Path:
+        return ETAT / "jetons" / f"{branche.replace('/', '_')}-{commit[:12]}.json"
+
+    def rapport_vert(self, branche: str, commit: str) -> tuple[dict, str]:
+        f = self.chemin_rapport(branche, commit)
+        if not f.is_file():
+            raise Refus("pas de rapport du bac à sable pour ce commit : lance d'abord « bac »")
+        brut = f.read_bytes()
+        rapport = json.loads(brut)
+        if not rapport.get("ok"):
+            raise Refus("le rapport du bac à sable est rouge : pas de signature")
+        if rapport.get("simule") and not self.blanc:
+            raise Refus("rapport simulé (à blanc) : un vrai passage au bac à sable est exigé")
+        return rapport, hashlib.sha256(brut).hexdigest()
+
+    def demande_vocale(self, branche: str, commit: str) -> dict | None:
+        """Témoin écrit par le Core après critique.exiger (voix + visage) : ce n'est PAS la signature."""
+        try:
+            d = json.loads((ETAT / "demandes" / f"{branche.replace('/', '_')}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return d if d.get("commit") == commit else None
+
+    def tty(self):
+        if self.blanc:
+            return sys.stdin, sys.stdout
+        try:
+            f = open("/dev/tty", "r+", encoding="utf-8")
+        except OSError:
+            raise Refus("pas de terminal : la signature se fait devant un terminal, par le propriétaire") from None
+        return f, f
+
+    def signer(self, branche: str) -> dict:
+        info = self.verifier(branche)
+        commit = info["commit"]
+        rapport, rsha = self.rapport_vert(branche, commit)
+        demande = self.demande_vocale(branche, commit)
+        if demande is None and not self.a.sans_demande_vocale:
+            raise Refus("aucune demande vocale pour ce commit : le propriétaire la fait d'abord devant Jarvis (voix + "
+                        "visage), ou --sans-demande-vocale en connaissance de cause")
+        entree, sortie = self.tty()
+        code = f"{secrets.randbelow(10**6):06d}" if not self.blanc else (self.a.code_simule or "000000")
+        sortie.write(f"\nÉvolution du Core : branche {branche}, commit {commit[:10]}\n{info['journal']}\n{info['resume']}\n"
+                     f"Bac à sable : {rapport['verdict']}\n"
+                     + (f"ATTENTION, garde-fous modifiés : {', '.join(info['garde_fous'])}\n" if info["garde_fous"] else "")
+                     + f"Pour signer, retapez ce code : {code}\n> ")
+        sortie.flush()
+        if entree.readline().strip() != code:
+            self.noter("signer", branche=branche, commit=commit, ok=False, raison="code faux")
+            raise Refus("code faux : rien n'est signé")
+        jeton = {"branche": branche, "commit": commit, "rapport_sha": rsha, "garde_fous": bool(info["garde_fous"]),
+                 "a_blanc": self.blanc, "demande_vocale": bool(demande), "quand": datetime.now().isoformat(timespec="seconds")}
+        jeton["hmac"] = hmac.new(self.cle(), self.message(jeton), hashlib.sha256).hexdigest()
+        f = self.chemin_jeton(branche, commit)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(jeton, ensure_ascii=False, indent=1), encoding="utf-8")
+        self.dire(f"signé : {f}")
+        self.noter("signer", branche=branche, commit=commit, ok=True)
+        self.memoire(f"signature {branche}", f"le propriétaire a signé l'évolution du Core {branche} ({commit[:10]}), "
+                     f"devant le terminal ; rapport du bac à sable vert ; demande vocale : {'oui' if demande else 'non'}.")
+        return jeton
+
+    def jeton_valide(self, branche: str, commit: str) -> dict:
+        f = self.chemin_jeton(branche, commit)
+        try:
+            j = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise Refus("pas de jeton de signature pour ce commit : lance « signer » devant un terminal") from None
+        if j.get("a_blanc") and not self.blanc:
+            raise Refus("jeton d'un essai à blanc : refusé")
+        if j.get("commit") != commit or j.get("branche") != branche:
+            raise Refus("le jeton ne correspond pas à ce commit (la branche a bougé depuis la signature)")
+        _, rsha = self.rapport_vert(branche, commit)
+        if rsha != j.get("rapport_sha"):
+            raise Refus("le rapport du bac à sable a changé depuis la signature")
+        attendu = hmac.new(self.cle(), self.message(j), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(attendu, str(j.get("hmac", ""))):
+            raise Refus("signature invalide (le jeton n'a pas été fait avec la clé du superviseur)")
+        if self.proteges_touches(commit) and not (j.get("garde_fous") and self.a.garde_fous):
+            raise Refus("la branche touche aux garde-fous : il faut une signature et un passage avec --garde-fous")
+        return j
+
+    # ── la bascule surveillée ───────────────────────────────────────────────────────────────────────────────────────
+    def redemarrer(self) -> None:
+        code, out = self.agir(["systemctl", "--user", "restart", self.a.service], timeout=120)
+        if code != 0:
+            self.dire(f"redémarrage : code {code} {out.strip()[-200:]}")
+
+    def surveiller(self, depuis: float) -> bool:
+        """« Jarvis bureau prêt » dans le journal du Core avant la fin de l'attente ?"""
+        if self.blanc:
+            self.agir(["journalctl", "--user", "-u", self.a.service, "--since", f"@{int(depuis)}", "-f", "-o", "cat"])
+            fichiers = [f for f in self.a.journal_simule.split(",") if f]      # un fichier par redémarrage, dans l'ordre
+            self._journaux = getattr(self, "_journaux", 0) + 1
+            f = fichiers[min(self._journaux, len(fichiers)) - 1] if fichiers else ""
+            return bool(f) and any(PRET in l for l in Path(f).read_text(encoding="utf-8").splitlines())
+        p = subprocess.Popen(["journalctl", "--user", "-u", self.a.service, "--since", f"@{int(depuis)}", "-f", "-o", "cat"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        sel = selectors.DefaultSelector()
+        sel.register(p.stdout, selectors.EVENT_READ)
+        fin = time.monotonic() + self.a.attente
+        try:
+            while (reste := fin - time.monotonic()) > 0:
+                if sel.select(timeout=reste):
+                    ligne = p.stdout.readline()
+                    if not ligne:
+                        break
+                    if PRET in ligne:
+                        return True
+            return False
+        finally:
+            p.kill()
+
+    def appliquer(self, branche: str) -> int:
+        info = self.verifier(branche)
+        commit, avant = info["commit"], info["actuel"]
+        self.jeton_valide(branche, commit)
+        try:
+            branche_avant = self.git("symbolic-ref", "--quiet", "--short", "HEAD")
+        except Refus:
+            branche_avant = ""                          # HEAD détachée : on reviendra au commit
+        retour = branche_avant or avant
+        self.noter("appliquer", branche=branche, commit=commit, avant=avant, retour=retour)
+        self.memoire(f"bascule {branche}", f"bascule du Core sur {branche} ({commit[:10]}) ; version précédente "
+                     f"{retour} ({avant[:10]}) ; retour automatique sans « {PRET} » en {self.a.attente} s.")
+        code, out = self.agir(["git", "-C", str(self.depot), "switch", branche])
+        if code != 0:
+            raise Refus(f"bascule impossible : {out.strip()[-300:]}")
+        t0 = time.time()
+        self.redemarrer()
+        if self.surveiller(t0):
+            self.dire(f"le Core est prêt sur {branche}")
+            self.noter("pret", branche=branche, commit=commit)
+            self.memoire(f"evolution {branche}", f"évolution du Core en service : {branche} ({commit[:10]}), "
+                         f"« {PRET} » vu dans le journal.")
+            return 0
+        self.dire(f"pas de « {PRET} » en {self.a.attente} s : retour à {retour}")
+        self.agir(["git", "-C", str(self.depot), "switch", retour] if branche_avant else
+                  ["git", "-C", str(self.depot), "switch", "--detach", avant])
+        t1 = time.time()
+        self.redemarrer()
+        revenu = self.surveiller(t1)
+        self.noter("retour", branche=branche, commit=commit, retour=retour, pret=revenu)
+        self.memoire(f"retour arriere {branche}", f"RETOUR ARRIÈRE : l'évolution {branche} ({commit[:10]}) n'a pas "
+                     f"démarré en {self.a.attente} s ; retour à {retour} ({avant[:10]}), Core "
+                     f"{'prêt' if revenu else 'TOUJOURS PAS PRÊT : à regarder de près'}. Ne pas refaire cette "
+                     "modification telle quelle.")
+        return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="jarvis-superviseur", description=__doc__.split("\n\n")[0])
+    p.add_argument("commande", choices=["verifier", "bac", "signer", "appliquer", "tout"])
+    p.add_argument("branche")
+    p.add_argument("--a-blanc", action="store_true", help="simulation : aucune commande système réelle")
+    p.add_argument("--depot", default=str(DEPOT))
+    p.add_argument("--service", default=SERVICE)
+    p.add_argument("--attente", type=float, default=ATTENTE_S)
+    p.add_argument("--tests", default="", help="smokes à lancer dans le bac à sable (séparés par des virgules)")
+    p.add_argument("--garde-fous", action="store_true", help="accepter une branche qui touche aux garde-fous")
+    p.add_argument("--sans-demande-vocale", action="store_true")
+    p.add_argument("--bac-simule", choices=["vert", "rouge"], default="vert", help="(à blanc) résultat du bac")
+    p.add_argument("--journal-simule", default="", help="(à blanc) fichiers séparés par des virgules : le journal du Core après chaque redémarrage")
+    p.add_argument("--code-simule", default="", help="(à blanc) le code affiché pour signer")
+    a = p.parse_args(argv)
+    if not a.a_blanc and (a.journal_simule or a.code_simule or a.bac_simule != "vert"):
+        p.error("--journal-simule, --code-simule et --bac-simule n'existent qu'à blanc")
+    s = Superviseur(a)
+    try:
+        if a.commande == "verifier":
+            s.verifier(a.branche)
+        elif a.commande == "bac":
+            return 0 if s.bac(a.branche)["ok"] else 1
+        elif a.commande == "signer":
+            s.signer(a.branche)
+        elif a.commande == "appliquer":
+            return s.appliquer(a.branche)
+        else:
+            s.verifier(a.branche)
+            if not s.bac(a.branche)["ok"]:
+                return 1
+            s.signer(a.branche)
+            return s.appliquer(a.branche)
+    except Refus as exc:
+        s.dire(f"REFUS : {exc}")
+        s.noter("refus", commande=a.commande, branche=a.branche, raison=str(exc))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

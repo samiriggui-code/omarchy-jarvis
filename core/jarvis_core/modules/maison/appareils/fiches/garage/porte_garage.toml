@@ -1,0 +1,49 @@
+id = "porte_garage"
+nom = "Porte de garage motorisée"
+fabricant = "Divers"
+famille = "garage"
+categorie = "ouvrants"
+generique = true
+resume = "Porte de garage sectionnelle ou basculante motorisée."
+
+[identifier]
+ha_integration = ["overkiz", "shelly", "mqtt"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — module ou box de la marque (cover)"]
+note = "Jarvis lit si elle est ouverte ou fermée. L'ouvrir ou la fermer est critique : voix et visage du propriétaire, jamais depuis la tablette."
+raccorder = "Ajouter l'intégration de la motorisation (ou un module relais avec capteur d'ouverture) dans Home Assistant."
+
+[[action]]
+cle = "etat"
+libelle = "Ouverte ou fermée ?"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "est-ce que {nom} est ouverte ?"
+
+[[action]]
+cle = "ouvrir"
+libelle = "Ouvrir"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "cover"
+service = "open_cover"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "fermer"
+libelle = "Fermer"
+groupe = "Sécurité"
+icone = "lock"
+voie = "ha"
+domaine = "cover"
+service = "close_cover"
+confirmer = true
+critique = true
+
+[caracteristiques]
+"Entité Home Assistant" = "cover (type garage)"

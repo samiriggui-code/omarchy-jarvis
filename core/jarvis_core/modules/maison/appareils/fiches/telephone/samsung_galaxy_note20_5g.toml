@@ -1,0 +1,76 @@
+id = "samsung_galaxy_note20_5g"
+nom = "Samsung Galaxy Note20 5G"
+fabricant = "Samsung"
+famille = "telephone"
+categorie = "mobiles"
+photo = "galaxy_note20"
+generique = false
+annee = 2020
+resume = "Smartphone Android 6,7 pouces avec S Pen ; peut servir de téléphone Jarvis avec l'application Jarvis."
+
+[identifier]
+mdns_modele = ["SM-N981B"]
+fabricant_reseau = ["Samsung"]
+nom_modele = ["Galaxy-Note20-5G"]
+nom_reseau = ["galaxynote20", "note205g"]
+type_reseau = ["smartphone"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Application Jarvis (outil tablette : applications, Plex)", "ADB (outil android de Jarvis)"]
+note = "Avec l'application Jarvis, il parle à Jarvis, affiche l'interface et la maison ; Jarvis liste et ouvre ses applications. Par l'ADB, il lit son état, prend une capture et envoie des touches."
+raccorder = "Installer l'application Jarvis sur le téléphone ; pour l'ADB : Options de développement › Débogage USB ou sans fil, puis appairer avec la machine de Jarvis."
+
+[[action]]
+cle = "etat"
+libelle = "État du téléphone"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "applis"
+libelle = "Applications installées"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "quelles applications sont sur {nom} ?"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (SmartThings Find)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Débogage USB / sans fil"
+voie = "appareil"
+description = "Paramètres › Options de développement (7 touches sur « Numéro de version »)."
+
+[[parametre]]
+libelle = "Adresse MAC aléatoire"
+voie = "appareil"
+description = "Wi-Fi › réseau › Type d'adresse MAC : « MAC du téléphone » pour être reconnu."
+
+[caracteristiques]
+"Modèle" = "SM-N981B"
+"Écran" = "6,7 pouces Super AMOLED Plus FHD+ (2400 × 1080), 60 Hz"
+"Processeur" = "Samsung Exynos 990 (version internationale)"
+"Mémoire et stockage" = "8 Go / 256 Go"
+"Appareils photo" = "12 Mpx + 64 Mpx téléobjectif + 12 Mpx ultra grand-angle ; 10 Mpx en façade"
+"Batterie" = "4 300 mAh, charge 25 W"
+"Étanchéité" = "IP68"
+"Stylet" = "S Pen fourni"
+"Réseau" = "5G, Wi-Fi 6, Bluetooth 5.0, NFC"
+"Port" = "USB-C"
+"Système de départ" = "Android 10 (One UI 2.5)"

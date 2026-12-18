@@ -1,0 +1,73 @@
+id = "nas_synology"
+nom = "NAS Synology"
+fabricant = "Synology"
+famille = "nas"
+categorie = "informatique"
+generique = true
+resume = "Serveur de stockage réseau Synology (DSM)."
+
+[identifier]
+mdns_service = ["_smb._tcp"]
+ha_fabricant = ["Synology"]
+ha_integration = ["synology_dsm"]
+fabricant_reseau = ["Synology"]
+type_reseau = ["nas"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Synology DSM"]
+note = "Jarvis lit l'occupation des volumes, la charge, la mémoire, les températures et l'état des disques ; il peut le redémarrer ou l'éteindre après confirmation."
+raccorder = "Ajouter l'intégration « Synology DSM » (compte DSM dédié, de préférence administrateur sans double authentification)."
+
+[[action]]
+cle = "etat"
+libelle = "État"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "espace"
+libelle = "Espace libre"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien reste-t-il de place sur {nom} ?"
+
+[[action]]
+cle = "redemarrer"
+entite = ["reboot", "redemarr"]
+libelle = "Redémarrer"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "ha"
+domaine = "button"
+service = "press"
+confirmer = true
+
+[[action]]
+cle = "eteindre"
+entite = ["shutdown", "eteindre"]
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "button"
+service = "press"
+confirmer = true
+
+[[parametre]]
+libelle = "Mode maison de Surveillance Station"
+voie = "ha"
+domaine = "switch"
+description = "Interrupteur exposé si Surveillance Station est installé."
+
+[[parametre]]
+libelle = "Mises à jour DSM"
+voie = "appareil"
+description = "Panneau de configuration › Mise à jour et restauration."
+
+[caracteristiques]
+"Système" = "DSM (DiskStation Manager)"
+"Partages" = "SMB, AFP, NFS"

@@ -1,0 +1,218 @@
+id = "lg_webos"
+nom = "Téléviseur LG (webOS)"
+fabricant = "LG"
+famille = "tv"
+categorie = "multimedia"
+generique = true
+resume = "Télévision LG sous webOS."
+
+[identifier]
+ha_fabricant = ["LG"]
+ha_integration = ["webostv"]
+fabricant_reseau = ["LG"]
+type_reseau = ["television"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration LG webOS TV"]
+note = "Jarvis l'éteint, règle le volume, change de source et envoie les touches de la télécommande. L'allumage passe par le Wake-on-LAN ou le HDMI-CEC."
+raccorder = "Ajouter l'intégration « LG webOS TV » et accepter la demande sur la télé ; pour l'allumer, activer « LG Connect Apps » et le Wake-on-LAN (de préférence en Ethernet) et associer le déclencheur « allumage demandé » dans Home Assistant."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "HOME" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "BACK" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "UP" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "DOWN" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "LEFT" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "RIGHT" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "ENTER" }
+
+[[action]]
+cle = "chaine_plus"
+libelle = "Chaîne +"
+groupe = "Lecture"
+icone = "plus"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "CHANNELUP" }
+
+[[action]]
+cle = "chaine_moins"
+libelle = "Chaîne −"
+groupe = "Lecture"
+icone = "moins"
+voie = "ha"
+domaine = "webostv"
+service = "button"
+donnees = { button = "CHANNELDOWN" }
+
+[[action]]
+cle = "ecran_off"
+entite = ["screen", "ecran"]
+libelle = "Éteindre l'écran (son seul)"
+groupe = "Réglages"
+icone = "moon"
+voie = "ha"
+domaine = "switch"
+service = "turn_off"
+
+[[action]]
+cle = "netflix"
+libelle = "Ouvrir Netflix"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre Netflix sur {nom}"
+
+[[parametre]]
+libelle = "Sortie son"
+voie = "ha"
+domaine = "media_player"
+description = "Haut-parleurs, barre de son, optique — action webostv.select_sound_output."
+
+[[parametre]]
+libelle = "LG Connect Apps"
+voie = "appareil"
+description = "Paramètres › Général › Appareils externes (nécessaire au réveil réseau)."
+
+[caracteristiques]
+"Système" = "webOS"
+"Pilotage réseau" = "API webOS locale (WebSocket)"
+"Allumage" = "Wake-on-LAN ou HDMI-CEC"

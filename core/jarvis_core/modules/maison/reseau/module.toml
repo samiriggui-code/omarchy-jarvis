@@ -1,0 +1,21 @@
+# Module « Réseau » (Maison). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "reseau"
+destination = "maison"
+nom = "Réseau"
+ordre = 3
+mission = "Voir le réseau local : appareils, adresses, ports."
+
+[[outil]]
+nom = "network_scan"
+risque = "lecture"
+note = "balayage actif du réseau local, sans rien y changer"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+commandes = ["nmcli"]
+
+[sante]
+sondes = ["socket:/run/avahi-daemon/socket"]

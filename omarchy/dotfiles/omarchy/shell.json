@@ -1,0 +1,108 @@
+{
+  "bar": {
+    "centerAnchor": "omarchy.clock",
+    "layout": {
+      "center": [
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "io.github.jarvis-os.jarvis"
+        },
+        {
+          "id": "omarchy.microphone"
+        },
+        {
+          "id": "omarchy.media"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        },
+        {
+          "id": "omarchy.active-window"
+        }
+      ],
+      "right": [
+        {
+          "id": "jarvis-pense-bete",
+          "type": "command",
+          "exec": "/home/jarvis/Projects/jarvis-os-linux/omarchy/bin/jarvis-pense-bete status",
+          "interval": 20,
+          "tooltip": "Pense-bête de Jarvis",
+          "onClick": "/home/jarvis/Projects/jarvis-os-linux/omarchy/bin/jarvis-pense-bete toggle"
+        },
+        {
+          "id": "jarvis-whatsapp",
+          "type": "command",
+          "exec": "/home/jarvis/Projects/jarvis-os-linux/omarchy/bin/jarvis-whatsapp bar",
+          "interval": 10,
+          "tooltip": "WhatsApp",
+          "onClick": "/home/jarvis/Projects/jarvis-os-linux/omarchy/bin/jarvis-whatsapp toggle"
+        },
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "nosignal.network-scan"
+        },
+        {
+          "id": "io.github.pedroolivy.flightline"
+        },
+        {
+          "id": "io.github.alexmirkovic99-hue.system-stats",
+          "palette": "fixed:one-dark"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.power"
+        }
+      ]
+    },
+    "position": "top",
+    "transparent": false
+  },
+  "idle": {
+    "lock": 31536000,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "nosignal.network-scan"
+    }
+  ],
+  "version": 1
+}

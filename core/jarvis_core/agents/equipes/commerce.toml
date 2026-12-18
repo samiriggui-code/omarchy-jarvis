@@ -1,0 +1,7 @@
+# Équipe (plan des 14 agents) : Jarvis coordonne ; l'équipe choisit seulement quels experts lui sont offerts.
+[equipe]
+id = "commerce"
+nom = "Commerce"
+description = "De l'accueil d'un contact à la vente : l'accueil trie les messages, la prospection trouve des clients, la vente suit les affaires, le marketing prépare les campagnes."
+coordinateur = "jarvis"
+membres = ["accueil", "vente", "prospection", "marketing"]

@@ -1,0 +1,6 @@
+[Unit]
+Description=JARVIS : température du processeur dans le journal
+
+[Service]
+Type=oneshot
+ExecStart=%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-temp-log

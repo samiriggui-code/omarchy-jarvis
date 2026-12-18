@@ -1,0 +1,33 @@
+# La base de connaissances de Jarvis : GsKnora, branché comme serveur MCP extérieur (étape 8b, décision E13).
+# EXEMPLE SEULEMENT : rien ici n'est lu par Jarvis. Pour l'activer, samir recopie le bloc dans
+# ~/.config/jarvis/jarvis.toml, retire les « # » et remplace l'identifiant du point MCP.
+#
+# Comment GsKnora s'expose (lu dans ~/Projects/gsms-gsknora, sans le lancer) :
+#   - un serveur MCP INTÉGRÉ au serveur Go (le paquet Python mcp-server/ est déclaré obsolète par l'amont) ;
+#   - on crée un « point MCP » dans GsKnora : Paramètres → Publication et intégrations → Serveur MCP ; chaque point a
+#     son jeton (montré une seule fois), ses bases de connaissances et sa liste d'outils ;
+#   - adresse : http://<hôte>:<port du serveur>/mcp/<identifiant du point>, en Streamable HTTP ;
+#     port du serveur : 8080 par défaut (8090 dans le .env de développement décrit par le HANDOFF de GsKnora) ;
+#   - authentification : en-tête « Authorization: Bearer mcp_… » (le client de Jarvis l'ajoute depuis le trousseau).
+# Le jeton va dans le trousseau, jamais ici : secret-tool store --label "GsKnora MCP" service jarvis username GSKNORA_MCP_JETON
+#
+# Outils retenus (17 nov. 2026, demande de samir : alimenter la base) : la recherche, la lecture et « add_document »
+# (créer une connaissance à partir d'un texte Markdown ou d'une adresse). « add_document » contient « add » : la garde
+# le classe à accord (l'accord du propriétaire est demandé ; un expert ne le recueille jamais, il rend la main à
+# Jarvis). Écartés : « ask » (fait répondre le modèle de GsKnora, avec son coût), « wiki_* » (à ajouter si samir s'en
+# sert), « update_document » et « delete_document ».
+#
+# Sur ce PC (ProDesk) : conteneur gsms-local-app (réseau de l'hôte, SERVER_PORT=8090), avec gsms-essai-pg et
+# gsms-essai-redis ; démarrage : docker start gsms-essai-pg gsms-essai-redis gsms-local-app.
+# L'entrée réelle est posée dans ~/.config/jarvis/jarvis.toml (identifiant du point MCP à remplacer).
+#
+# Par expert : "gsknora" est dans la liste `mcp` des experts assistant, informatique et veille ; les autres ne le
+# reçoivent pas (Jarvis, le cerveau principal, reçoit tous les serveurs déclarés).
+
+# [[mcp.serveur]]
+# nom = "gsknora"
+# description = "Mes documents (base de connaissances GsKnora)"
+# transport = "http"
+# url = "http://127.0.0.1:8090/mcp/IDENTIFIANT-DU-POINT-MCP"
+# secret = "GSKNORA_MCP_JETON"
+# outils = ["list_knowledge_bases", "search_knowledge", "grep_chunks", "list_documents", "read_document", "add_document"]

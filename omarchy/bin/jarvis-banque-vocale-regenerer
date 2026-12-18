@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Régénère la banque vocale de Jarvis (les répliques préenregistrées) avec le modèle de la VOIX EN DIRECT.
+#
+# Pourquoi : la banque actuelle (core/data/voice/cache/jarvis3) est enregistrée en eleven_multilingual_v2, la voix en
+# direct en eleven_v4_turbo. Le timbre diffère : une réplique d'attente puis la réponse s'enchaînent comme « deux
+# Jarvis » (constat du 2/11, passation docs/claude/handoff/2026-11-02-discipline-cindy §2.4).
+#
+#   jarvis-banque-vocale-regenerer              À BLANC (défaut) : ce qui serait généré et combien de caractères
+#   jarvis-banque-vocale-regenerer --apply      génère réellement (CONSOMME DES CRÉDITS ElevenLabs, ~20 000 car.)
+#   jarvis-banque-vocale-regenerer --apply --limit 5    lot d'essai : écouter 5 répliques avant la passe complète
+#
+# La nouvelle banque va dans un AUTRE dossier (jarvis3-v4turbo) : l'actuelle reste intacte. Pour l'essayer, mettre
+# JARVIS_VOICE_CACHE=jarvis3-v4turbo dans l'environnement du Core puis le redémarrer AU REPOS ; pour revenir en
+# arrière, retirer la variable. (jarvis-annonce lit encore jarvis3 en dur.)
+#
+# Variables : JARVIS_ELEVENLABS_LIVE_MODEL (sinon eleven_v4_turbo), JARVIS_BANQUE_DOSSIER (sinon jarvis3-v4turbo).
+set -euo pipefail
+
+racine="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+core="$racine/core"
+python="$core/.venv/bin/python"
+[[ -x "$python" ]] || python="python3"
+
+# Le modèle de la voix en direct : l'environnement, sinon core/.env, sinon eleven_v4_turbo.
+modele="${JARVIS_ELEVENLABS_LIVE_MODEL:-}"
+if [[ -z "$modele" && -f "$core/.env" ]]; then
+  modele="$(sed -n 's/^JARVIS_ELEVENLABS_LIVE_MODEL=//p' "$core/.env" | tail -n1 | tr -d "\"'" || true)"
+fi
+modele="${modele:-eleven_v4_turbo}"
+dossier="${JARVIS_BANQUE_DOSSIER:-jarvis3-v4turbo}"
+
+if [[ " $* " == *" --apply "* ]]; then
+  echo "Génération RÉELLE avec $modele dans core/data/voice/cache/$dossier : des crédits ElevenLabs seront consommés."
+else
+  echo "À blanc (rien n'est appelé ni facturé) : modèle $modele, dossier core/data/voice/cache/$dossier."
+  echo "Relancer avec --apply pour générer."
+fi
+
+cd "$core"
+exec "$python" -m scripts.generate_voice_cache --model "$modele" --format pcm_24000 --dossier "$dossier" --langue fr "$@"

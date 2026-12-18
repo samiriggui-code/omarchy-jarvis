@@ -1,0 +1,61 @@
+# Module « Home Assistant » (Maison). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "home_assistant"
+destination = "maison"
+nom = "Home Assistant"
+ordre = 1
+mission = "La maison simple par Home Assistant : appareils, états, ordres allumé/éteint."
+
+[[outil]]
+nom = "house_devices"
+risque = "lecture"
+
+[[outil]]
+nom = "house_command"
+risque = "critique"
+note = "scindé par domaine : lumières, prises, climat, médias, scènes = action sans accord ; `cover` (portail, garage, volets), `lock`, `alarm_control_panel`, `script` = critique"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "CONTROLLABLE = {"
+portee = "domaines light, switch, fan, cover, climate, media_player, scene, script"
+fichier = "modules/maison/home_assistant/homeassistant.py"
+
+[[outil.garde]]
+id = "critique"
+appel = "refus := _garde(\"house_command\""
+portee = "cover, lock, alarm_control_panel, script"
+
+[[outil]]
+nom = "house_service"
+risque = "critique"
+note = "service libre sur une entité : même scission par domaine que house_command"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "if domain not in CONTROLLABLE"
+portee = "mêmes domaines"
+fichier = "modules/maison/home_assistant/homeassistant.py"
+
+[[outil.garde]]
+id = "critique"
+appel = "refus := _garde(\"house_service\""
+portee = "cover, lock, alarm_control_panel, script"
+
+[[outil]]
+nom = "home_overview"
+risque = "lecture"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["serveurs.ilo_url"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+secrets = ["JARVIS_HASS_TOKEN"]
+reglages = ["maison.home_assistant_url"]
+
+[sante]
+sondes = ["secret:JARVIS_HASS_TOKEN"]
+
+[decouverte]
+sources = ["mdns:_home-assistant._tcp:maison.home_assistant_url"]

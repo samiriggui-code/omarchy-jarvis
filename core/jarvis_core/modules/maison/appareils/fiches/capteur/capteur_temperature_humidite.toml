@@ -1,0 +1,35 @@
+id = "capteur_temperature_humidite"
+nom = "Capteur de température et d'humidité"
+fabricant = "Divers"
+famille = "capteur"
+categorie = "capteurs"
+generique = true
+resume = "Petit capteur d'ambiance (Aqara, Sonoff, Xiaomi…)."
+
+[identifier]
+ha_integration = ["zha", "mqtt", "xiaomi_ble", "switchbot"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — Zigbee, Bluetooth ou intégration de la marque"]
+note = "Jarvis lit la température, l'humidité et la pile."
+raccorder = "L'appairer à la passerelle Zigbee ou le laisser découvrir en Bluetooth par Home Assistant."
+
+[[action]]
+cle = "mesure"
+libelle = "Température et humidité"
+groupe = "Réglages"
+icone = "thermo"
+voie = "jarvis"
+demande = "quelle température et quelle humidité selon {nom} ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[caracteristiques]
+"Capteurs" = "température, humidité, souvent pression, pile"

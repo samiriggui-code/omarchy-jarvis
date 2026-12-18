@@ -1,0 +1,55 @@
+id = "raspberry_pi_3"
+nom = "Raspberry Pi 3 Modèle B / B+"
+fabricant = "Raspberry Pi"
+famille = "ordinateur"
+categorie = "informatique"
+photo = "raspberry_pi_3"
+generique = false
+annee = 2016
+resume = "Le satellite du salon de Jarvis : micro, enceintes et caméra de la pièce."
+
+[identifier]
+fabricant_reseau = ["Raspberry Pi"]
+nom_reseau = ["raspberrypi"]
+oui = ["B8:27:EB"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Outil satellite de Jarvis (état, caméra, journal)"]
+note = "Jarvis lit son état réel, montre la caméra du salon et relit son journal. Rien ne le modifie depuis la tablette : on ne touche au Pi du salon qu'avec l'accord du propriétaire."
+raccorder = "Rien à raccorder (satellite de Jarvis)."
+
+[[action]]
+cle = "etat"
+libelle = "État du satellite"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "le satellite du salon va bien ?"
+
+[[action]]
+cle = "camera"
+libelle = "Caméra du salon"
+groupe = "Sécurité"
+icone = "camera"
+voie = "jarvis"
+demande = "montre le salon"
+
+[[action]]
+cle = "journal"
+libelle = "Journal du satellite"
+groupe = "Maintenance"
+icone = "search"
+voie = "jarvis"
+demande = "journal du satellite"
+
+[caracteristiques]
+"Processeur" = "Broadcom BCM2837, 4 cœurs Cortex-A53 64 bits à 1,2 GHz (B) ; BCM2837B0 à 1,4 GHz (B+)"
+"Mémoire" = "1 Go LPDDR2"
+"Wi-Fi" = "802.11n 2,4 GHz (B) ; 802.11ac bi-bande (B+)"
+"Bluetooth" = "4.1 (B) ; 4.2 BLE (B+)"
+"Ethernet" = "100 Mbit/s (B) ; Gigabit limité à environ 300 Mbit/s par l'USB 2.0 (B+)"
+"Ports" = "4 × USB 2.0, HDMI, jack audio et vidéo composite, CSI (caméra), DSI (écran)"
+"GPIO" = "40 broches"
+"Stockage" = "carte microSD"
+"Alimentation" = "micro-USB 5 V, 2,5 A"

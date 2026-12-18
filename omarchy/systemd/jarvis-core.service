@@ -1,0 +1,24 @@
+[Unit]
+Description=JARVIS Core (bureau Omarchy)
+Documentation=file://%h/Projects/jarvis-os-linux/omarchy/README.md
+# Après l'interface : à l'arrêt, le Core s'arrête AVANT elle — elle montre la liste de sauvegarde jusqu'au bout.
+After=graphical-session.target pipewire.service jarvis-interface.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/jarvis-os-linux/core
+ExecStart=%h/Projects/jarvis-os-linux/core/.venv/bin/python -m jarvis_core
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+# Avant l'arrêt : sauvegarde du travail (et des bases si l'ordinateur s'éteint), annonce et liste cochée à l'écran.
+ExecStop=-%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-avant-arret
+TimeoutStopSec=75
+# Arrêt sur erreur (sans sauvegarde annoncée) : « Nouvelle passe de réamorçage… ». Au retour : écran de démarrage, reprise.
+ExecStopPost=-%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-annonce
+# Le Core n'a besoin d'aucun privilège.
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

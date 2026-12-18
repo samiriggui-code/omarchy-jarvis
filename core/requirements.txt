@@ -1,0 +1,56 @@
+websockets>=12.0
+aiohttp>=3.10          # la tablette murale : page, WebSocket et relais vers l'interface (tablette.py)
+python-dotenv>=1.0.0
+PyYAML>=6.0
+numpy>=2.0
+Pillow>=10.0
+opencv-python-headless>=4.8
+mediapipe>=0.10.14,<0.11   # 1.1.0 : tué (SIGKILL) au chargement d’un modèle sur ce poste
+psutil>=6.0
+SQLAlchemy>=2.0.36
+alembic>=1.14.0
+psycopg[binary]>=3.2.0
+
+# Navigateur de Jarvis (browser, social, WhatsApp, notifications Facebook et LinkedIn d'actus) : pilote le Chromium du
+# système, importé au premier usage. Pas de « playwright install » : aucun navigateur à télécharger.
+playwright>=1.50
+
+# Documents (bureautique) : importés au premier usage seulement (_smoke_imports_differes). lire_fichier lit les PDF
+# (pypdf), les tableurs (openpyxl) et les .docx (python-docx) ; document, spreadsheet et diaporama les écrivent.
+pypdf>=5.0
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=1.0
+
+# Bases de connaissances (memoire/connaissances/index.py) : voisins par le sens dans SQLite. Facultatif : sans lui, numpy.
+sqlite-vec>=0.1.9
+
+# Agent-Reach — capability Internet d'Hermes. Le Core ne l'importe jamais : il
+# appelle la CLI `agent-reach` (cf. jarvis_core/agent_reach_status.py). La
+# dépendance est ici pour que le binaire existe dans le venv.
+#
+# ⚠ Épinglé sur un commit, pas sur PyPI : le nom `agent-reach` y est occupé par
+# un paquet sans rapport bloqué en 0.1.0. L'amont ne publie que sur GitHub, et
+# `main` est en avance sur le tag v1.5.0 (canaux facebook/instagram/mcporter,
+# tests de sécurité) — c'est cette version-là qui est validée ici.
+# Relever le commit à la main après avoir relu le CHANGELOG amont.
+agent-reach @ git+https://github.com/Panniantong/agent-reach@c1eecd61bf42646cf7b0223bb6c10711bbe8164b
+
+# Wake word — PC du Core uniquement (micro physique). Optionnel : absentes, le Core
+# démarre sans réveil mains libres et le push-to-talk du HUD suffit.
+# Sous Linux, sounddevice réclame portaudio : apt install portaudio19-dev
+openwakeword>=0.6.0
+sounddevice>=0.4.6
+
+# web.search — dernier recours FAST V1 (OpenRouter/Anthropic indisponibles).
+# Gratuit, aucune clé — voir providers.py::_ddgs_web_search.
+ddgs>=9.15.0
+
+# Configuration unique (~/.config/jarvis/jarvis.toml, jarvis_core/config.py) : tomlkit écrit le fichier sans perdre
+# ses commentaires (la lecture passe par tomllib, de la bibliothèque standard).
+tomlkit>=0.13
+# Secrets dans le trousseau du système (Secret Service / libsecret), jarvis_core/secrets.py ; repli : secrets.toml 0600.
+keyring>=25.0
+# Automatisations (étape 8B, décision E14) : le planificateur du Core (cron, intervalle, date), automatisation/.
+# Libre (MIT). Importé seulement quand JARVIS_AUTOMATISATIONS est allumé, et pour calculer les échéances.
+APScheduler>=3.10,<4

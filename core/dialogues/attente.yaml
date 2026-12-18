@@ -1,0 +1,176 @@
+# Attente — ce que Jarvis dit PENDANT qu'il traite une consigne (12/10).
+#
+# Avant : « ack_working » tiré au hasard (« Je vérifie », « Recherche en cours »…) quelle que soit la demande, et
+# « Cela demande un peu plus de temps » dès 12 s. Maintenant, la phrase suit la SITUATION (desktop/repliques.py) :
+#   - au début (après 2 s) : selon le type de demande — rédaction, maison, média, projet, recherche, état…
+#   - pendant : selon l'outil réellement lancé (téléchargement, compilation, tests, déploiement…)
+#   - « long » : seulement si la tâche l'est vraiment (plus de 25 s, ou un outil connu pour être lent).
+# Registre : celui de JARVIS dans les films — court, poli, il NOMME l'opération en cours (« Compilation en cours »),
+# jamais un « je vérifie » sans rien à vérifier. Les phrases de « regard » (att_recherche, att_etat) ne sortent que
+# s'il y a vraiment quelque chose à chercher ou à contrôler.
+version: 1
+domain: attente
+default_voice: jarvis
+
+lines:
+
+  # ── Début : consigne reçue (tout type, dernier recours) ──────────────
+  - event: att_neutre
+    tone: human
+    security_level: public
+    text:
+      - "Je m'en charge."
+      - "C'est en cours."
+      - "Entendu."
+      - "Avec plaisir."
+    orb_state: thinking
+
+  # Avec « {titre} » : une ligne par rôle (monsieur pour le propriétaire), comme dans le reste de la banque.
+  - event: att_neutre
+    tone: human
+    security_level: public
+    user_role: admin
+    text:
+      - "Bien, {titre}."
+      - "Tout de suite, {titre}."
+    orb_state: thinking
+
+  # ── Début : selon le type de demande ─────────────────────────────────
+  - event: att_redaction
+    tone: human
+    security_level: public
+    text:
+      - "Je prends la plume."
+      - "Je mets cela au propre."
+      - "Rédaction en cours."
+      - "Le texte sera prêt dans un instant."
+    orb_state: thinking
+
+  - event: att_recherche
+    tone: human
+    security_level: public
+    text:
+      - "Je consulte mes sources."
+      - "Je parcours ce qui a été publié sur le sujet."
+      - "Je recoupe les informations."
+      - "Recherche en cours."
+    orb_state: thinking
+
+  - event: att_etat
+    tone: technical
+    security_level: public
+    text:
+      - "Je fais le point."
+      - "Contrôle des installations en cours."
+      - "Diagnostic en cours."
+      - "Je vérifie."
+    orb_state: thinking
+
+  - event: att_maison
+    tone: human
+    security_level: public
+    text:
+      - "Je m'occupe de la maison."
+      - "Je transmets à la maison."
+      - "C'est parti pour la maison."
+    orb_state: thinking
+
+  - event: att_media
+    tone: human
+    security_level: public
+    text:
+      - "Je prépare la séance."
+      - "Lancement en cours."
+    orb_state: thinking
+
+  - event: att_media
+    tone: human
+    security_level: public
+    user_role: admin
+    text:
+      - "Installez-vous, {titre}."
+    orb_state: thinking
+
+  - event: att_media_box
+    tone: human
+    security_level: public
+    text:
+      - "La box se met en route. Comptez une quarantaine de secondes."
+      - "Je passe par l'appli de la box. Il faut une petite minute."
+    orb_state: thinking
+
+  - event: att_projet
+    tone: human
+    security_level: public
+    text:
+      - "Je reprends le dossier."
+      - "J'ouvre le projet."
+      - "Le projet est sur la table."
+    orb_state: thinking
+
+  # ── Pendant : l'opération réellement lancée ──────────────────────────
+  - event: att_telechargement
+    tone: technical
+    security_level: public
+    text:
+      - "Téléchargement en cours."
+      - "Le téléchargement suit son cours."
+    orb_state: thinking
+
+  - event: att_compilation
+    tone: technical
+    security_level: public
+    text:
+      - "Compilation en cours."
+      - "Assemblage du projet."
+    orb_state: thinking
+
+  - event: att_tests
+    tone: technical
+    security_level: public
+    text:
+      - "Je fais passer les tests."
+      - "Tests en cours."
+    orb_state: thinking
+
+  - event: att_relance
+    tone: technical
+    security_level: public
+    text:
+      - "Je relance le projet."
+      - "Redémarrage du serveur de développement."
+    orb_state: thinking
+
+  - event: att_deploiement
+    tone: technical
+    security_level: public
+    text:
+      - "Déploiement en cours."
+      - "Mise en production en cours."
+    orb_state: thinking
+
+  - event: att_agent
+    tone: human
+    security_level: public
+    text:
+      - "L'agent de développement s'en occupe."
+      - "L'équipe de développement est à l'œuvre."
+    orb_state: thinking
+
+  # ── Tâche VRAIMENT longue (plus de 25 s, ou outil connu pour être lent) ─
+  - event: att_long
+    tone: human
+    security_level: public
+    text:
+      - "Patience, c'est en bonne voie."
+      - "Je reste sur le coup."
+      - "Encore un peu de patience."
+    orb_state: thinking
+
+  - event: att_long
+    tone: human
+    security_level: public
+    user_role: admin
+    text:
+      - "Cela demande un peu plus de temps, {titre}."
+    orb_state: thinking

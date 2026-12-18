@@ -1,0 +1,81 @@
+id = "samsung_galaxy_tab_a"
+nom = "Samsung Galaxy Tab A"
+fabricant = "Samsung"
+famille = "tablette"
+categorie = "mobiles"
+generique = true
+resume = "Tablette Android d'entrée de gamme Samsung ; peut servir de tablette murale Jarvis."
+
+[identifier]
+fabricant_reseau = ["Samsung"]
+nom_reseau = ["galaxytaba"]
+type_reseau = ["tablet"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Application Jarvis (outil tablette)", "ADB (outil android de Jarvis)"]
+note = "Avec l'application Jarvis ou l'ADB, Jarvis ouvre ses applications, lit son état et prend une capture."
+raccorder = "Installer l'application Jarvis ; pour l'ADB : Options de développement › Débogage USB, brancher à la machine de Jarvis et accepter la clé."
+
+[[action]]
+cle = "etat"
+libelle = "État de la tablette"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état de {nom} ?"
+
+[[action]]
+cle = "applis"
+libelle = "Applications installées"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "quelles applications sont sur {nom} ?"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[action]]
+cle = "capture"
+libelle = "Capture d'écran"
+groupe = "Applications"
+icone = "camera"
+voie = "jarvis"
+demande = "fais une capture de l'écran de {nom}"
+
+[[action]]
+cle = "veille"
+libelle = "Mettre l'écran en veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "jarvis"
+demande = "mets {nom} en veille"
+
+[[action]]
+cle = "reveil"
+libelle = "Réveiller l'écran"
+groupe = "Alimentation"
+icone = "sun"
+voie = "jarvis"
+demande = "réveille l'écran de {nom}"
+
+[[parametre]]
+libelle = "Débogage USB"
+voie = "appareil"
+description = "Paramètres › Options de développement."
+
+[[parametre]]
+libelle = "Mise en veille de l'écran"
+voie = "appareil"
+description = "Paramètres › Affichage."
+
+[caracteristiques]
+"Gamme" = "Galaxy Tab A et ses déclinaisons (Tab A7, Tab A8, Tab A9…)"
+"Système" = "Android (One UI selon les modèles)"
+"Réseau" = "Wi-Fi ; versions LTE selon les modèles"

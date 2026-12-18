@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.vercel
+
+# avatars des experts : copies réduites générées par scripts/avatars-experts.py (prebuild)
+public/experts/
+public/personas/
+public/jarvis.png

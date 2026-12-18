@@ -1,0 +1,35 @@
+id = "solaire_onduleur"
+nom = "Panneaux solaires / onduleur"
+fabricant = "Divers"
+famille = "solaire"
+categorie = "energie"
+generique = true
+resume = "Installation photovoltaïque et son onduleur."
+
+[identifier]
+ha_integration = ["enphase_envoy", "solaredge", "fronius", "sma"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — intégration de l'onduleur (tableau Énergie)"]
+note = "Jarvis lit la production instantanée et du jour, et l'autoconsommation."
+raccorder = "Ajouter l'intégration de l'onduleur et le déclarer dans le tableau Énergie de Home Assistant."
+
+[[action]]
+cle = "production"
+libelle = "Production en ce moment"
+groupe = "Maintenance"
+icone = "sun"
+voie = "jarvis"
+demande = "combien produisent les panneaux solaires ?"
+
+[[action]]
+cle = "jour"
+libelle = "Production du jour"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "combien les panneaux ont produit aujourd'hui ?"
+
+[caracteristiques]
+"Capteurs courants" = "puissance produite, énergie du jour et totale, parfois batterie"

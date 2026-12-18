@@ -1,0 +1,37 @@
+id = "interphone_visiophone"
+nom = "Interphone / visiophone"
+fabricant = "Divers"
+famille = "interphone"
+categorie = "securite"
+generique = true
+resume = "Interphone ou visiophone avec ouverture de porte."
+
+[identifier]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration de la marque (si connecté)"]
+note = "Jarvis peut signaler un appel ; ouvrir la porte est critique : voix et visage du propriétaire, jamais depuis la tablette."
+raccorder = "Un interphone connecté (Wi-Fi) et son intégration Home Assistant sont nécessaires."
+
+[[action]]
+cle = "appel"
+libelle = "Dernier appel"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "quelqu'un a sonné à {nom} ?"
+
+[[action]]
+cle = "ouvrir"
+libelle = "Ouvrir la porte"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "lock"
+service = "open"
+confirmer = true
+critique = true
+
+[caracteristiques]
+"Fonctions courantes" = "appel, vidéo, ouverture de gâche"

@@ -1,0 +1,15 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "cursor"
+nom = "Cursor"
+description = "L'API Cursor Cloud Agents : lancer, suivre et arrêter un agent de code, lire sa consommation."
+modules = []
+
+[besoins]
+secrets = ["CURSOR_API_KEY"]
+lus = ["projets.cursor_url", "projets.cursor_depot", "projets.cursor_branche"]
+
+[sante]
+sondes = ["secret:CURSOR_API_KEY"]

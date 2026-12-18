@@ -1,0 +1,117 @@
+# Module « Projets » (Dev). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "projets"
+destination = "dev"
+nom = "Projets"
+ordre = 1
+mission = "Les projets du propriétaire : GitHub, ouverture, brief, diagrammes, commandes et serveurs de dev."
+
+[[outil]]
+nom = "github_status"
+risque = "lecture"
+
+[[outil]]
+nom = "open_project"
+risque = "action"
+note = "clone le dépôt s'il manque, ouvre VS Code et un terminal"
+
+[[outil]]
+nom = "project_brief"
+risque = "lecture"
+
+[[outil]]
+nom = "project_diagram"
+risque = "action"
+note = "lance Claude Code en arrière-plan"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil]]
+nom = "project_diagrams"
+risque = "lecture"
+
+[[outil]]
+nom = "dev_run"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "def plan("
+portee = "liste fermée de commandes de dev, projets du propriétaire"
+fichier = "brain/dev_exec.py"
+
+[[outil.garde]]
+id = "command_impact"
+appel = "command_impact.classify(\" \".join("
+fichier = "brain/dev_exec.py"
+
+[[outil]]
+nom = "dev_servers"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+portee = "ensure, stop"
+
+[[outil]]
+nom = "atelier"
+risque = "action"
+note = "fiche de lancement des projets (brain/pile_dev.py, pile légère déduite par brain/pile_auto.py), ce qui tourne (brain/ressources.py) ; n'arrête rien sans l'accord du propriétaire, ne supprime jamais un volume ni une image"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and action not in LECTURES"
+portee = "pile, arreter, liberer, relancer, nettoyer, ecrire"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(ressources.KIND"
+portee = "liberer : arrêter ce qui traîne, après son oui"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = 'owner_gate.require("atelier_nettoyer"'
+portee = "nettoyer : cache de construction de Docker"
+
+[[outil]]
+nom = "improve"
+risque = "action"
+note = "lit l'activité de 304 sur le VPS (GET, par SSH, jeton resté sur le serveur), écrit le rapport dans Obsidian ; validate lance studio task en mode protégé, jamais de déploiement"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and action in (\"analyse\", \"validate\", \"reject\")"
+portee = "analyse, validate, reject"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "from jarvis_core.socle.securite.memory_guard import sanitize"
+portee = "rapport et registre"
+fichier = "brain/ameliorations.py"
+
+[[outil]]
+nom = "projets_brief"
+risque = "lecture"
+note = "lit 304, IchiVol et Autark (SSH en lecture, API de lecture), affiche des fenêtres ; questions et commentaires des agents à l'écran seulement"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["projets.github", "serveurs.vps_hote", "serveurs.vps_utilisateur", "serveurs.vps_cle", "serveurs.vps_ichivol", "serveurs.s304_hote", "serveurs.s304_routeur", "serveurs.journal_acces"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+reglages = ["projets.racine"]
+commandes = ["git", "code"]
+
+[besoins.option]
+secrets = ["GITHUB_TOKEN"]
+commandes = ["docker", "mise"]
+
+[sante]
+sondes = ["chemin:projets.racine", "secret:GITHUB_TOKEN"]

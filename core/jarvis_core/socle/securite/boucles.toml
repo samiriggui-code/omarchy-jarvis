@@ -1,0 +1,19 @@
+# Seuils du garde-fou anti-boucle, en DONNÉES (lus par `boucles.py`, brique B1 de docs/FEUILLE-DE-ROUTE-MOTEUR.md).
+#
+# Calibrés le 21 nov. 2026 sur le fil réel (512 tours avec outils, du 12 oct. au 21 nov.), pas sur les valeurs
+# d'OpenJarvis (3 appels identiques, 5 appels par outil), qui auraient refusé des tours normaux :
+#   - plus longue rafale d'appels identiques à la suite : 3 (« volume_plus » trois fois, voulu) ;
+#   - cycle identique de 2 ou 3 appels répété : jamais plus d'une fois ;
+#   - appels du même outil dans un tour : 11 au plus (clavier et souris).
+# Un fichier illisible ne coupe pas la garde : les seuils par défaut du code s'appliquent.
+
+[seuils]
+rafale_max = 6       # le même appel (outil et paramètres) à la suite : le 7e est refusé
+cycles_max = 3       # un cycle identique de 2 ou 3 appels : après 3 tours complets, le suivant est refusé
+par_outil_max = 30   # appels d'un même outil pendant une demande, tous paramètres confondus
+fenetre = 60         # appels gardés en mémoire pour une mission de fond (une demande ordinaire repart de zéro)
+
+# Un outil dont l'effet se cumule (une touche répétée) a droit à une rafale plus longue. Nom court de l'outil.
+[[exception]]
+outil = "android"
+rafale_max = 15

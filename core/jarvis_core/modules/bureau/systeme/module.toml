@@ -1,0 +1,29 @@
+# Module « Système » (Bureau). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "systeme"
+destination = "bureau"
+nom = "Système"
+ordre = 3
+mission = "La santé de la machine : processeur, mémoire, disque, Docker, sécurité, consommation des agents IA."
+
+[[outil]]
+nom = "system_monitor"
+risque = "lecture"
+note = "absorbe system_status (ecran false : une ligne, rien à l'écran) le 13/10"
+
+[[outil]]
+nom = "docker_view"
+risque = "lecture"
+
+[[outil]]
+nom = "security_check"
+risque = "lecture"
+
+[[outil]]
+nom = "ai_usage"
+risque = "lecture"
+
+[besoins]
+lus = ["bureau.ramasser_orphelins", "bureau.orphelin_min"]   # réglages lus par le code (ajustements) : ni requis ni signalés

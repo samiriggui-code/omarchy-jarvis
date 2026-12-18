@@ -1,0 +1,17 @@
+[Unit]
+Description=JARVIS artefacts (serveur local 127.0.0.1:8769)
+Documentation=file://%h/Projects/jarvis-os-linux/core/jarvis_core/artifacts/__init__.py
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/jarvis-os-linux/core
+ExecStart=%h/Projects/jarvis-os-linux/core/.venv/bin/python -m jarvis_core.artifacts serve
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,38 @@
+{
+  "name": "jarvis-interface",
+  "version": "1.0.0",
+  "description": "Interface plein écran de Jarvis (surcouche du bureau Omarchy) : orbe, scènes et fenêtres pilotées par le Core.",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "scripts": {
+    "avatars": "../../core/.venv/bin/python scripts/avatars-experts.py || python3 scripts/avatars-experts.py",
+    "predev": "npm run avatars",
+    "prebuild": "npm run avatars",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@xyflow/react": "^13.1.0",
+    "elkjs": "^0.12.2",
+    "hls.js": "^1.7.3",
+    "lucide-react": "^0.511.0",
+    "next": "15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.184.1",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
+    "typescript": "^5"
+  },
+  "overrides": {
+    "postcss": "^8.5.33"
+  }
+}

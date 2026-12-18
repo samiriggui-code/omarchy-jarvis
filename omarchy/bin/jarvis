@@ -1,0 +1,23 @@
+#!/bin/bash
+# jarvis <commande> … — point d'entrée en ligne de commande.
+#   jarvis etat [--json]                 services, ports, réglages, modules, connexions, experts, automatisations (lecture)
+#   jarvis verifier [--lies]             make verifier puis la série phase0
+#   jarvis config [montrer|valider|get|set]   jarvis.toml contre son schéma
+#   jarvis init [--creer]                dossiers de données manquants (à blanc par défaut)
+#   jarvis installer [--poser]           unités, raccourcis, commandes (à blanc par défaut)
+#   jarvis banc verifier|reveil|bruit|bilan   enregistrer le banc du mot de réveil (Jarvis arrêté)
+#   jarvis mcp connecter <nom>           OAuth d'un serveur MCP déclaré (le navigateur s'ouvre, jeton au trousseau)
+#   jarvis module recharger <id>        relire un module sans redémarrer (pris au tour suivant ; pas le socle)
+#   jarvis run [--force]                 le Core au premier plan (refusé si le service tourne)
+#   jarvis artifact new "<demande>"      voir jarvis-artifact
+#   jarvis ui [toggle|open|close]        voir jarvis-ui
+here=$(dirname "$(readlink -f "$0")")
+repo=$(cd "$here/../.." && pwd -P)
+py=$repo/core/.venv/bin/python
+case $1 in
+  artifact|artifacts) shift; exec "$here/jarvis-artifact" "$@" ;;
+  ui) shift; exec "$here/jarvis-ui" "$@" ;;
+  etat|verifier|config|init|installer|banc|mcp|module|run)
+    PYTHONPATH="$repo/core${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m jarvis_core.cli "$@" ;;
+  *) echo "usage : jarvis etat|verifier|config|init|installer|banc|mcp|module|run … · jarvis artifact new|edit|list|open|log … · jarvis ui [toggle|open|close]" >&2; exit 2 ;;
+esac

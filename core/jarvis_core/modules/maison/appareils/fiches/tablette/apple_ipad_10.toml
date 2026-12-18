@@ -1,0 +1,44 @@
+id = "apple_ipad_10"
+nom = "Apple iPad (10e génération)"
+fabricant = "Apple"
+famille = "tablette"
+categorie = "mobiles"
+generique = false
+annee = 2022
+photo = "ipad_10"
+resume = "Tablette Apple 10,9 pouces sous iPadOS."
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)"]
+note = "Jarvis voit s'il est connecté au réseau. Il ne le pilote pas : iPadOS ne l'expose pas sans une application dessus."
+raccorder = "L'application Home Assistant sur l'iPad donnerait la batterie, la présence et les notifications."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "airplay"
+libelle = "Recopier l'écran (AirPlay)"
+groupe = "Applications"
+icone = "apps"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse Wi-Fi privée"
+voie = "appareil"
+description = "Réglages › Wi-Fi › réseau : la désactiver pour qu'il soit reconnu."
+
+[caracteristiques]
+"Écran" = "10,9 pouces Liquid Retina, 2360 × 1640"
+"Processeur" = "Apple A14 Bionic"
+"Stockage" = "64 ou 256 Go selon le modèle"
+"Appareils photo" = "12 Mpx au dos, 12 Mpx en façade (paysage)"
+"Déverrouillage" = "Touch ID sur le bouton du haut"
+"Port" = "USB-C"
+"Réseau" = "Wi-Fi 6, Bluetooth 5.2 ; cellulaire selon le modèle"

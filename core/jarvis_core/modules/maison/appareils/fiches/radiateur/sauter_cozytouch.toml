@@ -1,0 +1,122 @@
+id = "sauter_cozytouch"
+nom = "Convecteur Sauter Cozytouch"
+fabricant = "Sauter (groupe Atlantic)"
+famille = "radiateur"
+categorie = "climat"
+generique = false
+photo = "sauter_syrtis_1000"            # Syrtis horizontal blanc 1000 W (les chambres)
+resume = "Convecteur (radiateur électrique) Sauter piloté par la CozyBox : Home Assistant le présente comme la zone de chauffage de sa pièce (température mesurée, consigne, programme)."
+
+[identifier]
+ha_modele = ["Room ("]
+ha_integration = ["cozytouch"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration Cozytouch (climate de la pièce)"]
+note = "Jarvis lit la température de la pièce, règle la consigne, remet le programme ou lance un boost. Une consigne changée à la main est une dérogation : elle dure le temps réglé, puis le programme reprend."
+raccorder = "Appairer le radiateur à la CozyBox dans l'appli Cozytouch et le ranger dans sa pièce."
+
+[[action]]
+cle = "temperature"
+libelle = "Température de la pièce"
+groupe = "Réglages"
+icone = "thermo"
+voie = "jarvis"
+demande = "quelle température fait-il selon {nom}, et quelle est sa consigne ?"
+
+[[action]]
+cle = "consigne_20"
+libelle = "Consigne 20 °C"
+groupe = "Réglages"
+icone = "thermo"
+voie = "ha"
+domaine = "climate"
+service = "set_temperature"
+donnees = { temperature = 20 }
+
+[[action]]
+cle = "consigne_19"
+libelle = "Consigne 19 °C"
+groupe = "Réglages"
+icone = "thermo"
+voie = "ha"
+domaine = "climate"
+service = "set_temperature"
+donnees = { temperature = 19 }
+
+[[action]]
+cle = "consigne_17"
+libelle = "Consigne 17 °C"
+groupe = "Réglages"
+icone = "thermo"
+voie = "ha"
+domaine = "climate"
+service = "set_temperature"
+donnees = { temperature = 17 }
+
+[[action]]
+cle = "programme"
+libelle = "Suivre le programme"
+groupe = "Réglages"
+icone = "sun"
+voie = "ha"
+domaine = "climate"
+service = "set_preset_mode"
+donnees = { preset_mode = "prog" }
+
+[[action]]
+cle = "boost"
+libelle = "Boost"
+groupe = "Réglages"
+icone = "sun"
+voie = "ha"
+domaine = "climate"
+service = "set_preset_mode"
+donnees = { preset_mode = "boost" }
+
+[[action]]
+cle = "chauffage"
+libelle = "Chauffer"
+groupe = "Alimentation"
+icone = "sun"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "heat" }
+
+[[action]]
+cle = "arret"
+libelle = "Arrêter le chauffage"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "climate"
+service = "set_hvac_mode"
+donnees = { hvac_mode = "off" }
+confirmer = true
+
+[[parametre]]
+libelle = "Durée d'une dérogation"
+voie = "ha"
+domaine = "select"
+description = "Combien de temps une consigne changée à la main tient avant que le programme reprenne."
+
+[[parametre]]
+libelle = "Anticipation, présence, programme"
+voie = "ha"
+domaine = "switch"
+description = "Anticiper le programme, détecter la présence, suivre le programme."
+
+[[parametre]]
+libelle = "Plannings"
+voie = "appareil"
+description = "Dans l'appli Cozytouch."
+
+[caracteristiques]
+"Liaison" = "io-homecontrol vers la CozyBox, puis cloud Atlantic"
+"Préréglages exposés" = "prog, boost, basic, activity, override"
+"Modèles de la maison" = "Syrtis horizontal blanc : 1500 W au salon, 1000 W dans les chambres"
+
+[photo_piece]
+Salon = "sauter_syrtis_1500"           # Syrtis horizontal blanc 1500 W

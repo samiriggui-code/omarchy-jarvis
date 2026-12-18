@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Une ligne par minute dans le journal : température du processeur, charge, plus gros consommateur.
+# Après un arrêt brutal, `journalctl --user -t jarvis-temp -b -1 | tail` dit s'il faisait chaud juste avant.
+pkg=$(sensors 2>/dev/null | awk '/Package id 0/ {gsub(/[+°C]/,"",$4); print $4; exit}')
+core=$(sensors 2>/dev/null | awk '/^Core [0-9]/ {gsub(/[+°C]/,"",$3); if ($3+0>m) m=$3+0} END {print m+0}')
+load=$(cut -d' ' -f1 /proc/loadavg)
+# Le plus gros consommateur EN CE MOMENT : la 2e passe de top mesure sur 1 s. (`ps -eo pcpu` donne la moyenne depuis
+# le lancement du processus : le chargement de Jarvis au démarrage gonflait son chiffre pendant des heures.)
+top=$(LC_ALL=C top -b -n2 -d1 -o %CPU -w 200 2>/dev/null | awk '/^ *PID /{n++; next} n==2 {printf "%s %s%%", $NF, $9; exit}')
+prof=$(powerprofilesctl get 2>/dev/null || echo "?")
+echo "paquet=${pkg:-?}°C coeur_max=${core}°C charge=${load} profil=${prof} gros=${top}" | systemd-cat -t jarvis-temp -p info

@@ -1,0 +1,77 @@
+id = "repeteur_wifi_freebox"
+nom = "Répéteur Wi-Fi Freebox"
+fabricant = "Free (Freebox SAS)"
+famille = "repeteur"
+categorie = "reseau"
+generique = false
+photo = "repeteur_freebox"
+resume = "Prolonge le Wi-Fi de la Freebox dans les pièces éloignées, en maillage avec le Server."
+
+[identifier]
+mdns_modele = ["fbxwmr"]
+fabricant_reseau = ["Freebox"]
+type_reseau = ["repeater"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["API Freebox OS (vu dans la liste des appareils de la box)", "Application Freebox Connect"]
+note = "Jarvis voit s'il est en ligne sur le réseau. Home Assistant n'expose aucune commande du répéteur ; redémarrage et réglages se font dans Freebox Connect ou Freebox OS."
+raccorder = "Rien à ajouter dans Home Assistant (l'intégration Freebox ne l'expose pas). Le piloter demanderait d'étendre l'outil freebox de Jarvis aux répéteurs."
+
+[[action]]
+cle = "etat"
+libelle = "Est-il en ligne ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "reseau"
+libelle = "Appareils du réseau"
+groupe = "Réseau"
+icone = "search"
+voie = "jarvis"
+demande = "qui est connecté au réseau en ce moment ?"
+
+[[action]]
+cle = "redemarrer"
+libelle = "Redémarrer"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "appareil"
+confirmer = true
+
+[[action]]
+cle = "voyant"
+libelle = "Éteindre le voyant"
+groupe = "Réglages"
+icone = "sun"
+voie = "appareil"
+
+[[action]]
+cle = "reinitialiser"
+libelle = "Réinitialiser (bouton reset)"
+groupe = "Maintenance"
+icone = "refresh"
+voie = "appareil"
+confirmer = true
+
+[[parametre]]
+libelle = "Emplacement"
+voie = "appareil"
+description = "Freebox Connect aide à le placer (qualité du lien avec le Server)."
+
+[[parametre]]
+libelle = "Liaison filaire"
+voie = "appareil"
+description = "Le port Ethernet peut relier le répéteur à la box (WAN) ou brancher un appareil (LAN)."
+
+[caracteristiques]
+"Génération" = "Wi-Fi 7 bi-bande (modèle actuel) ; l'ancien répéteur de la Freebox Pop était en Wi-Fi 5"
+"Bandes (Wi-Fi 7)" = "2,4 GHz et 5 GHz, 2×2 par bande, pas de 6 GHz"
+"Maillage" = "Multi-AP avec le Server Freebox : chaque appareil rejoint le meilleur point d'accès"
+"Puces (Wi-Fi 7)" = "SoC Amlogic A113D, Wi-Fi Qualcomm QCN6224"
+"Ethernet (Wi-Fi 7)" = "1 port Gigabit (WAN ou LAN)"
+"Alimentation" = "USB-C"
+"Boutons" = "réinitialisation"

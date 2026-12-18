@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-informatique",
+  "nom": "bilan du PC",
+  "declencheur": "cron:0 8 * * *",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais le bilan du PC (machine, conteneurs, mises à jour de Jarvis) et liste les tickets Global-IT-SS ouverts. Ne signale que s'il y a un problème ; ne change rien.",
+   "expert": "informatique"
+  },
+  "destination": "notification",
+  "actif": false
+ }
+]

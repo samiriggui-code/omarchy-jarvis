@@ -1,0 +1,29 @@
+# Limites de débit par outil, en DONNÉES (lues par `debit.py`, brique B2 de docs/FEUILLE-DE-ROUTE-MOTEUR.md).
+#
+# Un seau par outil : `rafale` appels d'un coup, puis il se remplit de `par_minute` appels par minute. Les limites
+# dépendent du NIVEAU de l'appel décidé par la garde (lecture, action, owner_gate = accord du propriétaire, critique).
+# Calibré le 21 nov. 2026 sur le fil réel : au plus 11 appels du même outil dans un tour (clavier et souris), 8 pour
+# les commandes de dev. Les valeurs d'OpenJarvis (10 d'un coup, 60 par minute, pour tout) auraient coupé ces tours.
+# Un fichier illisible ne coupe pas la garde : les limites par défaut du code s'appliquent.
+
+[niveaux.lecture]
+rafale = 60
+par_minute = 120
+
+[niveaux.action]
+rafale = 20
+par_minute = 30
+
+[niveaux.owner_gate]   # chaque appel attend déjà l'accord du propriétaire
+rafale = 6
+par_minute = 6
+
+[niveaux.critique]
+rafale = 3
+par_minute = 3
+
+# Un outil qui a besoin d'une autre limite que celle de son niveau. Nom court de l'outil.
+# [[exception]]
+# outil = "…"
+# rafale = 40
+# par_minute = 60

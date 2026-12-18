@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-prospection",
+  "nom": "prospects de la semaine",
+  "declencheur": "cron:0 10 * * 2",
+  "action": {
+   "type": "phrase",
+   "texte": "Prépare la liste des prospects de la semaine, qualifiés, avec la raison de les contacter. N'envoie rien.",
+   "expert": "prospection"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

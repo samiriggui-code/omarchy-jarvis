@@ -1,0 +1,99 @@
+# Module « Mains » (Bureau). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "mains"
+destination = "bureau"
+nom = "Mains"
+ordre = 2
+mission = "Agir sur le PC comme une personne : fenêtres, écran, presse-papiers, clavier et souris, terminal, navigateur."
+
+[[outil]]
+nom = "window"
+risque = "action"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and a.get(\"action\") == \"close_all\""
+portee = "close_all"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"window_close_all\""
+portee = "close_all"
+
+[[outil]]
+nom = "screen_look"
+risque = "lecture"
+
+[[outil]]
+nom = "clipboard"
+risque = "action"
+
+[[outil]]
+nom = "computer"
+risque = "action"
+note = "prudence : clavier et souris dans la session ; sans mot de passe ni paiement, sudo reste bloqué"
+
+[[outil.garde]]
+id = "enfant"
+appel = "pas de contrôle du clavier ni de la souris"
+
+[[outil.garde]]
+id = "pwgate"
+appel = "if pwgate.pending():"
+portee = "clavier interdit pendant une saisie de mot de passe"
+
+[[outil]]
+nom = "terminal"
+risque = "critique"
+note = "commande shell libre : peut changer le réseau ou le système ; seul garde-fou fort : le mot de passe"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "command_impact"
+appel = "command_impact.classify(cmd)"
+
+[[outil.garde]]
+id = "confirme_modele"
+appel = "if level == command_impact.DESTRUCTIF and not a.get(\"confirmed\")"
+portee = "commande destructive"
+
+[[outil.garde]]
+id = "pwgate"
+appel = "if not await pwgate.ask("
+portee = "chaque commande"
+
+[[outil]]
+nom = "search_open"
+risque = "action"
+note = "prudent : ouvre une recherche dans le navigateur du PC"
+
+[[outil]]
+nom = "browser"
+risque = "action"
+note = "démarches et formulaires ; jamais de mot de passe ni de carte"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"browser\", \"click\""
+portee = "clic qui envoie ou publie"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"browser\", \"press\""
+portee = "Entrée"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+commandes = ["ydotool"]
+
+[besoins.option]
+commandes = ["grim"]

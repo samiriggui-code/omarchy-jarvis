@@ -1,0 +1,32 @@
+# Module « Monde » (Monde). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "monde"
+destination = "monde"
+nom = "Monde"
+ordre = 1
+mission = "Le monde extérieur en données publiques : séismes, catastrophes, feux, avions autour d'un lieu (sources de l'audit OSIRIS, paquet osint/), actualités, et regarder une vidéo en ligne."
+
+[[outil]]
+nom = "monde"
+risque = "lecture"
+note = "lit des sources publiques sur liste blanche (osint/reseau.py) ; n'alerte personne"
+
+[[outil]]
+nom = "actus"
+risque = "lecture"
+note = "actualités du brief : presse (RSS), vidéos YouTube publiques, Hacker News, dépôts GitHub (gh api), notifications Facebook et LinkedIn lues dans le navigateur de Jarvis ; rien n'est cliqué ni publié"
+
+[[outil]]
+nom = "watch"
+risque = "lecture"
+note = "regarde une vidéo en ligne (compétence /watch) : téléchargée par yt-dlp épinglé dans un dossier temporaire supprimé après l'analyse ; sous-titres ou WhisperX local, jamais de cookie du navigateur ni d'audio envoyé dehors"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins.option]
+secrets = ["GEMINI_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"]
+commandes = ["yt-dlp"]
+
+[besoins]
+lus = ["veilleur.actus_reseaux", "veilleur.actus_sujets", "veilleur.monde", "projets.video_images", "projets.video_delai_s"]   # réglages lus par le code (ajustements) : ni requis ni signalés

@@ -1,0 +1,44 @@
+id = "passerelle_zigbee"
+nom = "Passerelle Zigbee"
+fabricant = "Divers"
+famille = "passerelle"
+categorie = "reseau"
+generique = true
+resume = "Clé ou passerelle Zigbee (ZHA, Zigbee2MQTT)."
+
+[identifier]
+ha_integration = ["zha", "mqtt"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — ZHA ou Zigbee2MQTT"]
+note = "Jarvis peut ouvrir l'appairage pour ajouter un nouvel appareil Zigbee."
+raccorder = "Brancher la clé Zigbee sur la machine de Home Assistant et ajouter ZHA (ou Zigbee2MQTT)."
+
+[[action]]
+cle = "appairer"
+libelle = "Appairer un appareil (60 s)"
+groupe = "Réseau"
+icone = "plus"
+voie = "ha"
+domaine = "zha"
+service = "permit"
+donnees = { duration = 60 }
+confirmer = true
+
+[[action]]
+cle = "appareils"
+libelle = "Appareils Zigbee"
+groupe = "Réseau"
+icone = "search"
+voie = "jarvis"
+demande = "quels appareils Zigbee sont connectés ?"
+
+[[parametre]]
+libelle = "Canal Zigbee"
+voie = "appareil"
+description = "Réglages de ZHA ou Zigbee2MQTT (éviter les canaux du Wi-Fi)."
+
+[caracteristiques]
+"Protocole" = "Zigbee 3.0"
+"Matériel courant" = "clé USB (Sonoff, Home Assistant SkyConnect / Connect ZBT-1…)"

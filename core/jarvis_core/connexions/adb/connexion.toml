@@ -1,0 +1,14 @@
+# Manifeste lu par socle/registre/connexions.py (étape 7 du chantier « Jarvis structuré »). Besoins, sondes et
+# découvertes : mêmes noms et même liste fermée que les module.toml (socle/registre/modules_sante.py).
+
+[connexion]
+id = "adb"
+nom = "ADB (Android)"
+description = "Le binaire adb de ce PC, lancé sans shell local, pour parler aux appareils Android branchés ou appairés."
+modules = ["android"]
+
+[besoins]
+commandes = ["adb"]
+
+[decouverte]
+sources = ["adb"]

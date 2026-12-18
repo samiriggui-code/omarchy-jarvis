@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-vente",
+  "nom": "point des ventes du lundi",
+  "declencheur": "cron:30 9 * * 1",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais le point des ventes en cours : affaires ouvertes, celles qui stagnent et la prochaine action de chacune. N'envoie rien.",
+   "expert": "vente"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

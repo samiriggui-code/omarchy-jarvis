@@ -1,0 +1,15 @@
+[
+ {
+  "_note": "Exemple DÉSACTIVÉ (actif = false), jamais installé : pour l'utiliser, le recopier dans ~/.local/share/jarvis/automatisations/automatisations.json par l'outil automatisations, avec JARVIS_AUTOMATISATIONS allumé.",
+  "id": "exemple-donnees",
+  "nom": "indicateurs du lundi",
+  "declencheur": "cron:0 9 * * 1",
+  "action": {
+   "type": "phrase",
+   "texte": "Fais le point des indicateurs de la semaine passée : valeurs, variations et deux explications possibles. Lecture seule.",
+   "expert": "donnees"
+  },
+  "destination": "ecran",
+  "actif": false
+ }
+]

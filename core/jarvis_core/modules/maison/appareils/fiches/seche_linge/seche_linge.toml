@@ -1,0 +1,43 @@
+id = "seche_linge"
+nom = "Sèche-linge connecté"
+fabricant = "Divers"
+famille = "seche_linge"
+categorie = "electromenager"
+generique = true
+resume = "Sèche-linge connecté (Samsung, Bosch, LG…)."
+
+[identifier]
+ha_integration = ["smartthings", "home_connect", "lg_thinq", "miele"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Home Assistant — intégration de la marque"]
+note = "Jarvis suit le cycle (état, phase, heure de fin). Démarrer à distance dépend de la marque et du démarrage à distance activé."
+raccorder = "Ajouter l'intégration de la marque dans Home Assistant."
+
+[[action]]
+cle = "ou_en_est"
+libelle = "Où en est le cycle ?"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "où en est {nom} ?"
+
+[[action]]
+cle = "fin"
+libelle = "Heure de fin"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "à quelle heure finit {nom} ?"
+
+[[action]]
+cle = "prevenir"
+libelle = "Me prévenir à la fin"
+groupe = "Lecture"
+icone = "info"
+voie = "jarvis"
+demande = "préviens-moi quand {nom} aura fini"
+
+[caracteristiques]
+"Capteurs courants" = "état, phase, heure de fin, consommation"

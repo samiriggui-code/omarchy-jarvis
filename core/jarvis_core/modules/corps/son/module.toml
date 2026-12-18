@@ -1,0 +1,29 @@
+# Module « Son » (Corps). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "son"
+destination = "corps"
+nom = "Son"
+ordre = 3
+mission = "Le son du PC et de la maison : ce qui joue, volume, lecteur, sorties, casque ou salon."
+essentiel = "couper le son, le volume et le casque : il faut toujours pouvoir faire taire la maison"
+
+[[outil]]
+nom = "sound"
+risque = "action"
+note = "ce qui joue, tout couper, bande-son, volume, lecteur, sorties (absorbe audio, volume, media le 13/10)"
+
+[[outil]]
+nom = "audio_mode"
+risque = "action"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+commandes = ["wpctl"]
+
+[besoins.option]
+commandes = ["playerctl"]
+
+[sante]
+sondes = ["unite:pipewire", "unite:wireplumber"]

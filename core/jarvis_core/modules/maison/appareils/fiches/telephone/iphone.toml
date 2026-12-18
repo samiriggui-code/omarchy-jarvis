@@ -1,0 +1,59 @@
+id = "iphone"
+nom = "iPhone"
+fabricant = "Apple"
+famille = "telephone"
+categorie = "mobiles"
+generique = true
+resume = "Smartphone Apple sous iOS."
+
+[identifier]
+mdns_service = ["_companion-link._tcp"]
+fabricant_reseau = ["Apple"]
+nom_reseau = ["iphone"]
+type_reseau = ["smartphone"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — application compagnon"]
+note = "Jarvis voit s'il est à la maison ; avec l'application Home Assistant, il lit la batterie et lui envoie des notifications."
+raccorder = "Installer l'application Home Assistant (compagnon) sur l'appareil et la relier à Home Assistant : batterie, présence, notifications."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (app Localiser)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[action]]
+cle = "airplay"
+libelle = "Recopier l'écran (AirPlay)"
+groupe = "Applications"
+icone = "apps"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse Wi-Fi privée"
+voie = "appareil"
+description = "Réglages › Wi-Fi › réseau : la désactiver pour qu'il soit reconnu."
+
+[caracteristiques]
+"Système" = "iOS"
+"Services" = "AirPlay, Continuité"
+"Liaison Home Assistant" = "application compagnon"

@@ -1,0 +1,65 @@
+id = "camera_ip"
+nom = "Caméra IP"
+fabricant = "Divers"
+famille = "camera"
+categorie = "securite"
+generique = true
+resume = "Caméra de surveillance réseau (intérieure ou extérieure)."
+
+[identifier]
+mdns_service = ["_rtsp._tcp"]
+ha_integration = ["onvif", "generic", "reolink", "tapo", "ezviz"]
+fabricant_reseau = ["Ezviz", "Hikvision", "Reolink", "Imou", "Dahua", "Foscam"]
+type_reseau = ["ip_camera"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — ONVIF, flux RTSP ou intégration de la marque (Reolink, Tapo…)"]
+note = "Jarvis voit son flux et ses détections ; il active ou coupe la caméra et la détection de mouvement."
+raccorder = "Ajouter l'intégration ONVIF (identifiant de la caméra) ou celle de la marque."
+
+[[action]]
+cle = "allumer"
+libelle = "Activer la caméra"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "camera"
+service = "turn_on"
+
+[[action]]
+cle = "couper"
+libelle = "Couper la caméra"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "camera"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "detection_on"
+libelle = "Activer la détection"
+groupe = "Sécurité"
+icone = "camera"
+voie = "ha"
+domaine = "camera"
+service = "enable_motion_detection"
+
+[[action]]
+cle = "detection_off"
+libelle = "Couper la détection"
+groupe = "Sécurité"
+icone = "camera"
+voie = "ha"
+domaine = "camera"
+service = "disable_motion_detection"
+confirmer = true
+
+[[parametre]]
+libelle = "Zones de détection"
+voie = "appareil"
+description = "Application de la caméra."
+
+[caracteristiques]
+"Protocoles courants" = "RTSP, ONVIF"

@@ -1,0 +1,369 @@
+id = "freebox_player_pop"
+nom = "Freebox Player POP"
+fabricant = "Free (Freebox SAS)"
+famille = "box"
+categorie = "multimedia"
+generique = false
+annee = 2020
+photo = "box_freebox"
+resume = "Le décodeur TV Android TV de la Freebox : chaînes Free (OQEE), applications (Netflix, YouTube, Plex…), Chromecast."
+
+[identifier]
+mdns_service = ["_googlecast._tcp", "_androidtvremote2._tcp"]
+ha_modele = ["Freebox Player POP"]
+ha_integration = ["androidtv", "androidtv_remote", "cast"]
+fabricant_reseau = ["Freebox"]
+type_reseau = ["freebox_player", "multimedia_device"]
+oui = ["20:66:CF"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — Android TV Remote (télécommande, applications)", "Home Assistant — Android TV (ADB)", "Google Cast", "API Freebox (outil freebox de Jarvis : chaînes, enregistrements)", "outil tv_app de Jarvis (applications)"]
+note = "Jarvis l'allume, la met en veille, règle le son, navigue avec la télécommande, ouvre les applications (Netflix, Prime Video, YouTube, OQEE, Plex, CANAL+…) et change de chaîne en vérifiant l'écran."
+raccorder = "Déjà raccordé. Sinon : intégration « Android TV Remote » (code affiché sur la télé) et, pour l'ADB, activer Options pour les développeurs › Débogage USB/réseau sur le Player puis ajouter l'intégration « Android TV » et accepter la connexion sur l'écran."
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "media_player"
+service = "turn_on"
+
+[[action]]
+cle = "veille"
+libelle = "Éteindre / veille"
+groupe = "Alimentation"
+icone = "moon"
+voie = "ha"
+domaine = "media_player"
+service = "turn_off"
+confirmer = true
+
+[[action]]
+cle = "lecture"
+libelle = "Lecture / pause"
+groupe = "Lecture"
+icone = "play"
+voie = "ha"
+domaine = "media_player"
+service = "media_play_pause"
+
+[[action]]
+cle = "stop"
+libelle = "Arrêt"
+groupe = "Lecture"
+icone = "stop"
+voie = "ha"
+domaine = "media_player"
+service = "media_stop"
+
+[[action]]
+cle = "suivant"
+libelle = "Suivant"
+groupe = "Lecture"
+icone = "next"
+voie = "ha"
+domaine = "media_player"
+service = "media_next_track"
+
+[[action]]
+cle = "precedent"
+libelle = "Précédent"
+groupe = "Lecture"
+icone = "prev"
+voie = "ha"
+domaine = "media_player"
+service = "media_previous_track"
+
+[[action]]
+cle = "volume_plus"
+libelle = "Volume +"
+groupe = "Volume"
+icone = "plus"
+voie = "ha"
+domaine = "media_player"
+service = "volume_up"
+
+[[action]]
+cle = "volume_moins"
+libelle = "Volume −"
+groupe = "Volume"
+icone = "moins"
+voie = "ha"
+domaine = "media_player"
+service = "volume_down"
+
+[[action]]
+cle = "muet"
+libelle = "Couper le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = true }
+
+[[action]]
+cle = "son"
+libelle = "Rétablir le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "media_player"
+service = "volume_mute"
+donnees = { is_volume_muted = false }
+
+[[action]]
+cle = "accueil"
+libelle = "Accueil"
+groupe = "Navigation"
+icone = "home"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "HOME" }
+
+[[action]]
+cle = "retour"
+libelle = "Retour"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "BACK" }
+
+[[action]]
+cle = "haut"
+libelle = "Haut"
+groupe = "Navigation"
+icone = "up"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_UP" }
+
+[[action]]
+cle = "bas"
+libelle = "Bas"
+groupe = "Navigation"
+icone = "down"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_DOWN" }
+
+[[action]]
+cle = "gauche"
+libelle = "Gauche"
+groupe = "Navigation"
+icone = "left"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_LEFT" }
+
+[[action]]
+cle = "droite"
+libelle = "Droite"
+groupe = "Navigation"
+icone = "right"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_RIGHT" }
+
+[[action]]
+cle = "ok"
+libelle = "Valider"
+groupe = "Navigation"
+icone = "ok"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "DPAD_CENTER" }
+
+[[action]]
+cle = "info"
+libelle = "Infos"
+groupe = "Navigation"
+icone = "info"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "INFO" }
+
+[[action]]
+cle = "guide"
+libelle = "Guide des programmes"
+groupe = "Navigation"
+icone = "info"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "GUIDE" }
+
+[[action]]
+cle = "chaine_plus"
+libelle = "Chaîne +"
+groupe = "Lecture"
+icone = "plus"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "CHANNEL_UP" }
+
+[[action]]
+cle = "chaine_moins"
+libelle = "Chaîne −"
+groupe = "Lecture"
+icone = "moins"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "CHANNEL_DOWN" }
+
+[[action]]
+cle = "reglages"
+libelle = "Paramètres"
+groupe = "Navigation"
+icone = "menu"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "SETTINGS" }
+
+[[action]]
+cle = "assistant"
+libelle = "Assistant Google"
+groupe = "Applications"
+icone = "mic"
+voie = "ha"
+domaine = "remote"
+service = "send_command"
+donnees = { command = "ASSIST" }
+
+[[action]]
+cle = "chaine"
+libelle = "Mettre une chaîne"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "mets France 2 sur {nom}"
+
+[[action]]
+cle = "programme"
+libelle = "Programme de ce soir"
+groupe = "Applications"
+icone = "info"
+voie = "jarvis"
+demande = "qu'est-ce qu'il y a à la télé ce soir ?"
+
+[[action]]
+cle = "oqee"
+libelle = "Ouvrir OQEE (TV Free)"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre OQEE sur {nom}"
+
+[[action]]
+cle = "netflix"
+libelle = "Ouvrir Netflix"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre Netflix sur {nom}"
+
+[[action]]
+cle = "prime"
+libelle = "Ouvrir Prime Video"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre Prime Video sur {nom}"
+
+[[action]]
+cle = "youtube"
+libelle = "Ouvrir YouTube"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre YouTube sur {nom}"
+
+[[action]]
+cle = "canal"
+libelle = "Ouvrir CANAL+"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "ouvre CANAL+ sur {nom}"
+
+[[action]]
+cle = "plex"
+libelle = "Lancer un film Plex"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "qu'est-ce que je peux regarder sur Plex ce soir sur {nom} ?"
+
+[[action]]
+cle = "enregistrements"
+libelle = "Enregistrements"
+groupe = "Applications"
+icone = "info"
+voie = "jarvis"
+demande = "quels sont les enregistrements de la Freebox ?"
+
+[[action]]
+cle = "caster"
+libelle = "Caster depuis un téléphone (Chromecast)"
+groupe = "Applications"
+icone = "apps"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Résolution et HDR"
+voie = "appareil"
+description = "Paramètres › Préférences de l'appareil › Écran et son."
+
+[[parametre]]
+libelle = "Contrôle de la télé (HDMI-CEC)"
+voie = "appareil"
+description = "Allume et éteint la télé avec le Player — Paramètres › Préférences de l'appareil › Entrées."
+
+[[parametre]]
+libelle = "Sortie audio"
+voie = "appareil"
+description = "HDMI (Dolby Atmos) ou optique S/PDIF — Paramètres › Écran et son."
+
+[[parametre]]
+libelle = "Mise en veille"
+voie = "appareil"
+description = "Délai de veille — Paramètres › Préférences de l'appareil › Alimentation."
+
+[[parametre]]
+libelle = "Débogage ADB"
+voie = "appareil"
+description = "Nécessaire à l'intégration Android TV (ADB) — Options pour les développeurs."
+
+[[parametre]]
+libelle = "Assistant Google"
+voie = "appareil"
+description = "Compte et voix — Paramètres › Préférences de l'appareil › Assistant Google."
+
+[caracteristiques]
+"Système" = "Android TV (lancé sous Android 9, mis à jour vers Android TV 10)"
+"Mémoire" = "2 Go"
+"Stockage" = "16 Go, extensible par microSD"
+"Vidéo" = "4K HDR, Dolby Vision"
+"Audio" = "Dolby Atmos, sortie optique S/PDIF"
+"Sortie" = "HDMI 2.1"
+"Réseau" = "Ethernet 1 Gbit/s, Wi-Fi 5 (802.11ac bi-bande 2×2)"
+"Bluetooth" = "5.0"
+"Ports" = "1 USB 3, lecteur microSD, entrée antenne TNT (DVB-T2)"
+"Chromecast" = "intégré"
+"Télécommande" = "touche Assistant Google, raccourcis Netflix, Prime Video et OQEE"
+"Format" = "rond, 12,6 cm de diamètre"

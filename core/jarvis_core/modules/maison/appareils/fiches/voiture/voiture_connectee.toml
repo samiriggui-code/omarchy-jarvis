@@ -1,0 +1,50 @@
+id = "voiture_connectee"
+nom = "Voiture connectée"
+fabricant = "Divers"
+famille = "voiture"
+categorie = "energie"
+generique = true
+resume = "Véhicule relié au cloud de son constructeur."
+
+[identifier]
+ha_integration = ["tesla_fleet", "renault", "bmw_connected_drive"]
+type_reseau = ["car"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration du constructeur"]
+note = "Jarvis lit la batterie ou le carburant, l'autonomie et la position. Verrouiller ou déverrouiller est critique ; lancer la climatisation dépend du constructeur."
+raccorder = "Ajouter l'intégration du constructeur (compte du véhicule) dans Home Assistant."
+
+[[action]]
+cle = "autonomie"
+libelle = "Batterie et autonomie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est l'autonomie de la voiture ?"
+
+[[action]]
+cle = "verrouiller"
+libelle = "Verrouiller"
+groupe = "Sécurité"
+icone = "lock"
+voie = "ha"
+domaine = "lock"
+service = "lock"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "deverrouiller"
+libelle = "Déverrouiller"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "lock"
+service = "unlock"
+confirmer = true
+critique = true
+
+[caracteristiques]
+"Liaison" = "cloud du constructeur"

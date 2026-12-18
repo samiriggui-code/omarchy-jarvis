@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Enregistre un brief de démonstration de Jarvis, sans les pièges de la première fois :
+#   - refuse si la session est verrouillée ; rallume l'écran, ferme l'économiseur, « rester éveillé » le temps de la démo ;
+#   - son du BUREAU seulement (la voix de Jarvis, propre) : pas de micro, donc pas d'écho ;
+#   - capture de contrôle avant de lancer ; à la fin : séquences par étape + bilan (omarchy/demo/brief_report.py).
+set -euo pipefail
+REPO="$HOME/Projects/jarvis-os-linux"
+STATE="$HOME/.local/state/jarvis"
+SOCK="$XDG_RUNTIME_DIR/jarvis/orb.sock"
+mkdir -p "$STATE"
+orb() { printf '%s\n' "$1" | timeout 3 socat - "UNIX-CONNECT:$SOCK" >/dev/null 2>&1 || true; }
+
+if [[ $(omarchy-shell lock isLocked 2>/dev/null) == "true" ]]; then
+  echo "Session verrouillée : déverrouille-la d'abord." >&2; exit 1
+fi
+was_awake=$(omarchy-shell idle status | python3 -c 'import json,sys; print(json.load(sys.stdin)["stayAwake"])')
+omarchy-shell idle disable >/dev/null
+restore() { [[ $was_awake == "False" ]] && omarchy-shell idle enable >/dev/null || true; }
+trap restore EXIT
+hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' >/dev/null || true
+hyprctl dispatch 'hl.dsp.window.close({ window = "class:org.omarchy.screensaver" })' >/dev/null 2>&1 || true
+sleep 1
+orb "ui open"; sleep 4
+
+# Contrôle : l'écran est allumé, rien ne recouvre l'interface.
+if ! timeout 10 grim -s 0.3 "$STATE/demo-controle.png"; then
+  echo "Capture impossible (écran éteint ?) : démo annulée." >&2; exit 1
+fi
+if hyprctl clients -j | grep -q 'org.omarchy.screensaver'; then
+  echo "L'économiseur est encore affiché : démo annulée." >&2; exit 1
+fi
+echo "✓ contrôle : $STATE/demo-controle.png"
+
+# Mesures remises à zéro (les anciennes sont gardées avec la date).
+stamp=$(date +%Y%m%d-%H%M%S)
+for f in claude-usage.jsonl brief-etapes.jsonl; do [[ -f $STATE/$f ]] && mv "$STATE/$f" "$STATE/${f%.jsonl}-$stamp.jsonl"; done
+( cd "$REPO/core" && set -a && . ./.env && set +a && .venv/bin/python - <<'EOF'
+import json, os, time, urllib.request, pathlib
+key = os.environ.get("JARVIS_ELEVENLABS_API_KEY") or os.environ.get("ELEVENLABS_API_KEY")
+d = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": key}), timeout=15).read())
+pathlib.Path.home().joinpath(".local/state/jarvis/demo-elevenlabs-avant.json").write_text(
+    json.dumps({"t": time.time(), "caracteres_utilises": d.get("character_count"), "limite": d.get("character_limit")}))
+EOF
+)
+
+date +%s.%N > "$STATE/demo-enregistrement-debut.txt"
+start=$(date +%s)
+omarchy-capture-screenrecording --fullscreen --with-desktop-audio >/dev/null 2>&1 &
+sleep 4
+video=$(ls -t "$HOME"/Videos/screenrecording-*.mp4 | head -1)
+# son du bureau seul, déjà propre : pas de « nettoyage » (il est fait pour le micro)
+basename "$video" >> "$STATE/enregistrements-nettoyes.txt"
+echo "● enregistrement : $video"
+
+prompt="Fais-moi un brief complet de tes capacités, s'il te plaît."
+orb "say ${JARVIS_DEMO_PROMPT:-$prompt}"
+until journalctl --user -u jarvis-core --since "@$start" --no-pager -o cat | grep -qE "mcp__[a-z_]+__brief {'action': 'end'}" \
+      || (( $(date +%s) - start > 2700 )); do
+  sleep 15
+done
+sleep 30                                   # la conclusion se termine
+omarchy-capture-screenrecording --stop-recording >/dev/null 2>&1 || true
+while pgrep -f '^gpu-screen-recorder' >/dev/null; do sleep 2; done
+sleep 20                                   # post-traitement d'Omarchy (normalisation du son)
+echo "■ enregistrement terminé"
+
+( cd "$REPO/core" && set -a && . ./.env && set +a && .venv/bin/python "$REPO/omarchy/demo/brief_report.py" "$video" )

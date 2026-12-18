@@ -1,0 +1,14 @@
+#!/bin/bash
+# Ouvre / ferme l'interface JARVIS : jarvis-ui [toggle|open|close] (défaut : toggle).
+# Lancée par les raccourcis F12 et Super+Maj+J. Démarre le service s'il ne tourne pas.
+cmd=${1:-toggle}
+if [[ $cmd != close ]] && ! systemctl --user is-active --quiet jarvis-interface; then
+  systemctl --user start jarvis-interface
+  # Attendre que l'interface soit connectée au Core (WebSocket 8767), 15 s au plus, au lieu de 3 s à l'aveugle :
+  # avant sa connexion, l'ordre « ui open » serait perdu.
+  for _ in $(seq 1 30); do
+    ss -Htn state established '( dport = :8767 )' 2>/dev/null | grep -q . && break
+    sleep 0.5
+  done
+fi
+printf 'ui %s\n' "$cmd" | socat - "UNIX-CONNECT:$XDG_RUNTIME_DIR/jarvis/orb.sock" >/dev/null 2>&1

@@ -1,0 +1,73 @@
+id = "samsung_ecran_mdc"
+nom = "Samsung DM55E (écran professionnel 55 pouces, série DM-E)"
+fabricant = "Samsung"
+famille = "tv"
+categorie = "multimedia"
+generique = false
+photo = "samsung_dm55e"
+resume = "Écran d'affichage professionnel Samsung piloté par le réseau avec le protocole MDC : alimentation, volume, source, sourdine."
+
+[identifier]
+mdns_modele = ["DM55E"]                  # lu sur l'écran par le protocole MDC
+paquet_ha = ["jarvis_ecran_salon"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — paquet jarvis_ecran_salon (commandes MDC)", "Jarvis (volume et source à la voix)"]
+note = "Jarvis allume et éteint l'écran, coupe ou rend le son, règle le volume et change la source par le protocole MDC de Samsung."
+raccorder = "Activer le pilotage réseau (MDC) dans les menus de l'écran et donner son adresse à Home Assistant (/config/jarvis/mdc_host)."
+
+[[action]]
+cle = "alimentation"
+libelle = "Allumer / éteindre"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "toggle"
+entite = ["=switch.ecran_salon"]
+confirmer = true
+
+[[action]]
+cle = "muet"
+libelle = "Couper / rendre le son"
+groupe = "Volume"
+icone = "mute"
+voie = "ha"
+domaine = "switch"
+service = "toggle"
+entite = ["=switch.ecran_salon_muet"]
+
+[[action]]
+cle = "volume"
+libelle = "Régler le volume"
+groupe = "Volume"
+icone = "plus"
+voie = "jarvis"
+demande = "quel est le volume de {nom}, et mets-le à 30"
+
+[[action]]
+cle = "source"
+libelle = "Changer de source"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "change la source de {nom}"
+
+[[parametre]]
+libelle = "Pilotage réseau (MDC)"
+voie = "appareil"
+description = "À activer dans les menus de l'écran (Système › Contrôle), avec l'identifiant de l'écran."
+
+[caracteristiques]
+"Modèle" = "Samsung DM55E, lu sur l'écran"
+"Écran" = "55 pouces, 1920 × 1080, 60 Hz, 450 cd/m², contraste 5000:1"
+"Usage" = "24 h sur 24, paysage ou portrait"
+"Entrées" = "VGA, DVI-D, DisplayPort 1.2, HDMI, composante et composite, mini-jack stéréo, USB 2.0"
+"Sorties" = "DisplayPort 1.2 (boucle), mini-jack stéréo"
+"Pilotage" = "RS-232C et RJ45 (protocole MDC)"
+"Réseau" = "RJ45, Wi-Fi intégré"
+"Lecteur intégré" = "MagicInfo S3, processeur Cortex-A9 4 cœurs 1 GHz, 1,5 Go, 8 Go de stockage"
+"Son" = "haut-parleur intégré 10 W"
+"Consommation" = "65 W en typique, 176 W au maximum, moins de 0,5 W en veille"
+"Dimensions" = "123 × 71 × 5 cm sans pied, 15,4 kg, fixation VESA 400 × 400"

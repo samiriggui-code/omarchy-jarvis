@@ -1,0 +1,129 @@
+id = "hpe_proliant_microserver_gen8"
+nom = "HPE ProLiant MicroServer Gen8 (iLO 4)"
+fabricant = "HPE (Hewlett Packard Enterprise)"
+famille = "serveur"
+categorie = "informatique"
+generique = false
+annee = 2013
+photo = "microserver_gen8"
+resume = "Petit serveur à quatre disques qui héberge Plex et les films de la maison, géré à distance par son iLO 4."
+
+[identifier]
+ha_integration = ["hp_ilo"]
+fabricant_reseau = ["Hewlett Packard Enterprise", "HPE"]
+nom_reseau = ["ilo", "proliant"]
+paquet_ha = ["jarvis_proliant"]
+oui = ["94:18:82"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["iLO 4 par Redfish (outil plex_server de Jarvis)", "Home Assistant — plateforme HP iLO (capteurs)"]
+note = "Jarvis lit l'alimentation, la santé, les températures et les ventilateurs. Il l'allume, l'arrête proprement ou le redémarre (redémarrage forcé), mais ces ordres sont critiques : visage du propriétaire et son accord, jamais depuis la tablette. Plusieurs cartes réseau et l'iLO = une seule machine."
+raccorder = "Déjà raccordé à Jarvis (iLO). Capteurs Home Assistant : plateforme « hp_ilo » en YAML ; sur le Gen8, éviter server_oa_info, server_power_readings et server_power_on_time (non pris en charge)."
+
+[[action]]
+cle = "etat"
+libelle = "État du serveur"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quel est l'état du serveur Plex ?"
+
+[[action]]
+cle = "temperatures"
+libelle = "Températures et ventilateur"
+groupe = "Maintenance"
+icone = "thermo"
+voie = "jarvis"
+demande = "quelles sont les températures du serveur Plex ?"
+
+[[action]]
+cle = "allumer"
+libelle = "Allumer"
+groupe = "Alimentation"
+icone = "power"
+voie = "jarvis"
+demande = "allume le serveur Plex"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "arreter"
+libelle = "Arrêt propre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "jarvis"
+demande = "éteins proprement le serveur Plex"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "redemarrer"
+libelle = "Redémarrer (forcé)"
+groupe = "Alimentation"
+icone = "refresh"
+voie = "jarvis"
+demande = "redémarre le serveur Plex"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "bibliotheque"
+libelle = "Bibliothèque Plex"
+groupe = "Applications"
+icone = "apps"
+voie = "jarvis"
+demande = "qu'est-ce qu'il y a de nouveau sur Plex ?"
+
+[[action]]
+cle = "console"
+libelle = "Console distante iLO"
+groupe = "Maintenance"
+icone = "info"
+voie = "appareil"
+
+[[action]]
+cle = "voyant_uid"
+libelle = "Voyant d'identification (UID)"
+groupe = "Maintenance"
+icone = "sun"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Restauration après coupure"
+voie = "appareil"
+description = "Rallumage automatique au retour du courant — RBSU (F9) › Server Availability."
+
+[[parametre]]
+libelle = "Mode du contrôleur B120i"
+voie = "appareil"
+description = "AHCI ou RAID (0, 1, 10) — RBSU (F9) › System Options › SATA Controller Options."
+
+[[parametre]]
+libelle = "Ordre de démarrage"
+voie = "appareil"
+description = "RBSU (F9) ou Intelligent Provisioning (F10)."
+
+[[parametre]]
+libelle = "Réseau de l'iLO"
+voie = "appareil"
+description = "Port dédié ou partagé, nom d'hôte — iLO › Network."
+
+[[parametre]]
+libelle = "Licence iLO"
+voie = "appareil"
+description = "La console graphique hors démarrage demande la licence iLO Advanced."
+
+[caracteristiques]
+"Processeur" = "Intel Celeron G1610T, Pentium G2020T ou Xeon E3-1220L v2 (selon configuration)"
+"Chipset" = "Intel C204"
+"Mémoire" = "2 emplacements DDR3 ECC sans tampon (UDIMM), 16 Go au plus"
+"Disques" = "4 baies 3,5 pouces SATA non échangeables à chaud (baies 1-2 à 6 Gbit/s, 3-4 à 3 Gbit/s)"
+"RAID" = "HP Dynamic Smart Array B120i (RAID 0, 1, 10)"
+"Réseau" = "2 ports 1 Gbit/s (HP Ethernet 332i) + port iLO 4 dédié"
+"Gestion à distance" = "HP iLO 4 (interface web, Redfish)"
+"Extension" = "1 emplacement PCIe 2.0 x16 profil bas"
+"USB" = "façade 2 × USB 2.0 ; arrière 2 × USB 3.0 et 2 × USB 2.0 ; interne 1 × USB 2.0"
+"Carte mémoire" = "1 lecteur microSD interne"
+"Lecteur optique" = "baie pour graveur DVD SATA (option)"
+"Alimentation" = "non redondante, 150 W ou 200 W selon la région"

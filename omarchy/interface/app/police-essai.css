@@ -1,0 +1,4 @@
+/* ESSAI (12/10/2026) : police « Matrix / SYSTEM FAILURE » (Courier Prime, installée dans ~/.local/share/fonts) sur toute
+   l'interface. Pour revenir à la police d'origine : retirer l'import de ce fichier dans app/layout.tsx, puis rebâtir.
+   `!important` l'emporte sur les styles posés dans les composants (fontFamily: SANS, MONO…). */
+:not([data-police-native]) { font-family: "Courier Prime", "Nimbus Mono PS", monospace !important; }

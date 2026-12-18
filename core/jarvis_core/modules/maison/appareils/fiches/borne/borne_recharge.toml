@@ -1,0 +1,55 @@
+id = "borne_recharge"
+nom = "Borne de recharge"
+fabricant = "Divers"
+famille = "borne"
+categorie = "energie"
+generique = true
+resume = "Borne de recharge de véhicule électrique."
+
+[identifier]
+ha_integration = ["wallbox", "ohme"]
+
+[pilotage]
+niveau = "pilotable"
+voies = ["Home Assistant — intégration de la borne"]
+note = "Jarvis lit l'état de la charge et la puissance ; il démarre ou suspend la charge et règle le courant maximal."
+raccorder = "Ajouter l'intégration de la borne dans Home Assistant."
+
+[[action]]
+cle = "etat"
+libelle = "État de la charge"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "où en est la charge de la voiture ?"
+
+[[action]]
+cle = "charge_on"
+entite = ["charg"]
+libelle = "Démarrer la charge"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+confirmer = true
+
+[[action]]
+cle = "charge_off"
+entite = ["charg"]
+libelle = "Suspendre la charge"
+groupe = "Alimentation"
+icone = "pause"
+voie = "ha"
+domaine = "switch"
+service = "turn_off"
+confirmer = true
+
+[[parametre]]
+libelle = "Courant maximal"
+voie = "ha"
+domaine = "number"
+description = "Intensité de charge en ampères."
+
+[caracteristiques]
+"Capteurs courants" = "état, puissance, énergie de la session"

@@ -1,0 +1,32 @@
+id = "nintendo_switch"
+nom = "Nintendo Switch"
+fabricant = "Nintendo"
+famille = "console"
+categorie = "multimedia"
+generique = true
+resume = "Console de jeu hybride Nintendo Switch."
+
+[identifier]
+fabricant_reseau = ["Nintendo"]
+
+[pilotage]
+niveau = "non_pilotable"
+voies = ["Réseau (présence)"]
+note = "Jarvis voit seulement si la console est connectée au Wi-Fi."
+raccorder = "Aucune intégration officielle ne la pilote."
+
+[[action]]
+cle = "present"
+libelle = "Est-il connecté ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[parametre]]
+libelle = "Contrôle parental"
+voie = "appareil"
+description = "Application Contrôle parental Nintendo Switch."
+
+[caracteristiques]
+"Fabricant" = "Nintendo"

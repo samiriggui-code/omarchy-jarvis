@@ -1,0 +1,68 @@
+id = "serrure_connectee"
+nom = "Serrure connectée"
+fabricant = "Divers"
+famille = "serrure"
+categorie = "securite"
+generique = true
+resume = "Serrure ou cylindre connecté (Nuki, Yale…)."
+
+[identifier]
+ha_integration = ["nuki", "yale", "matter", "zha"]
+
+[pilotage]
+niveau = "partiel"
+voies = ["Home Assistant — intégration de la marque ou Matter"]
+note = "Jarvis lit l'état verrouillé ou non. Verrouiller, déverrouiller et ouvrir sont critiques : voix et visage du propriétaire, jamais depuis la tablette."
+raccorder = "Ajouter l'intégration de la serrure dans Home Assistant."
+
+[[action]]
+cle = "etat"
+libelle = "Verrouillée ?"
+groupe = "Sécurité"
+icone = "info"
+voie = "jarvis"
+demande = "est-ce que {nom} est verrouillée ?"
+
+[[action]]
+cle = "verrouiller"
+libelle = "Verrouiller"
+groupe = "Sécurité"
+icone = "lock"
+voie = "ha"
+domaine = "lock"
+service = "lock"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "deverrouiller"
+libelle = "Déverrouiller"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "lock"
+service = "unlock"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "ouvrir"
+libelle = "Ouvrir la porte"
+groupe = "Sécurité"
+icone = "unlock"
+voie = "ha"
+domaine = "lock"
+service = "open"
+confirmer = true
+critique = true
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[caracteristiques]
+"Protocoles courants" = "Bluetooth, Wi-Fi, Matter, Zigbee"

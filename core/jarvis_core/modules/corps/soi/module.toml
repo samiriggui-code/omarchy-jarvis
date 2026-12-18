@@ -1,0 +1,110 @@
+# Module « Soi » (Corps). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "soi"
+destination = "corps"
+nom = "Soi"
+ordre = 4
+mission = "Jarvis se présente : qui il est, ce qu'il sait faire, ses évolutions, le brief, la veille, ce qui s'est passé."
+essentiel = "veille, accords, limite d'usage et Paramètres : c'est par lui qu'on rallume un module à la voix"
+
+[[outil]]
+nom = "self_overview"
+risque = "lecture"
+
+[[outil]]
+nom = "capabilities"
+risque = "lecture"
+
+[[outil]]
+nom = "presentation"
+risque = "action"
+note = "la présentation publique (l'ancien brief, tout masqué) ; note dans Obsidian pendant la visite (sans memory_guard aujourd'hui)"
+
+[[outil]]
+nom = "brief"
+risque = "lecture"
+note = "le brief personnel du matin et du soir (privé, refusé pendant une présentation)"
+
+[[outil]]
+nom = "diagnostic"
+risque = "lecture"
+note = "Jarvis relit son journal : anomalies et décisions à prendre (gardé dans Obsidian)"
+
+[[outil]]
+nom = "jarvis_updates"
+risque = "lecture"
+
+[[outil]]
+nom = "veille"
+risque = "action"
+note = "change l'écoute de Jarvis (seul son nom le réveille)"
+
+[[outil]]
+nom = "evenements"
+risque = "lecture"
+note = "ce que les modules ont signalé d'eux-mêmes (réseau, Plex, missions) ; les annonces passent par le veilleur du bureau, jamais par l'outil"
+
+[[outil]]
+nom = "journee"
+risque = "lecture"
+note = "le brief de la journée : le rapport du soir (rapport.py) relu et montré en fenêtres"
+
+[[outil]]
+nom = "accords"
+risque = "lecture"
+note = "la file d'accords unique (brain/accords.py) : ce qui attend l'accord du propriétaire, qui a tranché et sur quel canal ; n'accorde rien"
+
+[[outil]]
+nom = "limite_usage"
+risque = "action"
+note = "la limite d'usage du compte (brain/limite_usage.py) : état, et annuler la reprise automatique"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : la reprise reste prévue"
+portee = "annuler"
+
+[[outil]]
+nom = "parametres"
+risque = "action"
+note = "ouvre et parcourt le panneau Paramètres, lit les réglages et les modules ; coupe ou rallume un module (jamais un essentiel) ; change un réglage avec l'accord du propriétaire (jamais la section Sécurité), une clé seulement présente ou absente"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : les modules"
+portee = "module"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"module\""
+portee = "module"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : les réglages"
+portee = "regler"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"reglage\""
+portee = "regler"
+
+[[outil.garde]]
+id = "enfant"
+appel = "c'est un enfant qui parle : les appareils"
+portee = "regler_appareil"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"appareil\""
+portee = "regler_appareil"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["voix.modele_elevenlabs", "cerveau.modele", "veilleur.brief_auto", "veilleur.services_diagnostic", "maison.home_assistant_url", "maison.plex_url", "messages.gmail", "serveurs.vps_hote", "serveurs.vps_port", "bureau.gestes"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+secrets = ["ELEVENLABS_API_KEY"]
+
+[sante]
+sondes = ["unite:jarvis-core", "secret:ELEVENLABS_API_KEY"]

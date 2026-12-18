@@ -1,0 +1,24 @@
+# Module « Graphe » (Mémoire, 13/12). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# La carte mentale de Jarvis : des cartes (mails, tâches, appels, documents…) et leurs liens, en plein écran.
+
+[module]
+id = "graphe"
+destination = "memoire"
+nom = "Graphe"
+ordre = 3
+mission = "Dessiner à l'écran les liens entre les mails, les tâches, les personnes et les projets du propriétaire."
+
+[[outil]]
+nom = "graphe"
+risque = "action"
+note = "écrit seulement dans son propre fichier (graphe.sqlite3) ; réservé au propriétaire, sur place, à l'écran du PC"
+
+[[outil.garde]]
+id = "enfant"
+appel = "refus = acces_refuse()"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "sanitize(str(v or \"\"), \"graphe\")"
+portee = "textes des cartes et des liens"
+fichier = "modules/memoire/graphe/stockage.py"

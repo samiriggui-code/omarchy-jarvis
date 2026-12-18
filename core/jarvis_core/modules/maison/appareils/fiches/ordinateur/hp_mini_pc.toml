@@ -1,0 +1,54 @@
+id = "hp_mini_pc"
+nom = "HP EliteDesk / ProDesk Mini"
+fabricant = "HP"
+famille = "ordinateur"
+categorie = "informatique"
+generique = true
+resume = "Mini-PC professionnel HP (format Desktop Mini)."
+
+[identifier]
+fabricant_reseau = ["HP", "Hewlett"]
+nom_reseau = ["elitedesk", "prodesk", "hpmini"]
+type_reseau = ["workstation"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — Wake-on-LAN (si configuré)"]
+note = "Jarvis voit s'il est allumé sur le réseau. Avec un interrupteur Wake-on-LAN dans Home Assistant, il peut le réveiller ; l'éteindre se fait sur la machine."
+raccorder = "Activer le Wake-on-LAN dans le BIOS et le système, puis ajouter l'interrupteur « wake_on_lan » (adresse MAC de la machine) dans Home Assistant."
+
+[[action]]
+cle = "present"
+libelle = "Est-il allumé ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "reveiller"
+entite = ["wake", "wol", "reveil"]
+libelle = "Réveiller (Wake-on-LAN)"
+groupe = "Alimentation"
+icone = "power"
+voie = "ha"
+domaine = "switch"
+service = "turn_on"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "appareil"
+confirmer = true
+
+[[parametre]]
+libelle = "Wake-on-LAN"
+voie = "appareil"
+description = "BIOS › options d'alimentation, et pilote réseau du système."
+
+[caracteristiques]
+"Gamme" = "HP EliteDesk et ProDesk Desktop Mini"
+"Format" = "environ 1 litre, fixation VESA"
+"Processeur" = "Intel Core ou AMD Ryzen selon la génération"

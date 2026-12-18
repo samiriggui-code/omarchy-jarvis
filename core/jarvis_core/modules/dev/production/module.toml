@@ -1,0 +1,78 @@
+# Module « Production » (Dev). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "production"
+destination = "dev"
+nom = "Production"
+ordre = 2
+mission = "La production : le VPS, ses conteneurs, le déploiement et la visite des applis en ligne."
+
+[[outil]]
+nom = "vps"
+risque = "critique"
+note = "status et logs en lecture ; restart redémarre un conteneur de production"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child() and a.get(\"action\") == \"restart\""
+portee = "restart"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"vps_restart\""
+portee = "restart"
+
+[[outil]]
+nom = "vps_lire"
+risque = "lecture"
+note = "lecture du VPS par la clé SSH de Jarvis, sans mot de passe"
+
+[[outil.garde]]
+id = "liste_fermee"
+appel = "def commande_lecture("
+portee = "commandes de lecture seulement, noms validés"
+
+[[outil]]
+nom = "deploy"
+risque = "critique"
+note = "met en production (git pull, reconstruction des conteneurs) ; visage du propriétaire puis sa parole"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.preconditions(f\"le déploiement de {project}\")"
+portee = "projet protégé"
+
+[[outil.garde]]
+id = "project_policy"
+appel = "project_policy.confirmed_by_owner(project, commit)"
+portee = "projet protégé"
+
+[[outil.garde]]
+id = "critique"
+appel = "critique.exiger(\"deploy\""
+portee = "projet non protégé"
+
+[[outil]]
+nom = "vps_health"
+risque = "lecture"
+
+[[outil]]
+nom = "app_tour"
+risque = "lecture"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["serveurs.hostinger_vm"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+reglages = ["serveurs.vps_hote"]
+commandes = ["ssh"]
+
+[besoins.option]
+secrets = ["HOSTINGER_API_TOKEN", "GITHUB_TOKEN"]
+
+[sante]
+sondes = ["tcp:serveurs.vps_hote:serveurs.vps_port"]

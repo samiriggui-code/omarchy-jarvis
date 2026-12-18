@@ -1,0 +1,36 @@
+id = "lenovo_thinkpad_l390_yoga"
+nom = "Lenovo ThinkPad L390 Yoga"
+fabricant = "Lenovo"
+famille = "portable"
+categorie = "informatique"
+generique = false
+annee = 2019
+photo = "thinkpad_l390_yoga"
+resume = "PC portable convertible 13,3 pouces à écran tactile, retournable à 360°."
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)"]
+note = "Jarvis voit s'il est allumé sur le réseau. Il ne le pilote pas."
+raccorder = "Le réveil à distance demanderait le Wake-on-LAN, à activer dans le BIOS et le système."
+
+[[action]]
+cle = "present"
+libelle = "Est-il allumé ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "eteindre"
+libelle = "Éteindre"
+groupe = "Alimentation"
+icone = "moon"
+voie = "appareil"
+
+[caracteristiques]
+"Écran" = "13,3 pouces tactile, 1920 × 1080, charnière 360°"
+"Processeur" = "Intel Core de 8e génération, selon la configuration"
+"Stylet" = "compatible stylet actif"
+"Réseau" = "Wi-Fi, Bluetooth"

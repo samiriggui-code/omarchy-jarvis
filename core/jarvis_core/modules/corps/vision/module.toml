@@ -1,0 +1,89 @@
+# Module « Vision » (Corps). Manifeste lu par socle/registre/modules.py : c'est la source du registre.
+# Les garde-fous (`[[outil.garde]]`) citent l'extrait EXACT du code qui les applique : `verifier()` le cherche.
+
+[module]
+id = "vision"
+destination = "corps"
+nom = "Vision"
+ordre = 2
+mission = "Voir par la caméra : photo, direct, objets, et reconnaître qui est là."
+
+[[outil]]
+nom = "camera_look"
+risque = "lecture"
+
+[[outil]]
+nom = "camera_live"
+risque = "lecture"
+note = "absorbe camera_show (13/10)"
+
+[[outil]]
+nom = "object_focus"
+risque = "lecture"
+
+[[outil]]
+nom = "camera_scan"
+risque = "lecture"
+
+[[outil]]
+nom = "scan_boxes"
+risque = "lecture"
+
+[[outil]]
+nom = "camera_memory"
+risque = "lecture"
+
+[[outil]]
+nom = "who_is_there"
+risque = "action"
+note = "prudent : déclare l'interlocuteur reconnu, ce qui change les règles enfant/adulte appliquées ensuite"
+
+[[outil]]
+nom = "face_enroll"
+risque = "critique"
+note = "critique par prudence : crée ou remplace un visage et une voix, ceux-là mêmes qui ouvriront les actions critiques ; visage du propriétaire + son accord, sauf tant qu'aucun visage du propriétaire n'existe"
+
+[[outil.garde]]
+id = "enfant"
+appel = "l'enregistrement se fait avec papa ou maman"
+
+[[outil.garde]]
+id = "visage"
+appel = "seul le même visage peut se réenregistrer"
+portee = "réenregistrement d'un profil existant"
+
+[[outil.garde]]
+id = "critique"
+appel = "gate = critique.exiger if critique.visage_enregistre()"
+portee = "dès que le propriétaire a un visage"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "gate(\"face_enroll\""
+portee = "première installation : accord vocal seul"
+
+[[outil]]
+nom = "voice_enroll"
+risque = "critique"
+note = "critique par prudence : remplace l'empreinte vocale qui rend un accord valable (owner_gate) ; visage de la personne exigé, mais aucun accord vocal du propriétaire"
+
+[[outil.garde]]
+id = "enfant"
+appel = "l'enregistrement d'une voix se fait avec papa ou maman"
+
+[[outil.garde]]
+id = "visage"
+appel = "le visage prouve que c'est bien"
+
+[[outil.garde]]
+id = "owner_gate"
+appel = "owner_gate.require(\"voice_enroll\""
+portee = "accord du propriétaire, après le bon visage"
+
+# ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
+[besoins]
+lus = ["appareils.visages"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+reglages = ["appareils.camera"]
+
+[sante]
+sondes = ["chemin:appareils.camera"]

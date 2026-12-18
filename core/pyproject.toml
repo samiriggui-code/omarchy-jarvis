@@ -1,0 +1,40 @@
+# Outils de qualité du Core (chantier « Jarvis structuré », étape 2, 17/11/2026).
+# Les dépendances restent dans requirements.txt (lu par les installeurs) ; ce fichier ne règle que les outils.
+#
+#   make verifier      ruff (erreurs graves partout, règles complètes sur le code rangé), mypy, tests
+#
+# Règle E9 de samir : les règles complètes s'appliquent au code qu'on touche ou range, pas d'un coup à tout le dépôt.
+# Les dossiers rangés entrent dans RANGES du Makefile au fil du chantier.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["archives", "alembic"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "BLE", "RUF100"]
+ignore = [
+    "E501",   # longueur de ligne : le formateur s'en charge sur le code rangé
+    "RUF001", "RUF002", "RUF003",  # caractères typographiques français (’, « », espaces fines) voulus
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["jarvis_core"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+check_untyped_defs = true
+# Le reste du paquet n'est vérifié qu'à travers ce que le code rangé importe.
+follow_imports = "silent"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+markers = [
+    "lent: test de plus de 5 s",
+]

@@ -1,0 +1,39 @@
+# ─── Python / Node ────────────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# ─── Secrets ──────────────────────────────────────────────────────────────
+# Toute variante de .env (sauvegardes, copies datées, .env.bak…) : le motif
+# `.env` seul laissait passer `.env.env.bak`, qui contenait les clés.
+.env*
+!.env.example
+secrets.env
+# Configuration WireGuard d'un appareil : contient sa clé privée.
+wg-*.conf
+
+# ─── Données locales du Core ──────────────────────────────────────────────
+core/data/*.db
+# Profils (empreintes faciales…) : propres à la maison, jamais dans git.
+core/data/users/
+# Cache vocal : des centaines de WAV ElevenLabs (facturés à la génération).
+# Sauvegardé avec omarchy/backup.sh, restaurable depuis l'historique
+# ElevenLabs (core/scripts/restore_voice_cache_from_history.py).
+core/data/voice/cache/
+
+# ─── Débris de session ────────────────────────────────────────────────────
+/*.png
+tmp-*.wav
+tmp_*.py
+core/scratch_*.txt
+.firecrawl/
+
+# Code tiers étudié (ScrapeGraphAI), pas versionné ici
+docs/research/scrapegraphai/
+
+# Clones de projets étudiés (lecture seule, lourds)
+/research/
