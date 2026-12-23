@@ -81,7 +81,7 @@ Restent dans `brain/`, partagés entre plusieurs modules : `apps_tools`, `comput
 ## L'étape 6 : la racine du Core rangée (fait le 4/11)
 
 Les fichiers de la racine de `core/jarvis_core/` qui n'appartiennent qu'à un module l'ont rejoint (15 fichiers) :
-`plex`, `plex_android` → `maison/cinema` ; `homeassistant` → `maison/home_assistant` ; `satellite`, `salon_camera`,
+`plex`, `plex_android` → `maison/cinema` ; `homeassistant` → `maison/home_assistant` ; `satellite`,
 `salon_gateway`, `salon_ingest`, `salon_speaker` → `satellites/satellite_salon` ; `devices`, `device_software`,
 `routage` → `satellites/registre` ; `tablette` (avec `tablette_satellite.js`), `tablette_maison` →
 `satellites/android` ; `hypr` → `bureau/omarchy`. Comme à l'étape 5, l'ancien nom reste un RENVOI ; mais cette fois

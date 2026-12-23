@@ -37,7 +37,6 @@ core/
 ├── jarvis_core/
 │   ├── __main__.py
 │   ├── __init__.py      # Orchestrator + WS server + table ROUTES
-│   ├── bus.py           # bus d'événements (queues bornées, débounce gestuel)
 │   ├── supervisor.py    # registre + heartbeat + circuit breaker + sd_notify
 │   ├── policy.py        # Policy Engine (sécurité) — ≠ RatePolicy du bus
 │   ├── providers.py

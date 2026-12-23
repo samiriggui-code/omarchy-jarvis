@@ -56,7 +56,7 @@ def main() -> int:
     check("aucun outil inconnu", set(rangs) <= set(noms), str(set(rangs) - set(noms)))
     check("autant d'outils rangés que dans le code", len(rangs) == len(noms), f"{len(rangs)} / {len(noms)}")
     check("9 destinations", len({m.destination for m in M.modules()}) == 9 == len(M.DESTINATIONS))
-    check("31 modules", len(M.modules()) == 31, str(len(M.modules())))
+    check("30 modules", len(M.modules()) == 30, str(len(M.modules())))
     check("chaque outil a un risque valide", all(o.risque in M.RISQUES for o in tous))
     check("le socle n'a aucun outil critique", all(M.risque(n) in (M.LECTURE, M.ACTION) for n in O.SOCLE),
           str([n for n in O.SOCLE if M.risque(n) == M.CRITIQUE]))
