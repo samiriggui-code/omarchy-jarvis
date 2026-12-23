@@ -65,7 +65,7 @@ function Fiche({ stack, onClose }: { stack: NoteWin[]; onClose: () => void }) {
           borderRadius: 10, border: `1px solid ${x === w ? VIOLET : "rgba(255,255,255,.15)"}`, color: x === w ? VIOLET : "rgba(230,243,250,.7)" }}>{nom(x)}</button>)}</div>}
       <div style={{ maxHeight: 260, overflowY: "auto", marginTop: 10 }}>
         {w.items.length ? w.items.map((t) => <div key={t} style={{ display: "flex", gap: 8, fontSize: 13, lineHeight: 1.4, marginBottom: 5 }}><span style={{ color: VIOLET }}>☐</span><span>{t}</span></div>)
-          : <div style={{ fontSize: 12.5, color: "rgba(230,243,250,.55)" }}>Rien de noté pour l'instant.</div>}</div>
+          : <div style={{ fontSize: 12.5, color: "rgba(230,243,250,.84)" }}>Rien de noté pour l'instant.</div>}</div>
     </div>);
 }
 

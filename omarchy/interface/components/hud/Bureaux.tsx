@@ -40,7 +40,7 @@ export default function Bureaux() {
               <div style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, minWidth: 150, zIndex: 70, padding: "8px 10px",
                 background: "rgba(6,10,22,.96)", border: `1px solid ${CYAN}55`, letterSpacing: 0, fontSize: 11.5, color: "#e6f3fa", whiteSpace: "nowrap" }}>
                 <div style={{ color: CYAN, letterSpacing: ".12em", marginBottom: 4 }}>BUREAU {b.n}{actif ? " · ACTUEL" : ""}</div>
-                {vide ? <div style={{ color: "rgba(230,243,250,.5)" }}>vide</div>
+                {vide ? <div style={{ color: "rgba(230,243,250,.74)" }}>vide</div>
                   : Object.entries(compte).map(([a, k]) => <div key={a}>{a}{k > 1 ? ` ×${k}` : ""}</div>)}
               </div>)}
           </div>);

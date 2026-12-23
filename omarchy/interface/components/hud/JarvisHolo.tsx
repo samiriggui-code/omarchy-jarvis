@@ -44,6 +44,8 @@ import Deploiement, { DISCRETS, extrait, GLACE, TOUT } from "./Deploiement";
 import { source } from "./sources";
 import Visage from "@/components/visage/Visage";
 import VueFamille, { aUneVue } from "@/components/familles/Vue";
+import Service, { enService as estService, infosDe, placeService, type Trace } from "./Service";
+import type { Appel as AppelOutil } from "./useJarvisLive";
 import Monde, { liens, SORTIE_MONDE, type ContenuMonde, type Objet } from "./Monde";
 import { parCle } from "./sources";
 import { buildScene, SCENE_CSS, type Theme } from "./Scenes";
@@ -54,7 +56,7 @@ import AmbianceBg from "./AmbianceBg";
 import I18n from "./I18n";
 import type { Media } from "./useJarvisLive";
 import type { Sys, Env } from "./SystemHud";
-import { DISTANT, RELAIS, estTelephone, lireRelais } from "@/lib/api";
+import { DISTANT, estTelephone, lireRelais } from "@/lib/api";
 import type { EtatGraphe } from "@/components/graphe/types";
 import { lireVeille, type EtatVeille } from "@/components/veille/types";
 import type { Illustration } from "@/components/graphe/Illustrations";
@@ -70,6 +72,8 @@ const JarvisOrb = dynamic(() => import("./JarvisOrb"), { ssr: false }) as unknow
 }>;
 
 const CYAN = "#59ebff", BLUE = "#3861f2", VIOLET = "#7a2eeb", MAGENTA = "#c13fe0", RED = "#f2246b", ORANGE = "#ff941f";
+/** Une couleur vive éclaircie pour se LIRE sur le fond bleu (22/12) : les traits gardent la couleur pleine. */
+const lisible = (c: string) => `color-mix(in oklab, ${c} 45%, #fff)`;
 const STATE_LABEL: Record<string, string> = { idle: "EN VEILLE", listening: "JE VOUS ÉCOUTE", thinking: "JE RÉFLÉCHIS", speaking: "JE RÉPONDS" };
 const STATE_COLOR: Record<string, string> = { idle: BLUE, listening: CYAN, thinking: MAGENTA, speaking: ORANGE };
 const ICON: Record<string, LucideIcon> = {
@@ -79,10 +83,9 @@ const ICON: Record<string, LucideIcon> = {
 };
 
 /** Outils qui composent leur propre scène (pas de fenêtre de résultat brute). */
-const SCENE_TOOLS = new Set(["afficher_artefact", "recette", "sentinelle", "weather", "plex_library", "project_brief", "ichivol", "deploy", "brief", "presentation", "journee", "diagnostic", "revision", "quiz", "capabilities", "self_overview", "document", "spreadsheet", "gmail", "agenda", "vps_health", "camera_look", "who_is_there", "face_enroll", "camera_live", "object_focus", "camera_scan", "scan_boxes", "social", "diagram", "project_diagrams", "display", "persona_cards", "password_prompt", "coding_agents", "system_monitor", "docker_view", "security_check", "player", "home_overview", "studio", "project_diagram", "documentary", "youtube_play",
+const SCENE_TOOLS = new Set(["afficher_artefact", "recette", "sentinelle", "weather", "plex_library", "project_brief", "ichivol", "deploy", "brief", "presentation", "journee", "diagnostic", "revision", "quiz", "capabilities", "self_overview", "document", "spreadsheet", "gmail", "agenda", "vps_health", "camera_look", "who_is_there", "face_enroll", "camera_live", "object_focus", "camera_scan", "scan_boxes", "social", "diagram", "project_diagrams", "display", "persona_cards", "coding_agents", "system_monitor", "docker_view", "security_check", "player", "home_overview", "studio", "project_diagram", "documentary", "youtube_play",
   "flight_map", "plex_play", "ambiance", "persona", "people", "notify", "actus"]);
 
-type Card = { id: number; key: string; tool: string; name: string; color: string; detail: string; result?: string; side: "L" | "R" };
 
 /* ── 1. Aurore de bord d'écran ─────────────────────────────────────────── */
 function EdgeAurora({ state, energy }: { state: string; energy: () => number }) {
@@ -180,14 +183,14 @@ function GaugeRing({ cx, cy, R, sys, env, stateColor, compact = false }: { cx: n
         const mid = polar(cx, cy, R + ecart, a0 + span / 2), right = mid.x >= cx;
         return (
           <g key={g.label}>
-            <path d={arc(cx, cy, R, a0, a1)} stroke={g.color} strokeWidth={6} fill="none" opacity={0.12} strokeLinecap="round" />
+            <path d={arc(cx, cy, R, a0, a1)} stroke={lisible(g.color)} strokeWidth={6} fill="none" opacity={0.2} strokeLinecap="round" />
             <path d={arc(cx, cy, R, a0, av)} stroke={g.color} strokeWidth={6} fill="none" strokeLinecap="round" filter="url(#hg)"
               style={{ transition: "d .8s ease" }} />
             <g transform={`translate(${mid.x + (Math.abs(mid.x - cx) < 40 ? -7 : right ? -22 : 8)},${mid.y - 32})`} opacity={0.9}>
-              <g.Icon width={14} height={14} color={g.color} strokeWidth={1.6} />
+              <g.Icon width={14} height={14} color={lisible(g.color)} strokeWidth={1.6} />
             </g>
             <text x={mid.x} y={mid.y - 6} textAnchor={Math.abs(mid.x - cx) < 40 ? "middle" : right ? "start" : "end"}
-              fontFamily="ui-monospace, monospace" fontSize={fLabel} letterSpacing={compact ? "0.12em" : "0.22em"} fill={g.color} opacity={0.8}>{g.label}</text>
+              fontFamily="ui-monospace, monospace" fontSize={fLabel} letterSpacing={compact ? "0.12em" : "0.22em"} fill={lisible(g.color)}>{g.label}</text>
             <text x={mid.x} y={mid.y + 10} textAnchor={Math.abs(mid.x - cx) < 40 ? "middle" : right ? "start" : "end"}
               fontFamily="ui-monospace, monospace" fontSize={fVal} fill="#e6f3fa">{g.txt}</text>
           </g>
@@ -198,25 +201,6 @@ function GaugeRing({ cx, cy, R, sys, env, stateColor, compact = false }: { cx: n
 }
 
 /* ── 3. Panneaux holographiques ────────────────────────────────────────── */
-function Corners({ color }: { color: string }) {
-  const c = (s: React.CSSProperties) => <span style={{ position: "absolute", width: 14, height: 14, borderColor: color, borderStyle: "solid", ...s }} />;
-  return <>{c({ top: -1, left: -1, borderWidth: "2px 0 0 2px" })}{c({ top: -1, right: -1, borderWidth: "2px 2px 0 0" })}
-    {c({ bottom: -1, left: -1, borderWidth: "0 0 2px 2px" })}{c({ bottom: -1, right: -1, borderWidth: "0 2px 2px 0" })}</>;
-}
-function Holo({ color, children, style }: { color: string; children: React.ReactNode; style: React.CSSProperties }) {
-  return (
-    <div style={{
-      position: "absolute", width: 340, background: `linear-gradient(160deg, ${color}14 0%, rgba(6,10,22,0.84) 40%, rgba(6,10,22,0.9) 100%)`,
-      border: `1px solid ${color}40`, boxShadow: `0 0 40px ${color}22, inset 0 0 30px ${color}0d`, backdropFilter: "blur(20px) saturate(170%)", WebkitBackdropFilter: "blur(20px) saturate(170%)",
-      padding: "14px 16px", color: "#e6f3fa", fontFamily: "system-ui, sans-serif", ...style,
-    }}>
-      <Corners color={color} />
-      <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.25,
-        background: "repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,0.03) 3px 4px)" }} />
-      {children}
-    </div>
-  );
-}
 
 /** Panneau qui lit une vidéo ou un son (YouTube, Plex, lecteur, caméra) : il ne s'efface pas tout seul. */
 const estMedia = (p: PanelSpec) => /^md-|^live-|^dp-\d+-(video|player|audio)-/.test(p.id);
@@ -266,6 +250,8 @@ const situation = (id: string) => {
 const BANC = typeof window !== "undefined" && /[?&](ws|essai)\b/.test(window.location.search);   // les bancs d'essai : le bouton ✦ reste
 type Vue = "jarvis" | "maison" | VueObservatoire;   // l'Observatoire réunit le graphe, le check système et la veille
 /** Fenêtres mises à jour en continu : seule leur APPARITION ramène à l'interface Jarvis, pas leurs mises à jour. */
+/** Un message du Core qui ouvre une vue plein écran (Maison, Observatoire). */
+const ouvreUneVue = (m: Media) => (m.kind === "maison_cmd" && m.op !== "fermer") || ((m.kind === "graphe_etat" || m.kind === "veille_etat") && !!m.ouvrir) || (m.kind === "controle_etat" && m.phase === "debut") || m.kind === "graphe_illustration";
 const SUIVIS = new Set(["terminal", "workflow", "launch_board", "camera_live", "diagram_stack", "face_enroll"]);
 const BARRE_BAS = 62;   // hauteur gardée en bas pour la barre des scènes repliées (Dock.tsx)
 /** Une fenêtre sans colonne (ancien bandeau haut ou bas) prend la moins chargée ; déjà ouverte, elle garde la sienne. */
@@ -281,6 +267,12 @@ const enColonnes = (ps: PanelSpec[], actuels: PanelSpec[]): PanelSpec[] => {
 };
 const typeDe = (p: PanelSpec) => p.id.startsWith("wf") ? "chantier" : p.id.startsWith("md-") ? p.id.slice(3)
   : p.id.startsWith("dp-") ? p.id.split("-")[2] || "affichage" : p.id.startsWith("res-") ? "résultat" : p.id.split("-")[0];
+
+/** Les pages contactées par une demande : les liens des recherches, et les pages que Jarvis a ouvertes pour les lire. */
+const pagesDe = (appels: AppelOutil[]) => {
+  const w = appels.filter((a) => source(a.outil).cle === "web"), l = w.flatMap((a) => liens(a.texte)), lues = w.filter((a) => /^https:\/\//.test(a.detail) && a.detail.length < 80 && !l.some((x) => x.url === a.detail)).map((a) => ({ titre: a.detail.replace(/^https:\/\/(www\.)?/, ""), url: a.detail }));
+  return [...new Map([...lues, ...l].map((x) => [x.url, x])).values()].slice(0, 6);
+};
 
 export default function JarvisHolo() {
   const live = useJarvisLive();
@@ -367,9 +359,9 @@ export default function JarvisHolo() {
   const [graphe, setGraphe] = useState<EtatGraphe | null>(null);   // les cartes et les liens, envoyés par le Core
   const [illustration, setIllustration] = useState<Illustration | null>(null);   // la dernière illustration Archify reçue
   const vueRef = useRef(vue);
-  // L'essai de l'interface en constellation (22/12) : le bouton ✦, gardé d'une fois sur l'autre ; `?scene=vivante` pour les tests.
+  // L'interface en constellation : celle du PC par défaut (22/12) ; les bancs d'essai la demandent par `?scene=vivante`.
   const [vivante, setVivante] = useState(false);
-  useEffect(() => { let v = new URLSearchParams(window.location.search).get("scene") === "vivante"; try { v = v || localStorage.getItem("jarvis-scene") === "vivante"; } catch { /* pas de stockage : l'interface habituelle */ } setVivante(v); }, []);
+  useEffect(() => { let v = new URLSearchParams(window.location.search).get("scene") === "vivante"; try { v = v || (BANC || DISTANT ? localStorage.getItem("jarvis-scene") === "vivante" : localStorage.getItem("jarvis-scene") !== ""); } catch { v = v || !(BANC || DISTANT); /* pas de stockage */ } setVivante(v); }, []);
   const essayer = () => setVivante((v) => { try { localStorage.setItem("jarvis-scene", v ? "" : "vivante"); } catch { /* idem */ } return !v; });
   const [controle, setControle] = useState<MessageControle[]>([]), [eclat, setEclat] = useState(false);   // le check système : ce que le Core en a dit
   const derniereVue = useRef<VueObservatoire>("graphe");
@@ -508,14 +500,32 @@ export default function JarvisHolo() {
   const [cpCopied, setCpCopied] = useState(false);
   const [theme, setTheme] = useState<Theme | null>(null);
   const [amb, setAmb] = useState<{ query: string; color: string; persona: string; cle: string }>({ query: "", color: "", persona: "", cle: "" });
+  // Avant de montrer quelque chose (samir, 22/12) : Jarvis regarde ce qui est ouvert, ferme le chat, les notes, la constellation et les
+  // Paramètres, et range dans la barre du bas les fenêtres des demandes d'avant. Restent : une vidéo, une application, un mot de passe, le
+  // chantier en cours. Une phrase en train d'être écrite garde le chat ouvert.
+  const dAvant = useRef(new Set<string>());        // les fenêtres déjà là quand la dernière demande est arrivée
+  const faireLaPlace = (neuves: Set<string>) => {
+    if (TELEPHONE || visiteRef.current) return;
+    const saisie = document.querySelector<HTMLTextAreaElement>("[data-chat] textarea");
+    if (!saisie?.value.trim()) setChat(false);
+    const sujet = (p: PanelSpec) => `${p.id.replace(/-\d+$/, "")}|${p.title || ""}`, arrivent = new Set(panelsRef.current.filter((p) => neuves.has(p.id) && p.title).map(sujet));
+    // La même fenêtre redemandée (« mes mails » trois fois) remplace l'ancienne : jamais trois icônes « Mails » en bas.
+    setFond((f) => f.map((g) => (g.key === "chantier" ? g : { ...g, panels: g.panels.filter((p) => !arrivent.has(sujet(p))) })).filter((g) => g.panels.length));
+    setNotesOuvertes(false); setMonde(null); window.dispatchEvent(new CustomEvent("jarvis-parametres-cmd", { detail: { op: "fermer" } }));
+    const partent = panelsRef.current.filter((p) => dAvant.current.has(p.id) && !neuves.has(p.id) && !estMedia(p) && !estAppli(p) && !p.id.startsWith("pw-") && p.id !== workRef.current);
+    if (partent.length) { versFond(partent.filter((p) => !arrivent.has(sujet(p)))); setPanels((ps) => ps.filter((p) => !partent.some((x) => x.id === p.id))); }
+  };
+  useEffect(() => { if (live.said?.role === "user" && !live.said.text.startsWith("▸")) dAvant.current = new Set(panelsRef.current.map((p) => p.id)); }, [live.said]);
   useEffect(() => {
     // Les messages arrivés depuis le dernier rendu, TOUS et dans l'ordre (sinon seul le dernier était vu).
     for (const m of live.prendreMedias ? live.prendreMedias() : live.media ? [live.media] : []) {
-      const avant = new Set(panelsRef.current.map((p) => p.id));
+      const avant = new Set(panelsRef.current.map((p) => p.id)), corps = new Map(panelsRef.current.map((p) => [p.id, p.body]));
       const montree = traiterMedia(m);
+      const neuves = new Set(panelsRef.current.filter((p) => !corps.has(p.id) || corps.get(p.id) !== p.body).map((p) => p.id));
+      if ((ouvreUneVue(m) || (montree && neuves.size > 0) || panelsRef.current.some((p) => !avant.has(p.id) && !p.id.startsWith("pw-")))) faireLaPlace(neuves);
       // Une fenêtre s'ouvre : la vue plein écran (Maison) laisse la place à l'interface Jarvis, sinon la fenêtre serait
-      // cachée derrière. Pas au rejeu des fenêtres à la reconnexion : personne ne vient de les demander.
-      if (!m.rejeu && (montree || panelsRef.current.some((p) => !avant.has(p.id)))) setVue("jarvis");
+      // cachée derrière.
+      if ((montree || panelsRef.current.some((p) => !avant.has(p.id)))) setVue("jarvis");
     }
   }, [live.media]);
   /** → vrai si le message MONTRE une fenêtre (même déjà ouverte) ; une fenêtre nouvelle est vue par l'appelant. */
@@ -576,10 +586,16 @@ export default function JarvisHolo() {
     else if (m.kind === "notice") setReq((r) => ({ text: r?.text ?? "", answer: String(m.text || "") }));
     else if (m.kind === "focus") { auPremierPlan(String(m.cible || "chantier")); return panelsRef.current.length > 0; }
     else if (m.kind === "visage") { window.dispatchEvent(new CustomEvent("jarvis-visage", { detail: m.montrer !== false })); return false; }
+    else if (m.kind === "constellation") {                // « affiche ta constellation », et la fin du démarrage
+      if (m.montrer === false) { setMonde(null); return false; }
+      setVivante(true); faireLaPlace(new Set()); toutReplier(); setTrace(null); setVue("jarvis"); setMonde(TOUT);
+      return false;
+    }
+    else if (m.kind === "fil_etat") { window.dispatchEvent(new CustomEvent("jarvis-fil", { detail: m })); return false; }   // la timeline
     else if (m.kind === "monde_etat") {                   // ce qu'une source contient, lu par le Core (mondes.py)
       const s = String(m.source || "");
       if (Array.isArray(m.objets)) setContenus((c) => ({ ...c, [s]: { objets: m.objets as Objet[], vide: String(m.erreur || "Rien à montrer."), vue: m.erreur ? { erreur: String(m.erreur) } : (m.vue as ContenuMonde["vue"]) } }));
-      else if (m.apercu) setContenus((c) => (!c[s] ? c : { ...c, [s]: { ...c[s], objets: c[s].objets.map((o) => { const a = m.apercu as Partial<Objet> & { titre?: string }; return o.url !== m.url ? o : { ...o, genre: a.genre || o.genre, image: a.image || "", site: a.site || o.site, texte: a.texte || "", nom: a.titre || o.nom }; }) } }));
+      else if (m.apercu) setContenus((c) => (!c[s] ? c : { ...c, [s]: { ...c[s], objets: c[s].objets.map((o) => { const a = m.apercu as Partial<Objet> & { titre?: string }; return o.url !== m.url ? o : { ...o, genre: a.genre || o.genre, image: a.image || "", date: a.date, site: a.site || o.site, texte: a.texte || "", nom: a.titre || o.nom }; }) } }));
       return false;
     }
     else if (m.kind === "ui_layout") {                    // outil « affichage » : Jarvis range ou ferme UN de ses panneaux
@@ -695,6 +711,7 @@ export default function JarvisHolo() {
       : node.name;
     // Une seule réponse brute à la fois : la nouvelle prend la place de la précédente.
     const montrer = () => {
+    if (vivante && !TELEPHONE && source(r.name).cle === "web") return;   // les pages contactées sont déjà là (Service.tsx)
     const sansRes = panelsRef.current.filter((x) => !x.id.startsWith("res-"));
     if (sansRes.length < panelsRef.current.length) setPanels(sansRes);
     poser([{ id: `res-${r.n}`, zone: "B", width: 440, color: node.color, title: vivante ? source(r.name).nom : titre, subtitle: JARVIS_INFO[node.key]?.role,
@@ -858,8 +875,10 @@ export default function JarvisHolo() {
   const busy = panels.length > 0, vus = effectives(panels, vivante ? seuilLarge.current : 1e9);
   // ── Les mondes (22/12) : une source prend la place de l'orbe et montre ce qu'elle contient. ──
   const [monde, setMonde] = useState<string | null>(null), [affiche, setAffiche] = useState<string | null>(null), [contenus, setContenus] = useState<Record<string, ContenuMonde>>({}), [recentes, setRecentes] = useState<string[]>([]);
+  // Le déroulé d'une demande (Service.tsx) : la famille consultée est au centre, avec sa timeline, ses fenêtres et son résumé.
+  const [trace, setTrace] = useState<Trace | null>(null), appelTrace = useRef(0);
   const mondeRef = useRef(monde); mondeRef.current = monde; 
-  const ouvrirMonde = useCallback((cle: string | null) => { if (cle === "parametres") { window.dispatchEvent(new Event("jarvis-parametres")); setMonde(null); return; } setMonde(cle); if (cle) setChat(false); }, []);   // la place est au monde : le chat se range
+  const ouvrirMonde = useCallback((cle: string | null) => { if (cle === "parametres") { window.dispatchEvent(new Event("jarvis-parametres")); setMonde(null); return; } setMonde(cle); setTrace(null); if (cle) setChat(false); }, []);   // la place est au monde : le chat se range
   const rang = useMemo(() => [...new Set(["maison", "web", ...recentes])].filter((c) => c !== monde).slice(0, 6), [recentes, monde]);
   const demander = (m: string) => (window as any).webkit?.messageHandlers?.jarvis?.postMessage(`graphe:monde ${m}`);
   // Les cartes du monde quitté rentrent d'abord dans leur forme ; celles du nouveau en sortiront.
@@ -881,15 +900,27 @@ export default function JarvisHolo() {
   const [muet, setMuet] = useState(false), vueAvant = useRef(vue);
   useEffect(() => { setMuet(sonsCoupes()); if (new URLSearchParams(window.location.search).get("ws")) (window as any).__bandeSon = bandeSon; }, []);   // faux Core local : les films récupèrent leur bande-son
   useEffect(() => etatSons(vivante ? st : "listening"), [st, vivante]);
+  useEffect(() => { const f = (e: MouseEvent) => { if (e.isTrusted && (e.target as HTMLElement).closest?.("button, [role=button], [role=tab]")) jouer("clic"); }; window.addEventListener("click", f, true); return () => window.removeEventListener("click", f, true); }, []);   // chaque bouton répond d'un petit son
   useEffect(() => { if (vueAvant.current !== vue) jouer("passage", { i: vue === "jarvis" ? 0 : 3 }); vueAvant.current = vue; }, [vue]);
-  // Ce que Jarvis vient de consulter entre dans les mondes ; s'il en consulte un autre pendant qu'on y est, on y passe avec lui.
+  // Une demande : la première famille consultée prend la place de l'orbe ; quand elle a répondu, la suivante lui succède (jamais avant 2,6 s).
+  useEffect(() => {
+    const l = live.appels.filter(estService); if (!l.length || visiteRef.current || TELEPHONE) return;
+    const actives = l.filter((a) => !a.rendu).map((a) => source(a.outil).cle), t = performance.now();
+    if (appelTrace.current !== l[0].n) { appelTrace.current = l[0].n; faireLaPlace(new Set()); }   // ce qui était ouvert avant la demande se range en bas
+    setMonde(null);
+    setTrace((v) => { const suite = v && v.appels[0]?.n === live.appels[0].n; if (!suite) return { cle: source(l[0].outil).cle, question: req?.text || "", appels: live.appels, resume: "", depuis: t };
+      return { ...v, appels: live.appels, ...(actives.length && !actives.includes(v.cle) && t - v.depuis > 2600 ? { cle: actives.at(-1)!, depuis: t } : {}) }; });
+  }, [live.appels]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (req?.answer) setTrace((v) => (v ? { ...v, resume: req.answer, question: req.text || v.question } : v)); }, [req]);
+  useEffect(() => { if (!trace) return; const f = (e: KeyboardEvent) => { if (e.key === "Escape") setTrace(null); }; window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, [trace]);
+  // Ce que Jarvis vient de consulter entre dans les mondes.
   const nAppels = useRef(0);
   useEffect(() => {
     const der = live.appels.at(-1); if (!der) { nAppels.current = 0; return; } const s = source(der.outil);
     if (!parCle(s.cle)) return;
-    if (live.appels.length > nAppels.current) { setRecentes((r) => (r[0] === s.cle ? r : [s.cle, ...r.filter((x) => x !== s.cle)].slice(0, 8))); if (mondeRef.current && s.cle !== "ecran") setMonde(s.cle); }
+    if (live.appels.length > nAppels.current) { setRecentes((r) => (r[0] === s.cle ? r : [s.cle, ...r.filter((x) => x !== s.cle)].slice(0, 8)));  }
     nAppels.current = live.appels.length;
-    const l = live.appels.filter((a) => source(a.outil).cle === "web").flatMap((a) => liens(a.texte)).slice(0, 6);
+    const l = pagesDe(live.appels);
     if (l.length) setContenus((c) => { const avant = new Map((c.web?.objets || []).map((o) => [o.url, o])); if (l.length === avant.size && l.every((x) => avant.has(x.url))) return c;
       l.forEach((x) => { if (!avant.has(x.url)) demander(`apercu ${x.url}`); });
       return { ...c, web: { objets: l.map((x) => avant.get(x.url) || { cle: x.url, genre: "page", nom: x.titre, url: x.url, site: x.url.replace(/^https:\/\/(www\.)?/, "").split("/")[0] }) } }; });
@@ -907,14 +938,16 @@ export default function JarvisHolo() {
   const appels = useMemo(() => live.appels.map((a) => (SCENE_TOOLS.has(a.outil.replace(/^mcp__\w+?__/, "")) ? { ...a, prive: true } : a)), [live.appels]);
   // Maison et Paramètres en orbite (Orbitale.tsx) : ils prennent tout l'écran, avec leur propre orbe ; la Maison ne montre que la maison.
   const enOrbite = (vivante || DISTANT) && !TELEPHONE, maisonSeule = vueMaison && enOrbite, parametresLa = vivante && !TELEPHONE && !!paramEtat.ouvert;
-  const enScene = vivante && !TELEPHONE && vue === "jarvis", enMonde = enScene && !!monde && !visite, cherche = enScene && (live.experts.length > 0 || (st !== "idle" && live.appels.some((a) => !a.rendu)));   // il consulte : les jauges s'effacent
+  const enScene = vivante && !TELEPHONE && vue === "jarvis", enMonde = enScene && !!monde && !visite, service = enScene && !monde && !visite && !parametresLa && !vus.some((p) => p.grand) ? trace : null, cherche = enScene && (live.experts.length > 0 || (st !== "idle" && live.appels.some((a) => !a.rendu)));   // il consulte : les jauges s'effacent
+  const centreS = placeService(geo.W, geo.H, k), rangService = useMemo(() => (trace ? [...new Set(trace.appels.filter(estService).map((a) => source(a.outil).cle))].filter((c) => c !== trace.cle).slice(0, 6) : []), [trace]);
+  const pagesS: Objet[] = service?.cle === "web" ? pagesDe(service.appels).map((x) => contenus.web?.objets.find((o) => o.url === x.url) || { cle: x.url, genre: "page", nom: x.titre, url: x.url }) : [];
   // L'orbe en bas : la même, transformée d'un bloc (elle reste une sphère exacte) ; elle remonte quand la fiche large s'en va.
-  const basse = vue === "jarvis" && !TELEPHONE && ((enMonde && monde !== TOUT) || vus.some((p) => p.grand)), echelle = basse ? 0.4 : 1, cyOrbe = basse ? geo.H - BARRE_BAS - 78 * k : cy;
+  const basse = vue === "jarvis" && !TELEPHONE && ((enMonde && monde !== TOUT) || !!service || vus.some((p) => p.grand)), echelle = basse ? 0.4 : 1, cyOrbe = basse ? geo.H - BARRE_BAS - 78 * k : cy;
   const descente: React.CSSProperties = { transform: `translate(-50%, -50%) translateY(${(cyOrbe - cy).toFixed(1)}px) scale(${echelle})`, transition: "transform 1.4s cubic-bezier(.35,.8,.25,1), box-shadow .4s" };
 
   return (
     <div data-vivante={vivante || undefined} style={{ position: "absolute", inset: 0, overflow: "hidden", userSelect: "none",
-      background: "#060b18", clipPath: decoupe, WebkitClipPath: decoupe }}>
+      background: "var(--jv-lumiere)", clipPath: decoupe, WebkitClipPath: decoupe }}>
       <I18n />
       {/* Fond uni (22/12, demande de samir) : plus d'image ni de halo derrière l'orbe et ses jauges. Les décors demandés passent devant. */}
       <AmbianceBg query={amb.query} color={amb.color} />
@@ -922,7 +955,7 @@ export default function JarvisHolo() {
 
       {!pleinEcran && !parametresLa && <>{/* en vue Maison ou Graphe, la vue prend la place de l'orbe et des jauges */}
       {/* jauges : s'effacent quand la scène a des fenêtres */}
-      <div style={{ position: "absolute", inset: 0, opacity: basse || cherche || enMonde || monteV ? 0 : busy ? 0.12 : 1, transition: "opacity .7s", pointerEvents: "none" }}>
+      <div style={{ position: "absolute", inset: 0, opacity: basse || cherche || enMonde || !!service || monteV ? 0 : busy ? 0.12 : 1, transition: "opacity .7s", pointerEvents: "none" }}>
         <GaugeRing cx={cx} cy={cy} R={R} sys={live.sys} env={live.env} stateColor={sc} compact={TELEPHONE} />
       </div>
 
@@ -935,10 +968,11 @@ export default function JarvisHolo() {
 
       {/* UN CLIC sur l'orbe : ouvre / ferme la fenêtre « Écrire à Jarvis » ; s'il parle ou réfléchit, il s'arrête aussi
           (et la fenêtre s'ouvre pour lui écrire la suite) */}
-      <div role="button" aria-label={enMonde ? "Revenir à Jarvis" : "Écrire à Jarvis / stop"} onClick={() => {
+      <div role="button" aria-label={enMonde || (service && st === "idle") ? "Revenir à Jarvis" : "Écrire à Jarvis / stop"} onClick={() => {
           // Le chat ne s'ouvre que si on le demande : un clic sur l'orbe de l'accueil. Dans un monde, l'orbe ramène, sans l'interrompre.
           if (enMonde) { ouvrirMonde(monde === TOUT ? null : TOUT); return; }
           const busyNow = st === "speaking" || st === "thinking" || st === "listening";
+          if (service && !busyNow) { setTrace(null); return; }
           if (busyNow) (window as any).webkit?.messageHandlers?.jarvis?.postMessage("orb");
           setChat((c) => busyNow ? true : !c);
           setFlash(true); setTimeout(() => setFlash(false), 600);
@@ -950,7 +984,7 @@ export default function JarvisHolo() {
 
       {/* état, sous l'orbe dans l'anneau (pas en vue Maison : l'orbe n'y est pas) */}
       <div style={{ display: pleinEcran ? "none" : undefined, position: "absolute", left: cx, top: cy + R - 52 * k, transform: "translateX(-50%)", zIndex: 3,
-        fontFamily: "ui-monospace, monospace", fontSize: 11, letterSpacing: "0.45em", color: sc, textShadow: `0 0 12px ${sc}`,
+        fontFamily: "ui-monospace, monospace", fontSize: 11, letterSpacing: "0.45em", color: lisible(sc), textShadow: `0 0 12px ${sc}`,
         opacity: basse ? 0 : 1, transition: "color .6s, opacity .4s", whiteSpace: "nowrap" }}>{STATE_LABEL[st]}</div>
 
       {/* coin haut gauche : identité, heure, météo */}
@@ -960,14 +994,14 @@ export default function JarvisHolo() {
           J.A.R.V.I.S{amb.persona && <span style={{ letterSpacing: "0.2em", marginLeft: 6, opacity: 0.85 }}>· {amb.persona.toUpperCase()}</span>}</div>
         {now && <div style={{ fontSize: 34, fontWeight: 200, color: "#f0ede8", marginTop: 10, fontFamily: "system-ui, sans-serif" }}>
           {now.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" })}</div>}
-        {now && <div style={{ fontSize: 10.5, letterSpacing: "0.22em", color: "rgba(240,237,232,0.5)", textTransform: "uppercase", marginTop: 4 }}>
+        {now && <div style={{ fontSize: 10.5, letterSpacing: "0.22em", color: "rgba(240,237,232,0.8)", textTransform: "uppercase", marginTop: 4 }}>
           {now.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })}
           {wx && <span style={{ color: CYAN, marginLeft: 12 }}>{Math.round(wx.t)}°C · {wx.city}</span>}</div>}
       </div>
 
       {/* coin haut droit : la maison */}
       {live.env && !maisonSeule && (
-        <div style={{ position: "absolute", zIndex: 5, display: "flex", fontFamily: "ui-monospace, monospace", color: "rgba(230,243,250,0.6)",
+        <div style={{ position: "absolute", zIndex: 5, display: "flex", fontFamily: "ui-monospace, monospace", color: "rgba(230,243,250,.84)",
           ...(TELEPHONE ? { left: 12, right: 12, bottom: 22, gap: "4px 12px", visibility: chat || vueMaison ? "hidden" as const : undefined, flexWrap: "wrap" as const, justifyContent: "center", fontSize: 9, letterSpacing: "0.14em" }
             : { top: 34, right: 40, gap: 18, fontSize: 10, letterSpacing: "0.2em" }) }}>
           {([["PLEX", live.env.plex], ["MAISON", live.env.ha], ["SERVEUR", live.env.server?.power === "On"]] as [string, boolean | undefined][])
@@ -980,7 +1014,7 @@ export default function JarvisHolo() {
       )}
 
       {/* le thème, annoncé en haut */}
-      {(theme?.title || visite || (chips.length > 0 && !enScene)) && !enMonde && (
+      {(theme?.title || visite || (chips.length > 0 && !enScene)) && !enMonde && !service && !pleinEcran && (
         <div key={theme?.title || "puces"} style={{ position: "absolute", top: 26 * k, left: "50%", transform: "translateX(-50%)", zIndex: 20, textAlign: "center",
           maxWidth: TELEPHONE ? "92vw" : "32vw", pointerEvents: "none", animation: "thIn .8s cubic-bezier(.2,.9,.3,1) both" }}>
           {/* une seule ligne, coupée au besoin : le titre ne déborde jamais sur la barre d'état à droite */}
@@ -988,7 +1022,7 @@ export default function JarvisHolo() {
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             textShadow: `0 0 24px ${theme.color}, 0 0 60px ${theme.color}66` }}>{theme.title}</div>}
           <div style={{ height: 1, margin: "8px auto", width: theme?.title ? "70%" : "40%", background: `linear-gradient(90deg, transparent, ${theme?.color || CYAN}, transparent)` }} />
-          <div style={{ fontSize: 13, color: "rgba(230,243,250,.7)", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <div style={{ fontSize: 13, color: "rgba(230,243,250,.84)", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {visite ? [`${visite.n} / ${visite.total}`, theme?.subtitle].filter(Boolean).join(" · ") : theme?.subtitle}</div>
           {chips.length > 0 && !visite && !enScene && <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 8 }}>
             {chips.map((c) => { const Icon = ICON[c.nodeKey] ?? Brain; return (
@@ -1000,7 +1034,7 @@ export default function JarvisHolo() {
       )}
 
       {/* la conversation en sous-titres : la demande puis la réponse, au même endroit (téléphone : tout est dans le chat) */}
-      {!TELEPHONE && !chat && !(vue === "check" && eclat) && (
+      {!TELEPHONE && !chat && !(vue === "check" && eclat) && !(service && (req?.text ?? service.question) === service.question) && (
         <Paroles qui={heard?.who || ""} demande={heard?.text || ""} reponse={req?.answer || ""} etat={st} largeur={enMonde ? Math.min(2 * demiSaisie, 540 * k) : 2 * demiSaisie} fond={vue !== "jarvis"} ecart={basse && !enMonde ? 105 * k : 0}
           place={enMonde ? { top: Math.max(104, 108 * k) } : basse ? { top: cyOrbe } : vue === "jarvis" ? { top: cy + R + 70 * k } : { bottom: vue === "graphe" ? 130 : vue === "check" ? 24 : 40 }} />
       )}
@@ -1024,7 +1058,7 @@ export default function JarvisHolo() {
                   style={{ cursor: "pointer", fontFamily: "inherit", fontSize: 10, color: "#e6f3fa", background: "transparent", border: "1px solid rgba(255,255,255,.25)", padding: "2px 7px" }}>✕</button>
               </span></div>
             <div style={{ fontSize: 13.5, fontWeight: 500, margin: "6px 0 2px" }}>{cprompt.title}</div>
-            <div style={{ fontSize: 9.5, color: "rgba(230,243,250,.4)", marginBottom: 8 }}>
+            <div style={{ fontSize: 9.5, color: "rgba(230,243,250,.74)", marginBottom: 8 }}>
               {cprompt.file ? `${cprompt.file}.md` : ""}{cprompt.copied ? `${cprompt.file ? " · " : ""}copié dans le presse-papiers` : ""}</div>
             <div style={{ overflowY: "auto", minHeight: 0, flex: "1 1 auto", whiteSpace: "pre-wrap", fontFamily: "ui-monospace, monospace", fontSize: 12,
               lineHeight: 1.5, color: "rgba(230,243,250,.9)", userSelect: "text", borderTop: `1px solid ${OR}33`, paddingTop: 8 }}>{cprompt.text}</div>
@@ -1044,10 +1078,10 @@ export default function JarvisHolo() {
           title={vueMaison ? "Revenir à Jarvis" : "La maison : tous les composants de Home Assistant"}>
           {vueMaison ? "◉ JARVIS" : "⌂ MAISON"}</button>
         {/* au PC seulement, pour le propriétaire (le Core le vérifie) */}
-        {enScene && !visite && <button data-explorer="" aria-pressed={!!monde} onClick={() => ouvrirMonde(monde ? null : TOUT)} style={pastille(monde ? CYAN : "#ffffff")} title={monde ? "Revenir à Jarvis" : "Entrer dans la maison, le web, l'agenda…"}>◎ EXPLORER</button>}
-        {enScene && !visite && <button data-visage-bouton="" aria-pressed={visage} onClick={() => setVisage((v) => !v)} style={pastille(visage ? CYAN : "#ffffff")} title={visage ? "Revenir à l'orbe" : "Montrer son visage"}>◉ VISAGE</button>}
-        {enScene && !DISTANT && <button data-sons="" aria-pressed={!muet} aria-label={muet ? "Remettre les sons" : "Couper les sons"} onClick={() => { couperSons(!muet); setMuet(!muet); }} style={pastille(muet ? "#ffffff" : CYAN)} title={muet ? "Remettre les sons" : "Couper les sons"}>{muet ? "SONS COUPÉS" : "SONS"}</button>}
-        {(!vivante || BANC) && !DISTANT && vue === "jarvis" && <button data-essai="" aria-pressed={vivante} onClick={essayer} style={pastille(vivante ? CYAN : "#ffffff")} title={vivante ? "Revenir à l'interface habituelle" : "Essayer l'interface en constellation"}>✦ ESSAI</button>}
+        {vivante && !TELEPHONE && !visite && !maisonSeule && <button data-explorer="" aria-pressed={enMonde} onClick={() => { if (enMonde) { ouvrirMonde(null); return; } setVue("jarvis"); ouvrirMonde(TOUT); }} style={pastille(enMonde ? CYAN : "#ffffff")} title={enMonde ? "Revenir à Jarvis" : "Tout ce que Jarvis connaît : la maison, l'agenda, le web… (« affiche ta constellation »)"}>✦ CONSTELLATION</button>}
+        {BANC && enScene && !visite && <button data-visage-bouton="" aria-pressed={visage} onClick={() => setVisage((v) => !v)} style={pastille(visage ? CYAN : "#ffffff")} title={visage ? "Revenir à l'orbe" : "Montrer son visage"}>◉ VISAGE</button>}
+        {enScene && !DISTANT && <button data-sons="" aria-pressed={!muet} aria-label={muet ? "Remettre les sons" : "Couper les sons"} onClick={() => { couperSons(!muet); setMuet(!muet); }} style={pastille(muet ? "#ffffff" : CYAN)} title={muet ? "Remettre les sons" : "Couper les sons"}>{muet ? "♪ COUPÉ" : "♪"}</button>}
+        {BANC && !DISTANT && vue === "jarvis" && <button data-essai="" aria-pressed={vivante} onClick={essayer} style={pastille(vivante ? CYAN : "#ffffff")} title={vivante ? "Revenir à l'interface habituelle" : "Essayer l'interface en constellation"}>✦ ESSAI</button>}
         {!DISTANT && !maisonSeule && <button data-observatoire-ouvrir="" onClick={() => setVue((v) => (estObservatoire(v) ? "jarvis" : derniereVue.current))} style={pastille(estObservatoire(vue) ? CYAN : "#ffffff")}
           title={estObservatoire(vue) ? "Revenir à Jarvis" : "L'Observatoire : les liens, le check système et la veille"}>
           {estObservatoire(vue) ? "◉ JARVIS" : `◎ ${OBSERVATOIRE}`}</button>}
@@ -1085,17 +1119,19 @@ export default function JarvisHolo() {
         centre={{ x: cx, y: geo.H * 0.41 }} orbe={{ x: cx, y: cyOrbe }} W={geo.W} H={geo.H} onPret={setDedans} onAgir={agirMonde} />}
       {enScene && !visite && affiche && affiche !== TOUT && !aUneVue(affiche) && <Monde key={affiche} contenu={live.appels.some((a) => !a.rendu && source(a.outil).cle === affiche) && !contenus[affiche] ? null : contenus[affiche] || contenuDe(affiche)} couleur={GLACE} part={affiche !== monde} centre={{ x: cx, y: geo.H * 0.41, r: 162 * k }} W={geo.W} H={geo.H} k={k} haut={Math.max(122, 128 * k)}
         onObjet={(o: Objet) => { const a = o.action || ""; if (a.startsWith("vue:")) setVue(a.slice(4) as Vue); else if (a === "parametres") window.dispatchEvent(new Event("jarvis-parametres")); else if (a.startsWith("dire:")) { (window as any).webkit?.messageHandlers?.jarvis?.postMessage(`ask:${a.slice(5)}`); ouvrirMonde(null); } else if (o.url) (window as any).webkit?.messageHandlers?.jarvis?.postMessage(`graphe:monde ouvrir ${o.url}`); }} />}
-      {enScene && !visite && !parametresLa && <Deploiement monde={monde} ouvert={dedans} rang={rang} onMonde={ouvrirMonde} appels={appels} experts={live.experts} repos={st === "idle"} W={geo.W} H={geo.H} k={k} orbe={{ x: cx, y: cyOrbe, r: 160 * k * echelle }} />}
+      {enScene && !visite && !parametresLa && <Deploiement monde={service ? service.cle : monde} ouvert={dedans} rang={service ? rangService : rang} centre={service ? centreS : null} onMonde={(c) => (service && trace?.appels.some((a) => source(a.outil).cle === c) ? setTrace({ ...trace, cle: c, depuis: performance.now() }) : ouvrirMonde(c))} appels={appels} experts={live.experts} repos={st === "idle"} W={geo.W} H={geo.H} k={k} orbe={{ x: cx, y: cyOrbe, r: 160 * k * echelle }} />}
+      {service && <><Service trace={service} infos={infosDe(service, pagesS, (a) => DISCRETS.has(source(a.outil).cle))} cherche={service.appels.some((a) => !a.rendu && source(a.outil).cle === service.cle)} W={geo.W} H={geo.H} k={k} bas={cyOrbe - 82 * k} onOuvrir={(u) => demander(`ouvrir ${u}`)} />
+        {service.cle === "web" && !(vus.some((p) => p.zone === "R") && vus.some((p) => p.zone !== "R")) && <Monde seul={!vus.length ? null : vus.some((p) => p.zone === "R") ? "L" : "R"} contenu={pagesS.length ? { objets: pagesS } : null} couleur={GLACE} part={false} centre={centreS} W={geo.W} H={geo.H} k={k} haut={Math.max(122, 128 * k)} onObjet={(o) => o.url && demander(`ouvrir ${o.url}`)} />}</>}
       <PersonaEnScene cle={amb.cle} nom={amb.persona} couleur={amb.color} />
 
       {/* Cachées pendant une vue plein écran, jamais démontées : une vidéo continue, et tout est là au retour. */}
-      {vue === "jarvis" && !TELEPHONE && !visite && <Timeline moments={moments} H={geo.H - 150 - BARRE_BAS - 20} ou={ouEst} onRevenir={revenir} />}
+      {vue === "jarvis" && !TELEPHONE && !visite && <Timeline moments={moments} H={geo.H - 150 - BARRE_BAS - 20} ou={ouEst} onRevenir={(id) => { setMonde(null); revenir(id); }} />}
       <div style={{ display: "contents", visibility: vue === "jarvis" && !enMonde ? undefined : "hidden" }}>
       {(() => {
         const commun = { panels: vus, appel, W: geo.W, H: geo.H, cx, cy, k, orbR: protege, reserveBas: basse ? BARRE_BAS + 156 * k : BARRE_BAS, reserveBasL: amb.persona ? 216 : 0, onOrdre: ordonner,
           onFermer: (id: string) => setPanels((ps) => ps.filter((p) => p.id !== id)), onAgrandir: (id: string) => ordonner(id, vus.find((p) => p.id === id)?.grand ? "reduire" : "agrandir"),
           onRanger: (id: string) => { versFond(panelsRef.current.filter((p) => p.id === id)); setPanels((ps) => ps.filter((p) => p.id !== id)); } };
-        return vivante && !TELEPHONE ? <Constellation R={R} orbe={{ y: cyOrbe, e: echelle }} {...commun} /> : <Stage {...commun} />;
+        return vivante && !TELEPHONE ? <Constellation R={R} orbe={service ? { y: centreS.y, e: 1 } : { y: cyOrbe, e: echelle }} centre={service ? centreS : null} {...commun} /> : <Stage {...commun} />;
       })()}
       </div>
 

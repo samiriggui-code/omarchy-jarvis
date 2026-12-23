@@ -141,7 +141,7 @@ function Fenetre({ e, index, onClose }: { e: Etat; index: number; onClose: () =>
             {e.genre === "plex" && e.duree_ms > 0 && <>
               <div style={{ height: 4, background: "rgba(255,255,255,.1)", margin: "10px 0 4px", overflow: "hidden" }}>
                 <div style={{ width: `${pct}%`, height: 4, background: v.c, boxShadow: `0 0 8px ${v.c}`, transition: "width 1s linear" }} /></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 10.5, color: "rgba(230,243,250,.6)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 10.5, color: "rgba(230,243,250,.84)" }}>
                 <span>{hms(position)}</span><span>{hms(e.duree_ms)}</span></div></>}
             {e.statut === "attente" && <div style={{ height: 2, background: "rgba(255,255,255,.08)", marginTop: 10 }}>
               <div style={{ width: `${Math.min(100, (e.ecoule_s / (e.delai_s || 20)) * 100)}%`, height: 2, background: ORANGE, transition: "width 2.4s linear" }} /></div>}

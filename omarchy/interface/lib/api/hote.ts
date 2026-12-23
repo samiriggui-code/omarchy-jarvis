@@ -7,7 +7,6 @@ export const RELAIS = DISTANT ? `${ICI!.origin}/relais` : "http://127.0.0.1:8767
 export const PONT = DISTANT ? `wss://${ICI!.host}/pont` : "ws://127.0.0.1:8767";
 export const REGLAGES = DISTANT ? `${ICI!.origin}/reglages` : "http://127.0.0.1:8772";
 export const MAISON = DISTANT ? "/maison" : `${REGLAGES}/maison`;   // le cockpit : sur le PC, servi par les Paramètres
-export const HOME_ASSISTANT = DISTANT ? `https://${ICI!.hostname}:8775` : "http://127.0.0.1:8123";
 
 /* Téléphone (4/11) : un écran distant dont le petit côté fait moins de 600 px. Chaque écran s'y range en une colonne ;
  * le PC et la tablette gardent leur disposition. Suit les rotations et les changements de taille. */

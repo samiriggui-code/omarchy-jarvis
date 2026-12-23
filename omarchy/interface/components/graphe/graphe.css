@@ -9,15 +9,15 @@
 /* Opacité seule : React Flow mesure les attaches des liens pendant l'entrée, une échelle les décalerait pour de bon. */
 .gr-neuve { animation: grEntre .55s ease-out both; }
 @keyframes grEntre { from { opacity: 0; } }
-.gr-entete { display: flex; align-items: center; gap: 8px; height: 26px; white-space: nowrap; font: 10px ui-monospace, monospace; letter-spacing: .14em; color: rgba(230, 243, 250, .6); }
+.gr-entete { display: flex; align-items: center; gap: 8px; height: 26px; white-space: nowrap; font: 10px ui-monospace, monospace; letter-spacing: .14em; color: rgba(230, 243, 250, .84); }
 .gr-pastille { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: #fff;
   background: color-mix(in srgb, var(--c) 72%, #04070d); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 45%, transparent); }
 .gr-quand { margin-left: auto; letter-spacing: .04em; }
 .gr-entete + .gr-titre { margin-top: 8px; }
 .gr-titre { font-size: 14px; font-weight: 600; line-height: 19px; display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; }
-.gr-sous { margin-top: 3px; font-size: 12px; line-height: 17px; color: rgba(230, 243, 250, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gr-extrait { margin-top: 7px; font-size: 12px; line-height: 17px; color: rgba(230, 243, 250, .74); display: -webkit-box; -webkit-line-clamp: 2;
+.gr-sous { margin-top: 3px; font-size: 12px; line-height: 17px; color: rgba(230, 243, 250, .84); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-extrait { margin-top: 7px; font-size: 12px; line-height: 17px; color: rgba(230, 243, 250, .84); display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; }
 .gr-personne { display: flex; align-items: center; gap: 12px; }
 .gr-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 600 14px system-ui, sans-serif; color: var(--c);
@@ -26,7 +26,7 @@
 .gr-projet .gr-avatar { border-radius: 11px; color: #fff; background: color-mix(in srgb, var(--c) 62%, #04070d); }
 .gr-avatar.gr-petit { width: 24px; height: 24px; border-width: 1px; font-size: 9.5px; }
 .gr-de { overflow: hidden; text-overflow: ellipsis; font: 600 12px system-ui, sans-serif; letter-spacing: 0; color: rgba(230, 243, 250, .86); }
-.gr-pied { display: flex; gap: 14px; margin-top: 10px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .08); font: 11.5px/16px system-ui, sans-serif; color: rgba(230, 243, 250, .78); }
+.gr-pied { display: flex; gap: 14px; margin-top: 10px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .08); font: 11.5px/16px system-ui, sans-serif; color: rgba(230, 243, 250, .84); }
 .gr-pied span { display: flex; align-items: center; gap: 5px; }
 .gr-ligne { display: flex; align-items: flex-start; gap: 11px; }
 .gr-fichier { display: grid; place-items: center; flex: none; width: 34px; height: 36px; border-radius: 8px; font: 700 10px system-ui, sans-serif; color: var(--c);
@@ -34,7 +34,7 @@
 .gr-etat { padding: 2px 8px; border-radius: 10px; font: 11px system-ui, sans-serif; letter-spacing: 0; color: #f7d154; background: rgba(247, 209, 84, .14); }
 .gr-etat.gr-bien { color: #4ade9b; background: rgba(74, 222, 155, .14); }
 .gr-etat.gr-mal { color: #ff8f8f; background: rgba(255, 143, 143, .15); }
-.gr-espace-etat { margin-left: auto; color: rgba(230, 243, 250, .7); background: rgba(255, 255, 255, .08); }
+.gr-espace-etat { margin-left: auto; color: rgba(230, 243, 250, .84); background: rgba(255, 255, 255, .08); }
 .gr-espace-ouvert { color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
 .gr-espace .gr-pied { align-items: center; }
 .gr-rappeler { margin-left: auto; padding: 4px 13px; border-radius: 14px; cursor: pointer; font: 600 11.5px/17px system-ui, sans-serif; color: #f2f5ff;
@@ -57,7 +57,7 @@
 .gr-voisine:hover { background: rgba(255, 255, 255, .11); }
 .gr-voisine svg { flex: none; }
 .gr-voisine span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gr-voisine em { font-style: normal; font-size: 11px; color: rgba(230, 243, 250, .5); }
+.gr-voisine em { font-style: normal; font-size: 11px; color: rgba(230, 243, 250, .74); }
 .gr-vue .react-flow__handle { width: 6px; height: 6px; border: 0; opacity: 0; }
 .gr-lien .react-flow__edge-path { stroke: color-mix(in srgb, var(--c) 42%, #71869a); stroke-width: 1.3; opacity: .72; transition: opacity .2s; }
 .gr-lien circle { fill: var(--c); transition: opacity .2s; }

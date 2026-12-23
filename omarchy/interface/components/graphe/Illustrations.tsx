@@ -91,7 +91,7 @@ export function Illustrations({ illustration, bouton }: { illustration: Illustra
                 background: "rgba(255,255,255,.03)" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: MONO, fontSize: 11.5, letterSpacing: ".12em", color: "#e6f3fa" }}>{(NOMS[s.sujet] || s.sujet).toUpperCase()}</div>
-                  <div style={{ fontFamily: "system-ui, sans-serif", fontSize: 11.5, color: "rgba(230,243,250,.55)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                  <div style={{ fontFamily: "system-ui, sans-serif", fontSize: 11.5, color: "rgba(230,243,250,.84)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                     title={s.quoi}>{enCours ? "je dessine…" : depuis(m.fait)}</div>
                   {modes(s).length > 1 && (
                     <div data-modes="" style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 5 }}>
@@ -106,7 +106,7 @@ export function Illustrations({ illustration, bouton }: { illustration: Illustra
                 <button style={{ ...bouton, padding: "4px 10px", opacity: encours ? 0.5 : 1 }} disabled={!!encours} onClick={() => dessiner(s.sujet, m.mode)}>
                   {m.fait ? "↻" : "DESSINER"}</button>
               </div>); })}
-            {!sujets.length && <div style={{ fontFamily: "system-ui, sans-serif", fontSize: 12.5, color: "rgba(230,243,250,.6)", padding: 6 }}>Liste des sujets…</div>}
+            {!sujets.length && <div style={{ fontFamily: "system-ui, sans-serif", fontSize: 12.5, color: "rgba(230,243,250,.84)", padding: 6 }}>Liste des sujets…</div>}
             {erreur && <div role="alert" style={{ fontFamily: "system-ui, sans-serif", fontSize: 12.5, color: "#ff9f9f", padding: 6 }}>{erreur}</div>}
           </div>)}
       </div>
@@ -115,7 +115,7 @@ export function Illustrations({ illustration, bouton }: { illustration: Illustra
         <div data-illustration={vue.nom} style={{ position: "absolute", inset: "112px 0 0 0", zIndex: 8, display: "flex", flexDirection: "column", background: "rgba(3,6,14,.94)", borderTop: "1px solid rgba(125,211,252,.18)" }}>{/* sous l'heure et les boutons de l'interface */}
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 24px", fontFamily: MONO, fontSize: 11, letterSpacing: ".16em", color: "#e6f3fa" }}>
             <span style={{ color: "rgba(125,211,252,.9)" }}>◈ ILLUSTRATION</span><span>{vue.titre.toUpperCase()}</span>
-            {encours && <span style={{ color: "rgba(230,243,250,.55)" }}>· je redessine…</span>}
+            {encours && <span style={{ color: "rgba(230,243,250,.84)" }}>· je redessine…</span>}
             <button style={{ ...bouton, marginLeft: "auto", opacity: encours ? 0.5 : 1 }} disabled={!!encours} onClick={() => dessiner(vue.sujet, vue.mode)}>↻ REDESSINER</button>
             <button style={bouton} onClick={() => setVue(null)}>✕ GRAPHE</button>
           </div>

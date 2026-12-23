@@ -25,3 +25,7 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* Le fond de toute l'interface, réglé ici seulement (samir, 22/12 : « trop sombre ») : un bleu nuit lumineux, plus clair derrière l'orbe.
+   --jv-fond : la couleur unie équivalente, pour ce qui se détache du fond (ombre des mots, contours). */
+:root { --jv-fond: #152d50; --jv-lumiere: radial-gradient(ellipse 78% 82% at 50% 48%, #2c5489 0%, #1d3d69 42%, #132a4b 100%) #152d50; }

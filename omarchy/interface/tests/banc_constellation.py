@@ -88,15 +88,15 @@ def gestion(c, core, sortie: Path, verifier, libres, souris, tour) -> None:
     # La timeline du bord gauche : elle s'ouvre à l'approche ; un clic revient sur une fiche fermée.
     ordre("fermer", petite[0])
     r = c.js("(() => { const r = document.querySelector('[data-timeline]').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
-    verifier(r and r[2] < 30, "la timeline tient dans la marge au repos", r)
+    verifier(r and 44 <= r[2] < 60, "au repos, la timeline est assez large pour être visée, et tient dans la marge", r)
     c.appel("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": 12, "y": r[1] + r[3] - 30})
-    time.sleep(0.8)
+    time.sleep(1.2)
     capture(c, None, sortie / "11b-timeline.png")
     sel = f"[data-moment=\"{petite[0]}\"]"
     verifier("fermée" in str(c.js(f"document.querySelector('{sel}')?.innerText")), "elle montre les fiches de l'heure, même fermées", c.js("document.querySelector('.tl-liste')?.innerText"))
     p = c.js(f"(() => {{ const r = document.querySelector('{sel}').getBoundingClientRect(); return [r.left + 60, r.top + 20]; }})()")
-    for x in (60, 100, p[0]):
-        c.appel("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": p[1] if x > 100 else r[1] + r[3] - 30})
+    for x in (40, 80, p[0]):
+        c.appel("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": p[1]})
         time.sleep(0.1)
     souris("mousePressed", *p)
     souris("mouseReleased", *p)
@@ -181,7 +181,9 @@ def main() -> None:
         verifier(len(b) == 1, "une demande : une carte", b)
         tour("Et mon programme ?", AGENDA, "Trois rendez-vous, le premier à dix heures trente.")
         time.sleep(0.6)
-        tour("Montre la consommation.", CHIFFRES, "Samedi a été le jour le plus gourmand.")
+        # Une demande qui ouvre plusieurs fenêtres les garde ensemble ; celle d'avant est rangée (22/12).
+        core.send({"t": "media", **MAILS})
+        core.send({"t": "media", **CHIFFRES})
         time.sleep(4)
         b = c.js(BOITES) or []
         capture(c, None, sortie / "3-plusieurs.png")

@@ -18,6 +18,7 @@ import http.server
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -111,7 +112,12 @@ class Chromium:
 
     def fermer(self) -> None:
         self.proc.terminate()
-        self.proc.wait(5)
+        try:
+            self.proc.wait(5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait(5)
+        shutil.rmtree(self.profil, ignore_errors=True)      # 150 Mo par passage : 276 profils ont rempli /tmp le 22/12
 
 
 def cpu_ticks(pids: list[int]) -> int:

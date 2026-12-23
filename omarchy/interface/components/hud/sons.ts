@@ -4,8 +4,8 @@
  * gamme (la mineur pentatonique) : quoi qu'il arrive ensemble, ça s'accorde.
  * Discrets par principe : muets quand Jarvis écoute (son micro est ouvert), plus bas quand il parle et la nuit ; coupés d'un bouton.
  */
-export type Son = "jaillir" | "trouver" | "aspirer" | "centre" | "carte" | "familles" | "ranger" | "passage";
-type Reglage = { cote?: number; i?: number };   // cote : −1 gauche, 1 droite ; i : la note de la gamme
+export type Son = "jaillir" | "trouver" | "aspirer" | "centre" | "carte" | "familles" | "ranger" | "passage" | "clic";
+type Reglage = { cote?: number; i?: number; ecoute?: boolean };   // cote : −1 gauche, 1 droite ; i : la note de la gamme ; ecoute : s'entend, plus bas, même quand Jarvis écoute (le check)
 const GAMME = [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98], note = (i: number) => GAMME[((i % GAMME.length) + GAMME.length) % GAMME.length], CLE = "jarvis-sons";
 let ctx: AudioContext | null = null, sortie: GainNode | null = null, etat = "idle", coupe = false, souffle: AudioBuffer | null = null; const dernier: Partial<Record<Son, number>> = {};
 
@@ -26,6 +26,7 @@ function poser(c: BaseAudioContext, vers: AudioNode, son: Son, t: number, { cote
   else if (son === "carte") cloche(note(i + 2), 0.085, 0.42);
   else if (son === "familles") { vent(200, 1900, 0.9, 0.2, 0.8, 1.9); for (let k = 0; k < 10; k++) cloche(note(k), 0.05, 1.3, t + 0.35 + k * 0.085); [110, 220].forEach((f) => onde("triangle", f, f, 0.1, 0.8, 2.6)); }
   else if (son === "ranger") { vent(1500, 240, 2, 0.24, 0.3, 0.6); onde("sine", 84, 50, 0.34, 0.01, 0.34, t + 0.52); }
+  else if (son === "clic") { onde("sine", 1320, 880, 0.12, 0.003, 0.07); }
   else if (son === "passage") { vent(420, 1500, 1.1, 0.16, 0.22, 0.6); cloche(note(i), 0.06, 0.6, t + 0.2); }
 }
 const nuit = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
@@ -36,12 +37,12 @@ export const couperSons = (v: boolean) => { coupe = v; try { localStorage.setIte
 export const etatSons = (e: string) => { etat = e; if (e === "listening" && sortie && ctx) sortie.gain.setTargetAtTime(0, ctx.currentTime, 0.04); };
 
 export function jouer(son: Son, r: Reglage = {}) {
-  if (typeof window === "undefined") return; const t = performance.now(), ecart = son === "carte" ? 35 : son === "jaillir" || son === "trouver" ? 90 : 260;
-  if (coupe || etat === "listening" || document.hidden || t - (dernier[son] ?? -1e9) < ecart) return; dernier[son] = t;
+  if (typeof window === "undefined") return; const t = performance.now(), ecart = son === "carte" || son === "clic" ? 35 : son === "jaillir" || son === "trouver" ? 90 : 260;
+  if (coupe || (etat === "listening" && !r.ecoute) || document.hidden || t - (dernier[son] ?? -1e9) < ecart) return; dernier[son] = t;
   const j = (window as unknown as { __jarvisSons?: { son: Son; t: number; r: Reglage }[] }); (j.__jarvisSons ||= []).push({ son, t, r }); if (j.__jarvisSons.length > 200) j.__jarvisSons.shift();   // la bande-son des films, et les tests
   try {
     if (!ctx) { ctx = new AudioContext(); const l = ctx.createDynamicsCompressor(); l.threshold.value = -16; l.ratio.value = 8; sortie = ctx.createGain(); sortie.connect(l); l.connect(ctx.destination); }
-    if (ctx.state === "suspended") void ctx.resume(); sortie!.gain.cancelScheduledValues(ctx.currentTime); sortie!.gain.setTargetAtTime((etat === "speaking" ? 0.2 : 0.55) * (nuit() ? 0.45 : 1), ctx.currentTime, 0.02); poser(ctx, sortie!, son, ctx.currentTime + 0.01, r);
+    if (ctx.state === "suspended") void ctx.resume(); sortie!.gain.cancelScheduledValues(ctx.currentTime); sortie!.gain.setTargetAtTime((etat === "speaking" ? 0.2 : etat === "listening" ? 0.18 : 0.55) * (nuit() ? 0.45 : 1), ctx.currentTime, 0.02); poser(ctx, sortie!, son, ctx.currentTime + 0.01, r);
   } catch { /* pas de sortie audio : l'image suffit */ }
 }
 /** La bande-son d'une suite de sons (films) : gauche et droite, 44,1 kHz. */

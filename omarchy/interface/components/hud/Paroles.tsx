@@ -35,7 +35,7 @@ export default function Paroles({ qui, demande, reponse, etat, place, largeur, f
     const cote = (g: boolean): React.CSSProperties => ({ position: "absolute", top: 0, transform: "translateY(-50%)", [g ? "right" : "left"]: ecart, width: "min(480px, 32vw)", textAlign: g ? "right" : "left", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.4, textWrap: "balance", animation: "hoIn .45s ease-out" });
     return (
       <div data-paroles="" data-cotes="" style={{ position: "absolute", left: "50%", ...place, width: 0, zIndex: 21, fontFamily: "system-ui, sans-serif", opacity: visible ? 1 : 0, pointerEvents: "none", transition: "opacity .8s ease" }}>
-        {demande && <div key={demande} data-demande="" style={{ ...cote(true), fontSize: 16, color: "rgba(230,243,250,.72)" }}><span style={{ color: CYAN, marginRight: 8 }}>{qui || "Vous"}</span>{demande}</div>}
+        {demande && <div key={demande} data-demande="" style={{ ...cote(true), fontSize: 16, color: "rgba(230,243,250,.84)" }}><span style={{ color: CYAN, marginRight: 8 }}>{qui || "Vous"}</span>{demande}</div>}
         {reponse && <div key={reponse} data-reponse="" style={{ ...cote(false), fontSize: 17, color: "#f3f8fb" }}>{reponse}</div>}
       </div>);
   }

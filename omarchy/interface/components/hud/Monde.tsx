@@ -9,7 +9,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import "./monde.css";
 import { jouer } from "./sons";
 
-export type Objet = { cle: string; genre: string; nom: string; etat?: string; detail?: string; actif?: boolean; valeur?: number | null; consigne?: number | null; bas?: number | null; haut?: number | null; url?: string; site?: string; image?: string; texte?: string; action?: string };   // action : « vue:… », « parametres » ou « dire:… » (une phrase adressée à Jarvis)
+export type Objet = { cle: string; genre: string; nom: string; etat?: string; detail?: string; actif?: boolean; valeur?: number | null; consigne?: number | null; bas?: number | null; haut?: number | null; url?: string; site?: string; image?: string; texte?: string; action?: string; date?: string };   // action : « vue:… », « parametres » ou « dire:… » (une phrase adressée à Jarvis)
 export type ContenuMonde = { objets: Objet[]; vide?: string; vue?: Record<string, unknown> };   // vue : la forme propre à une grande famille (components/familles)
 export const SORTIE_MONDE = 560;   // ms : les cartes rentrent dans la forme avant qu'elle ne parte
 
@@ -43,17 +43,18 @@ function Dedans({ o }: { o: Objet }) {
   return <div className="mn-t"><b className="long">{o.nom}</b>{o.etat && <span className={o.actif ? "vif" : ""}>{o.etat}</span>}{o.detail && <small>{o.detail}</small>}</div>;
 }
 
-export default function Monde({ contenu, couleur, part, centre, W, H, k, haut, onObjet }: {
+export default function Monde({ contenu, couleur, part, centre, W, H, k, haut, seul, onObjet }: {
   contenu: ContenuMonde | null; couleur: string; part: boolean;       // part : les cartes rentrent
   centre: { x: number; y: number; r: number }; W: number; H: number; k: number; haut: number;
+  seul?: "L" | "R" | null;             // une fiche tient l'autre côté : toutes les cartes de celui-ci
   onObjet: (o: Objet) => void;
 }) {
   // Une goutte par carte, au moment où elle sort de la forme.
   const nb = contenu?.objets.length || 0;
   useEffect(() => { if (part || !nb) return; const m = Array.from({ length: Math.min(12, nb) }, (_, i) => setTimeout(() => jouer("carte", { i, cote: i % 2 ? 0.6 : -0.6 }), 1250 + i * 100)); return () => m.forEach(clearTimeout); }, [nb, part]);
   if (!contenu) return null;
-  const web = contenu.objets.some((o) => ["page", "video", "image"].includes(o.genre)), gens = contenu.objets.some((o) => o.genre === "personne"), liste = contenu.objets.slice(0, web ? 6 : gens ? 12 : 8), l = Math.max(210, Math.min(web ? 360 : 300, W * (web ? 0.185 : 0.15))), bas = H - 250 * k;
-  const places = liste.map((o, i) => { const g = i % 2 === 0, rang = i >> 1, n = Math.ceil((liste.length - (g ? 0 : 1)) / 2), y = haut + ((rang + 0.5) * (bas - haut)) / Math.max(1, n), loin = n > 4 ? (rang % 2 ? 0.415 : 0.245) : rang % 2 === (g ? 0 : 1) ? 0.375 : 0.305, x = W / 2 + (g ? -1 : 1) * Math.min(W * loin, W / 2 - l / 2 - 44); return { o, x, y, g, i }; });
+  const web = contenu.objets.some((o) => ["page", "video", "image"].includes(o.genre)), gens = contenu.objets.some((o) => o.genre === "personne"), liste = contenu.objets.slice(0, seul ? 4 : web ? 6 : gens ? 12 : 8), l = Math.max(210, Math.min(web ? 360 : 300, W * (web ? 0.185 : 0.15))), bas = H - 250 * k;
+  const places = liste.map((o, i) => { const g = seul ? seul === "L" : i % 2 === 0, rang = seul ? i : i >> 1, n = seul ? liste.length : Math.ceil((liste.length - (g ? 0 : 1)) / 2), y = haut + ((rang + 0.5) * (bas - haut)) / Math.max(1, n), loin = n > 4 ? (rang % 2 ? 0.415 : 0.245) : rang % 2 === (g ? 0 : 1) ? 0.375 : 0.305, x = W / 2 + (g ? -1 : 1) * Math.min(W * loin, W / 2 - l / 2 - 44); return { o, x, y, g, i }; });
   return (
     <div className="mn" data-monde="" data-part={part || undefined} style={{ ["--c" as string]: couleur }}>
       <svg aria-hidden="true">{places.map(({ o, x, y, g, i }) => { const a = Math.atan2(y - centre.y, x - centre.x), px = centre.x + Math.cos(a) * centre.r * 1.18, py = centre.y + Math.sin(a) * centre.r * 1.05, qx = x + ((g ? 1 : -1) * l) / 2, m = (qx - px) * 0.5, d = `M${px.toFixed(1)} ${py.toFixed(1)}C${(px + m).toFixed(1)} ${py.toFixed(1)} ${(qx - m).toFixed(1)} ${y.toFixed(1)} ${qx.toFixed(1)} ${y.toFixed(1)}`; return <g key={o.cle} style={{ ["--i" as string]: i }} className={o.actif || web ? "vif" : ""}><path className="mn-fil" d={d} pathLength={100} /><path className="mn-lum" d={d} pathLength={100} /><circle cx={qx} cy={y} r={3.6} /></g>; })}</svg>

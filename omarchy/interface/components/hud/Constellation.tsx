@@ -22,7 +22,8 @@ type Etat = { x: number; y: number; vx: number; vy: number; a: number; part: num
 /** Le mot du fil : ce que cette fenêtre est pour la demande. */
 const mot = (id: string) => (/^md-|^live-/.test(id) ? "lecture" : /^res-/.test(id) ? "trouvé" : /^mail|^gm/.test(id) ? "reçu" : /^ag-/.test(id) ? "prévu" : /^wx/.test(id) ? "météo" : /^term|^wf/.test(id) ? "en cours" : /^lib/.test(id) ? "à choisir" : /^pw-/.test(id) ? "à vous" : "");
 
-export default function Constellation({ panels, W, H, cx, cy, k, orbR, R, reserveBas, reserveBasL = 0, orbe: bas, appel, onFermer, onRanger, onAgrandir, onOrdre }: {
+export default function Constellation({ panels, W, H, cx, cy, k, orbR, R, reserveBas, reserveBasL = 0, orbe: bas, centre = null, appel, onFermer, onRanger, onAgrandir, onOrdre }: {
+  centre?: { x: number; y: number; r: number } | null;   // pendant un service : les fenêtres sortent de la forme qui a pris la place de l'orbe
   orbe: { y: number; e: number }; appel: Appel | null; onOrdre: (id: string, op: string) => void;   // où l'orbe se tient, et son échelle
   panels: PanelSpec[]; W: number; H: number; cx: number; cy: number; k: number; orbR: number; R: number; reserveBas: number; reserveBasL?: number;
   onFermer: (id: string) => void; onRanger: (id: string) => void; onAgrandir: (id: string) => void;
@@ -51,12 +52,13 @@ export default function Constellation({ panels, W, H, cx, cy, k, orbR, R, reserv
   // Le mouvement : chaque carte rejoint sa place comme tirée par un ressort. La boucle s'arrête quand plus rien ne bouge.
   const boite = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null), cartes = useRef(new Map<string, HTMLDivElement>()), etats = useRef(new Map<string, Etat>()), tirees = useRef(new Map<string, { x: number; y: number }>()), raf = useRef(0), avant = useRef(0), prise = useRef<string | null>(null), proche = useRef<string | null>(null);
   const orbeIci = useRef({ x: cx, y: cy, r: R }), signature = useRef("");
-  const vue = useRef({ montrees, geo, colW, colZ, autres, basse: bas.e < 1, W, H, cx, cy, R, k, reserveBas, reserveBasL, visibles }); vue.current = { montrees, geo, colW, colZ, autres, basse: bas.e < 1, W, H, cx, cy, R, k, reserveBas, reserveBasL, visibles };
+  const vue = useRef({ montrees, geo, colW, colZ, autres, basse: bas.e < 1, W, H, cx, cy, R, k, reserveBas, reserveBasL, visibles, centre }); vue.current = { montrees, geo, colW, colZ, autres, basse: bas.e < 1, W, H, cx, cy, R, k, reserveBas, reserveBasL, visibles, centre };
   const pas = useCallback((now: number) => {
     const V = vue.current, dt = Math.min(0.034, Math.max(0.001, (now - avant.current) / 1000)), calme = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches; avant.current = now; let bouge = !!prise.current;
     // L'orbe, là où elle est vraiment à cet instant (elle descend et remonte) : les fils et les cartes partent d'elle.
-    const O = orbeIci.current, ob = document.querySelector("[data-orbe-boite]")?.getBoundingClientRect();
+    const O = orbeIci.current, ob = V.centre ? null : document.querySelector("[data-orbe-boite]")?.getBoundingClientRect();
     if (ob?.width) { const n = { x: ob.left + ob.width / 2, y: ob.top + ob.height / 2, r: (V.R * ob.width) / (480 * V.k) }; if (Math.abs(n.y - O.y) + Math.abs(n.r - O.r) > 0.3) bouge = true; Object.assign(O, n); }
+    if (V.centre) { if (O.y !== V.centre.y) bouge = true; Object.assign(O, { x: V.centre.x, y: V.centre.y, r: V.centre.r / 0.66 }); }
     const h = (id: string) => cartes.current.get(id)?.offsetHeight || 0, l = (id: string) => cartes.current.get(id)?.offsetWidth || 0;
     V.visibles.forEach((p) => {
       const el = cartes.current.get(p.id), m = V.montrees.get(p.id); if (!el) return;

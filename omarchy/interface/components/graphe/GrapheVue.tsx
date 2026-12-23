@@ -140,7 +140,7 @@ function Vue({ etat: recu, orbe, onJarvis, illustration, veille, onVeille }: Pro
         <Background gap={30} size={1} color="rgba(125,211,252,.13)" />
       </ReactFlow>
 
-      <div style={{ position: "absolute", left: 40, bottom: 34, display: "flex", alignItems: "center", gap: 10, fontFamily: MONO, fontSize: 11, letterSpacing: ".14em", color: "rgba(230,243,250,.6)" }}>
+      <div style={{ position: "absolute", left: 40, bottom: 34, display: "flex", alignItems: "center", gap: 10, fontFamily: MONO, fontSize: 11, letterSpacing: ".14em", color: "rgba(230,243,250,.84)" }}>
         {!!etat?.noeuds.length && <>{choisie && <button data-recul="" style={{ ...bouton, borderColor: "rgba(125,211,252,.6)" }} onClick={reculer}>ZOOM ARRIÈRE</button>}
           <button style={bouton} onClick={() => { recadrer.current = true; toutVoir(); placer(null); post("graphe:ranger"); }}>RANGER</button>
           <button style={bouton} onClick={() => { recul.current = null; if (proche.current) toutVoir(); else fitView(CADRE); }}>TOUT VOIR</button>
@@ -155,7 +155,7 @@ function Vue({ etat: recu, orbe, onJarvis, illustration, veille, onVeille }: Pro
             <Icone size={15} /></button>); })}
       </div>}
       {(vide || !etat) && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-        <div style={{ textAlign: "center", color: "rgba(230,243,250,.75)", fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: 1.7 }}>
+        <div style={{ textAlign: "center", color: "rgba(230,243,250,.84)", fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: 1.7 }}>
           {!etat ? "Lecture du graphe…" : etat.refus || <>Le graphe est vide.<br />Demandez : « fais le graphe de mes cinq derniers mails ».</>}</div></div>}
 
       {carte && g && (
@@ -164,7 +164,7 @@ function Vue({ etat: recu, orbe, onJarvis, illustration, veille, onVeille }: Pro
           <div style={{ display: "flex", alignItems: "center", fontFamily: MONO, fontSize: 10.5, letterSpacing: ".16em", color: g.couleur }}>{g.nom}
             <button aria-label="Fermer" onClick={toutVoir} style={{ ...bouton, marginLeft: "auto", padding: "3px 9px" }}>✕</button></div>
           <div style={{ marginTop: 8, fontSize: 17, fontWeight: 600, lineHeight: 1.35 }}>{carte.titre}</div>
-          <div style={{ marginTop: 4, fontSize: 12.5, color: "rgba(230,243,250,.6)" }}>{[carte.sous_titre, carte.quand].filter(Boolean).join(" · ")}</div>
+          <div style={{ marginTop: 4, fontSize: 12.5, color: "rgba(230,243,250,.84)" }}>{[carte.sous_titre, carte.quand].filter(Boolean).join(" · ")}</div>
           {carte.resume && <p style={{ margin: "12px 0 0", fontSize: 13.5, lineHeight: 1.55 }}>{carte.resume}</p>}
           {!!proches?.length && <div style={{ marginTop: 14, display: "grid", gap: 6 }}>
             {proches.map(({ carte: v, relation }) => { const { Icone, couleur } = genre(v.type); return (

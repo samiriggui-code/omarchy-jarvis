@@ -40,8 +40,6 @@ import espace_ecrans  # noqa: E402
 import hypr_ipc  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "out"
-# Sentinelle 3D de l'écran de démarrage : usage privé, hors dépôt (voir SentinelleGLB.tsx).
-ASSETS_PRIVES = Path(os.environ.get("JARVIS_ASSETS_PRIVES", Path.home() / "Projects/jarvis-assets/sentinelle"))
 PORT = int(os.environ.get("JARVIS_UI_PORT", "8768"))
 SOCK = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "jarvis" / "orb.sock"
 HIDE_AFTER_S = 4.0   # repos → disparition (laisse finir la dernière phrase)
@@ -92,8 +90,7 @@ CSP = "; ".join((
 
 
 class _Handler(http.server.SimpleHTTPRequestHandler):
-    """/prive/… est lu dans ASSETS_PRIVES (modèles à usage privé, hors dépôt, jamais copiés dans out/).
-    /_pont dit si le pont du Core écoute : l'interface n'ouvre son WebSocket qu'à ce moment (lib/api/pont.ts), sinon
+    """/_pont dit si le pont du Core écoute : l'interface n'ouvre son WebSocket qu'à ce moment (lib/api/pont.ts), sinon
     chaque tentative pendant un redémarrage du Core s'écrit « Connection refused » dans la console."""
 
     def do_GET(self) -> None:
@@ -106,13 +103,6 @@ class _Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(corps)
             return
         super().do_GET()
-
-    def translate_path(self, path: str) -> str:
-        chemin = path.split("?", 1)[0].split("#", 1)[0]
-        if chemin.startswith("/prive/"):
-            cible = (ASSETS_PRIVES / chemin[len("/prive/"):]).resolve()
-            return str(cible) if cible.is_relative_to(ASSETS_PRIVES.resolve()) else str(ASSETS_PRIVES / "_interdit_")
-        return super().translate_path(path)
 
     def end_headers(self) -> None:
         # La page d'accueil et les données sont REVÉRIFIÉES à chaque chargement : sinon WebKit gardait une ancienne
@@ -188,7 +178,7 @@ def dnd_on() -> bool:
 _HUSH_JS = ("document.querySelectorAll('video,audio').forEach(v=>{try{v.pause()}catch(e){}});"
             "document.querySelectorAll('iframe').forEach(f=>{try{if(/youtube|youtu\\.be|plex|vimeo|dailymotion|soundcloud|spotify/i.test(f.src))f.src='about:blank';"
             "else f.contentDocument&&f.contentDocument.querySelectorAll('video,audio').forEach(v=>v.pause())}catch(e){}});"
-            "window.dispatchEvent(new Event('jarvis-silence'))")
+            "")
 
 # ✋ / ✊ : pause et reprise SANS rien perdre. Les vidéos et sons de la page (et des iframes du même site) sont mis en pause
 # et marqués ; les lecteurs YouTube intégrés reçoivent la commande de leur API (s'ils l'acceptent). La reprise ne relance
@@ -198,13 +188,13 @@ _PAUSE_JS = ("(function(){const m=e=>{try{if(!e.paused){e.pause();e.dataset.jarv
              "document.querySelectorAll('iframe').forEach(f=>{try{if(/youtube/i.test(f.src)){f.contentWindow.postMessage("
              "JSON.stringify({event:'command',func:'pauseVideo',args:''}),'*');f.dataset.jarvisPaused='1'}"
              "else f.contentDocument&&f.contentDocument.querySelectorAll('video,audio').forEach(m)}catch(_){}});"
-             "window.dispatchEvent(new Event('jarvis-pause'))})()")
+             "})()")
 _PLAY_JS = ("(function(){const r=e=>{try{if(e.dataset.jarvisPaused){delete e.dataset.jarvisPaused;e.play()}}catch(_){}};"
             "document.querySelectorAll('video,audio').forEach(r);"
             "document.querySelectorAll('iframe').forEach(f=>{try{if(f.dataset.jarvisPaused&&/youtube/i.test(f.src)){"
             "delete f.dataset.jarvisPaused;f.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:''}),'*')}"
             "else f.contentDocument&&f.contentDocument.querySelectorAll('video,audio').forEach(r)}catch(_){}});"
-            "window.dispatchEvent(new Event('jarvis-play'))})()")
+            "})()")
 
 # Script posé dans la page avant les siens (WebKit et Chromium) : animation au ralenti quand l'interface est cachée
 # (window.__jarvisPause, 1 image/s) et pouls de l'affichage (window.__jarvisImages, lu par le chien de garde).

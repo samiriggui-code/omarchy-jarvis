@@ -8,7 +8,6 @@
  *   {t:"env", plex, ha, server:{power,temp}, devices, planes, model, voice}                        /30 s
  * Même langage visuel que le panneau OVERVIEW : filaments cyan, mono, lueurs.
  */
-import { loc } from "@/lib/locale";
 import { useEffect, useRef, useState } from "react";
 
 const CYAN = "#59ebff", ORANGE = "#ff941f", BLUE = "#6b8cff", MAGENTA = "#c13fe0";
@@ -56,7 +55,6 @@ export const voiceTitle = (v: Env["voice"]) => {
   if (v?.error) parts.push(v.error);
   return parts.join(" · ");
 };
-export type Activity = { t: number; text: string; color: string };
 
 function Spark({ data, max, color, w = 120, h = 22 }: { data: number[]; max: number; color: string; w?: number; h?: number }) {
   if (data.length < 2) return <svg width={w} height={h} />;
@@ -90,7 +88,7 @@ function Dot({ ok, label, value }: { ok: boolean | undefined; label: string; val
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 10, letterSpacing: "0.14em" }}>
       <span style={{ width: 7, height: 7, borderRadius: "50%", background: c, boxShadow: `0 0 8px ${c}` }} />
-      <span style={{ color: "rgba(230,243,250,0.6)" }}>{label}</span>
+      <span style={{ color: "rgba(230,243,250,.84)" }}>{label}</span>
       {value && <span style={{ color: "#e6f3fa" }}>{value}</span>}
     </div>
   );
@@ -118,7 +116,7 @@ export function SystemHud({ sys, env }: { sys: Sys | null; env: Env | null }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
         <span style={{ fontSize: 9, letterSpacing: "0.32em", color: CYAN }}>SYSTÈME</span>
         <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg, ${CYAN}aa, transparent)`, boxShadow: `0 0 8px ${CYAN}` }} />
-        <span style={{ fontSize: 9, letterSpacing: "0.18em", color: "rgba(230,243,250,0.45)" }}>UP {fmtUp(sys.uptime)}</span>
+        <span style={{ fontSize: 9, letterSpacing: "0.18em", color: "rgba(230,243,250,.74)" }}>UP {fmtUp(sys.uptime)}</span>
       </div>
       <Row label="CPU" value={`${sys.cpu.toFixed(0)} %`} color={CYAN}><Spark data={h.cpu} max={100} color={CYAN} /></Row>
       <div style={{ display: "flex", gap: 3, margin: "0 0 6px 68px" }}>
@@ -127,7 +125,7 @@ export function SystemHud({ sys, env }: { sys: Sys | null; env: Env | null }) {
             <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: `${Math.min(100, c)}%`, background: c > 80 ? ORANGE : CYAN, boxShadow: `0 0 6px ${c > 80 ? ORANGE : CYAN}` }} />
           </div>
         ))}
-        <span style={{ fontSize: 9, color: "rgba(230,243,250,0.45)", marginLeft: 6 }}>charge {sys.load.toFixed(2)}</span>
+        <span style={{ fontSize: 9, color: "rgba(230,243,250,.74)", marginLeft: 6 }}>charge {sys.load.toFixed(2)}</span>
       </div>
       <Row label="MÉM" value={`${(sys.mem / 2 ** 30).toFixed(1)} / ${(sys.mem_total / 2 ** 30).toFixed(0)} Go`} color={MAGENTA}><Spark data={h.mem} max={100} color={MAGENTA} /></Row>
       <Row label="TEMP" value={sys.temp != null ? `${sys.temp.toFixed(0)} °C` : "—"} color={ORANGE}><Spark data={h.temp} max={100} color={ORANGE} /></Row>
@@ -139,7 +137,7 @@ export function SystemHud({ sys, env }: { sys: Sys | null; env: Env | null }) {
         </div>
       </Row>
       {sys.top && (
-        <div style={{ fontSize: 9.5, letterSpacing: "0.12em", color: "rgba(230,243,250,0.5)", margin: "4px 0 10px" }}>
+        <div style={{ fontSize: 9.5, letterSpacing: "0.12em", color: "rgba(230,243,250,.74)", margin: "4px 0 10px" }}>
           PROCESSUS ▸ <span style={{ color: "#e6f3fa" }}>{sys.top.name}</span> <span style={{ color: ORANGE }}>{sys.top.cpu.toFixed(0)} %</span>
         </div>
       )}
@@ -159,26 +157,3 @@ export function SystemHud({ sys, env }: { sys: Sys | null; env: Env | null }) {
   );
 }
 
-export function ActivityLog({ items }: { items: Activity[] }) {
-  return (
-    <div style={{
-      position: "absolute", left: "clamp(16px,2.4vw,40px)", bottom: 24, zIndex: 30, width: 360,
-      fontFamily: "var(--font-mono)", pointerEvents: "none",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-        <span style={{ fontSize: 9, letterSpacing: "0.32em", color: CYAN }}>ACTIVITÉ</span>
-        <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg, ${CYAN}aa, transparent)` }} />
-      </div>
-      {items.slice(-6).map((a, i, arr) => (
-        <div key={a.t + i} style={{
-          display: "flex", gap: 10, fontSize: 11, lineHeight: "20px",
-          opacity: 0.35 + 0.65 * ((i + 1) / arr.length), animation: "actIn .4s ease-out",
-        }}>
-          <span style={{ color: "rgba(230,243,250,0.4)" }}>{new Date(a.t).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
-          <span style={{ color: a.color, textShadow: `0 0 8px ${a.color}66`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.text}</span>
-        </div>
-      ))}
-      <style>{`@keyframes actIn{from{opacity:0;transform:translateX(-8px)}}`}</style>
-    </div>
-  );
-}

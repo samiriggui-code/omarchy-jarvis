@@ -65,7 +65,7 @@ export default function BoutonParametres({ orbe }: { orbe?: React.ReactNode } = 
   }, [ouvert, fermer]);
 
   const panneau = ouvert && createPortal(orbe ? (
-    <div role="dialog" aria-label="Paramètres de Jarvis" data-parametres-scene="" data-vivante="" style={{ position: "fixed", inset: 0, zIndex: 500, background: "#060b18", colorScheme: "dark" }}><Parametres integre scene={{ orbe, fermer }} /></div>) : (
+    <div role="dialog" aria-label="Paramètres de Jarvis" data-parametres-scene="" data-vivante="" style={{ position: "fixed", inset: 0, zIndex: 500, background: "var(--jv-lumiere)", colorScheme: "dark" }}><Parametres integre scene={{ orbe, fermer }} /></div>) : (
     <div onMouseDown={(e) => { if (e.target === e.currentTarget) fermer(); }}
       style={{ position: "fixed", inset: 0, zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center",
         background: "rgba(2,4,10,.45)" }}>

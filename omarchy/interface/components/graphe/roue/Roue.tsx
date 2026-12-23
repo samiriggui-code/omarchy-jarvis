@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/components/polices.css";
 import "./roue.css";
+import { jouer, type Son } from "@/components/hud/sons";
 import { post } from "../espaces";
 import { Detail, type Poser } from "./Detail";
 import { Eventail } from "./Eventail";
@@ -16,6 +17,8 @@ import { SceneRoue, type Analyseur } from "./scene";
 import { MOT, RANG, type Chemin, type MessageControle, type Palette, type PointRoue, type Serie, type Systeme, type Verdict } from "./types";
 
 const heure = (i: number) => `${(new Date().getHours() - 23 + i + 48) % 24} h`;
+/** La roue s'entend aussi quand Jarvis écoute (le check se lance à la voix) : une note par point, plus marquée quand il y a un souci. */
+const son = (s: Son, i = 0) => jouer(s, { i, ecoute: true });
 const jour = () => document.documentElement.dataset.theme === "light";
 const pire = (a: { v: Verdict }, b: { v: Verdict }) => RANG[b.v] - RANG[a.v];
 
@@ -68,7 +71,7 @@ export default function Roue({ messages, analyser, etat, onEclat }: {
       if (m.phase === "refus") { setRefus(m.refus || "Refusé"); continue; }
       if (m.phase === "debut" && m.systemes) {
         pts.current = m.systemes.flatMap((s, i) => s.p.map((p) => ({ s: i, code: p.code, n: p.n, r: null, v: "rien" as Verdict, vu: false })));
-        setRefus(""); setErreurs([]); setChemins({}); setConfies(new Set()); setOuvert(-1); setActif(-1); setQuand((m.quand || 0) * 1000); setSyst(m.systemes); setMode("check"); setMontage((n) => n + 1);
+        setRefus(""); setErreurs([]); setChemins({}); setConfies(new Set()); setOuvert(-1); setActif(-1); setQuand((m.quand || 0) * 1000); setSyst(m.systemes); setMode("check"); setMontage((n) => n + 1); son("familles");
       } else if (m.phase === "points") for (const r of m.points || []) {
         const i = pts.current.findIndex((p) => p.code === r.code), p = pts.current[i];
         if (!p) continue;
@@ -82,22 +85,22 @@ export default function Roue({ messages, analyser, etat, onEclat }: {
   const finir = useCallback(() => {
     pts.current.forEach((p) => { if (p.r) p.vu = true; });
     const v = pts.current.reduce((a, p, i) => (RANG[p.v] > RANG[pts.current[a].v] ? i : a), 0);
-    setMode("libre"); scene.current?.liberer(v); maj();
+    setMode("libre"); scene.current?.liberer(v); maj(); son("centre");
   }, [maj]);
-  const refermer = useCallback(() => { scene.current?.refermer(); setOuvert(-1); }, []);
-  const ouvrir = useCallback((i: number) => { if (i < 0) return refermer(); if (!scene.current || !pts.current[i]?.r) return; scene.current.ouvrir(i); setOuvert(i); }, [refermer]);
+  const refermer = useCallback(() => { scene.current?.refermer(); setOuvert((o) => { if (o >= 0) son("ranger"); return -1; }); }, []);
+  const ouvrir = useCallback((i: number) => { if (i < 0) return refermer(); if (!scene.current || !pts.current[i]?.r) return; scene.current.ouvrir(i); setOuvert(i); son("trouver", i); }, [refermer]);
   // Confier : la phrase part comme si elle était tapée dans la conversation, la carte plonge dans l'orbe.
   const confier = useCallback(() => {
     const i = scene.current?.front ?? -1, p = pts.current[i], q = demande.current.trim();
     if (!p || !q) return;
-    post("ask:" + q); post("kbd:off"); p.v = "jarvis"; setConfies((s) => new Set(s).add(p.code)); scene.current?.confier(); setOuvert(-1); maj();
+    post("ask:" + q); post("kbd:off"); p.v = "jarvis"; setConfies((s) => new Set(s).add(p.code)); scene.current?.confier(); son("aspirer"); setOuvert(-1); maj();
   }, [maj]);
 
   // La scène vit le temps d'un check. Contexte 3D perdu : elle se reconstruit avec ce qui est déjà vu.
   useEffect(() => {
     if (!montage || !toile.current || !boite.current || !pts.current.length) return;
     try {
-      const s = scene.current = new SceneRoue(toile.current, syst, pts.current, palette(boite.current), jour(), { vu: maj, systeme: setActif, devant: setFront, ouvrir, confier, glisse: setGlisse, place: (q) => { poser.current?.(q); eventail.current?.(q); }, fini: finir, perdu: () => setTimeout(() => setMontage((n) => n + 1), 500) });
+      const s = scene.current = new SceneRoue(toile.current, syst, pts.current, palette(boite.current), jour(), { vu: (i) => { maj(); son(RANG[pts.current[i]?.v] >= 2 ? "trouver" : "carte", i); }, systeme: (i) => { setActif(i); son("passage", i); }, devant: (i) => { setFront(i); son("carte", i); }, ouvrir, confier, glisse: setGlisse, place: (q) => { poser.current?.(q); eventail.current?.(q); }, fini: finir, perdu: () => setTimeout(() => setMontage((n) => n + 1), 500) });
       setPanne(false);
       return () => { s.detruire(); if (scene.current === s) scene.current = null; };
     } catch (e) { console.warn("[roue] la 3D n'a pas pu démarrer", e); setPanne(true); pts.current.forEach((p) => { p.vu = true; }); setMode("libre"); }

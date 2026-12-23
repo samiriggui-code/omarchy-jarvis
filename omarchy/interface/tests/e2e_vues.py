@@ -4,7 +4,7 @@
   core/.venv/bin/python omarchy/interface/tests/e2e_vues.py [dossier out]     (après npm run build ; sans réseau)
 
 Un faux Core (WebSocket local, ?ws=port) envoie ce que Jarvis enverrait ; on lit la page elle-même. Vérifie : une fenêtre
-qui s'ouvre ramène à l'interface Jarvis et se voit ; ce qui n'ouvre rien (réponse lue, mise à jour, rejeu à la
+qui s'ouvre ramène à l'interface Jarvis et se voit ; ce qui n'ouvre rien (réponse lue, mise à jour à la
 reconnexion) laisse la Maison ; la Maison ouverte par-dessus une appli native la range sans la fermer.
 """
 from __future__ import annotations
@@ -120,9 +120,6 @@ async def scenario(page: Page, envoyer) -> None:
     await texte("Note", live="note")
     await asyncio.sleep(1)
     check("une fenêtre déjà là, rafraîchie en direct", await page.js(MAISON))
-    await texte("Rejouée", rejeu=True)
-    await asyncio.sleep(1)
-    check("le rejeu des fenêtres à la reconnexion", await page.js(MAISON))
     await media("ambiance", query="", color="")
     await media("notice", text="bonjour")
     await asyncio.sleep(0.6)

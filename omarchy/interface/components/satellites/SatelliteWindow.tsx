@@ -50,8 +50,8 @@ function Ligne({ lib, etat, detail }: { lib: string; etat?: string | null; detai
   const c = couleur(etat);
   return <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0", fontSize: 12.5 }}>
     <span style={{ width: 8, height: 8, borderRadius: "50%", flex: "none", background: c, boxShadow: etat ? `0 0 7px ${c}` : "none" }} />
-    <span style={{ width: 118, flex: "none", fontFamily: MONO, fontSize: 10.5, letterSpacing: ".1em", color: "rgba(230,243,250,.6)" }}>{lib}</span>
-    <span style={{ color: etat ? "#e6f3fa" : GRIS }}>{etat ? (LIB[etat] ?? etat) : "non communiqué"}{detail ? <span style={{ color: "rgba(230,243,250,.55)" }}> · {detail}</span> : null}</span>
+    <span style={{ width: 118, flex: "none", fontFamily: MONO, fontSize: 10.5, letterSpacing: ".1em", color: "rgba(230,243,250,.84)" }}>{lib}</span>
+    <span style={{ color: etat ? "#e6f3fa" : GRIS }}>{etat ? (LIB[etat] ?? etat) : "non communiqué"}{detail ? <span style={{ color: "rgba(230,243,250,.84)" }}> · {detail}</span> : null}</span>
   </div>;
 }
 
@@ -155,7 +155,7 @@ export default function SatelliteWindow() {
       {!replie && <div style={{ padding: "8px 12px 12px", overflowY: "auto" }}>
         {!v.en_ligne && <div style={{ padding: "10px 12px", margin: "4px 0 6px", border: `1px solid ${ROUGE}66`, background: `${ROUGE}14` }}>
           <div style={{ fontSize: 14, color: ROUGE, fontWeight: 600 }}>Hors ligne</div>
-          <div style={{ fontSize: 12.5, marginTop: 4, color: "rgba(230,243,250,.8)" }}>{v.raison || "le satellite ne répond pas"}</div>
+          <div style={{ fontSize: 12.5, marginTop: 4, color: "rgba(230,243,250,.84)" }}>{v.raison || "le satellite ne répond pas"}</div>
         </div>}
         {v.en_ligne && v.raison && <div style={{ fontSize: 12, color: ORANGE, margin: "2px 0 6px" }}>{v.raison}</div>}
 
@@ -182,7 +182,7 @@ export default function SatelliteWindow() {
               : v.sessions.slice(0, 6).map((s) => <div key={s.nom} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, padding: "3px 0" }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.revoque ? ROUGE : s.branche ? VERT : GRIS }} />
                 <span style={{ flex: 1 }}>{s.nom} <span style={{ color: GRIS }}>· {s.type}</span></span>
-                <span style={{ fontFamily: MONO, fontSize: 10.5, color: "rgba(230,243,250,.6)" }}>
+                <span style={{ fontFamily: MONO, fontSize: 10.5, color: "rgba(230,243,250,.84)" }}>
                   {s.revoque ? "révoqué" : s.branche ? "branchée" : ilya(s.dernier_usage)} · {s.appels_total} appel{s.appels_total > 1 ? "s" : ""}</span>
               </div>)}
           {v.api === "ok" && <div style={{ fontSize: 11, color: GRIS, marginTop: 2 }}>{branchees.length} branchée{branchees.length > 1 ? "s" : ""} ces 5 dernières minutes</div>}
@@ -193,7 +193,7 @@ export default function SatelliteWindow() {
               <div key={i} style={{ display: "flex", gap: 8, fontSize: 12, padding: "2px 0" }}>
                 <span style={{ fontFamily: MONO, fontSize: 10.5, color: GRIS, flex: "none" }}>{heure(a.ts)}</span>
                 <span style={{ color: a.statut === "ok" ? VERT : a.statut === "accord_requis" || a.statut === "limite" ? ORANGE : ROUGE, flex: "none" }}>{OUTIL[a.outil] ?? a.outil}</span>
-                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "rgba(230,243,250,.75)" }}>{a.client_nom ?? "?"} · {a.resume}</span>
+                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "rgba(230,243,250,.84)" }}>{a.client_nom ?? "?"} · {a.resume}</span>
               </div>)}
             <Titre>JOURNAL</Titre>
             {!v.evenements.length ? <div style={{ fontSize: 12, color: GRIS }}>journal vide</div> : v.evenements.slice(0, v.focus === "journal" ? 12 : 6).map((e, i) =>

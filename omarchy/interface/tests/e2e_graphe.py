@@ -177,7 +177,7 @@ async def scenario(page, envoyer) -> None:
     await page.attendre("return document.querySelector('[data-detail]')?.innerText.includes('OUVRIR LA VEILLE');")
     await page.js("[...document.querySelectorAll('[data-detail] button')].find(b=>b.textContent==='OUVRIR LA VEILLE').click();")
     check("…et son bouton ouvre la vue Veille", await page.attendre("return !!document.querySelector('[data-vue-veille]') && !document.querySelector('[data-vue-graphe]');"))
-    await page.js("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('OBSERVATOIRE')).click();")
+    await page.js("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Liens').click();")
     await page.attendre(OUVERT)
     await envoyer({"t": "media", "kind": "graphe_fermer"})
     check("« ferme le graphe »", await page.attendre("return !document.querySelector('[data-vue-graphe]');"))

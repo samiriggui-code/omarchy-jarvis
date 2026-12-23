@@ -50,7 +50,7 @@ export default function SelfDiagram({ d }: { d: any }) {
         <circle cx={n.x + r * 0.72} cy={n.y - r * 0.72} r={3.6} fill={n.ok === false ? RED : n.ok == null ? "#546a7d" : GREEN}
           style={{ filter: n.ok ? `drop-shadow(0 0 4px ${GREEN})` : "none" }} />
         <text x={n.x} y={n.y + r + 15} textAnchor="middle" fontFamily={MONO} fontSize={9} letterSpacing="0.16em" fill={col}>{n.label}</text>
-        {n.sub && <text x={n.x} y={n.y + r + 27} textAnchor="middle" fontSize={9} fill="rgba(230,243,250,.6)">{n.sub.length > 18 ? n.sub.slice(0, 17) + "…" : n.sub}</text>}
+        {n.sub && <text x={n.x} y={n.y + r + 27} textAnchor="middle" fontSize={9} fill="rgba(230,243,250,.84)">{n.sub.length > 18 ? n.sub.slice(0, 17) + "…" : n.sub}</text>}
       </g>
     );
   };
@@ -71,7 +71,7 @@ export default function SelfDiagram({ d }: { d: any }) {
         <rect x={10} y={22} width={630} height={262} rx={10} fill="rgba(89,235,255,.025)" stroke={CYAN} strokeOpacity={0.35} strokeDasharray="6 6" />
         <text x={22} y={16} fontFamily={MONO} fontSize={9.5} letterSpacing="0.2em" fill={CYAN}>
           {`${String(m.hote || "jarvis").toUpperCase()} · ${m.modele || "NUC"} · ${m.ram_go ?? "?"} GO`}</text>
-        <text x={630} y={16} textAnchor="end" fontFamily={MONO} fontSize={9.5} letterSpacing="0.14em" fill="rgba(230,243,250,.55)">
+        <text x={630} y={16} textAnchor="end" fontFamily={MONO} fontSize={9.5} letterSpacing="0.14em" fill="rgba(230,243,250,.84)">
           {`${String(m.os || "Omarchy").replace(/-\d+$/, "")} · HYPRLAND ${m.hyprland || ""}`}</text>
       </g>
       {/* chaîne vocale */}
@@ -97,8 +97,8 @@ export default function SelfDiagram({ d }: { d: any }) {
       <g style={{ animation: "sdFade .5s ease-out .5s both" }}>
         <text x={628} y={190} textAnchor="end" fontFamily={MONO} fontSize={8.5} letterSpacing="0.2em" fill="rgba(89,235,255,.6)">CHARGE</text>
         <text x={628} y={212} textAnchor="end" fontSize={18} fontWeight={300} fill="#fff">{m.cpu_pct != null ? `${Math.round(m.cpu_pct)}% CPU` : ""}</text>
-        <text x={628} y={230} textAnchor="end" fontSize={11} fill="rgba(230,243,250,.6)">{m.ram_pct != null ? `${Math.round(m.ram_pct)}% mémoire · ${String(m.cpu || "").replace(/\(R\)|\(TM\)|Intel| CPU|@.*$/g, "").trim()}` : ""}</text>
-        <text x={628} y={246} textAnchor="end" fontSize={11} fill="rgba(230,243,250,.6)">{m.allume_depuis_h != null ? `allumé depuis ${m.allume_depuis_h} h` : ""}</text>
+        <text x={628} y={230} textAnchor="end" fontSize={11} fill="rgba(230,243,250,.84)">{m.ram_pct != null ? `${Math.round(m.ram_pct)}% mémoire · ${String(m.cpu || "").replace(/\(R\)|\(TM\)|Intel| CPU|@.*$/g, "").trim()}` : ""}</text>
+        <text x={628} y={246} textAnchor="end" fontSize={11} fill="rgba(230,243,250,.84)">{m.allume_depuis_h != null ? `allumé depuis ${m.allume_depuis_h} h` : ""}</text>
       </g>
       {/* le monde autour */}
       {world.map((n, i) => flow(hub.x, hub.y + 24, n.x, n.y - 22, n.color, `w${i}`, true))}

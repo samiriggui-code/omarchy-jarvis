@@ -91,7 +91,7 @@ export default function PromptBox({ open, onClose, said, state, height, width, b
   const busy = state === "thinking" || state === "speaking";
 
   return (
-    <div onMouseDown={(e) => e.stopPropagation()}
+    <div data-chat="" onMouseDown={(e) => e.stopPropagation()}
       style={{ position: "absolute", bottom: tel ? 14 : bas, ...(tel ? { left: "50%", transform: "translateX(-50%)" } : cote === "gauche" ? { left: 40 } : { right: 40 }), width: width ? `min(${Math.round(width)}px, 92vw)` : "min(860px, 92vw)", zIndex: 70,
         // téléphone : la fenêtre prend la hauteur de son contenu (une ligne à écrire, puis les messages), `height` au plus
         ...(tel ? { maxHeight: height } : { height }), display: "flex", flexDirection: "column", overflow: "hidden",
@@ -108,7 +108,7 @@ export default function PromptBox({ open, onClose, said, state, height, width, b
 
       <div ref={logRef} style={{ flex: tel ? "0 1 auto" : 1, minHeight: 0, overflowY: "auto", padding: tel ? "8px 10px" : "10px 14px", display: tel && !lines.length ? "none" : "flex",
         flexDirection: "column", gap: 8, colorScheme: "dark" }}>
-          {!tel && !lines.length && <div style={{ margin: "auto", textAlign: "center", fontSize: 13.5, lineHeight: 1.6, color: "rgba(230,243,250,.55)" }}>
+          {!tel && !lines.length && <div style={{ margin: "auto", textAlign: "center", fontSize: 13.5, lineHeight: 1.6, color: "rgba(230,243,250,.84)" }}>
             Écrivez, ou parlez : tout ce qui se dit s'affiche ici.</div>}
           {lines.map((l) => (
             <div key={l.n} style={{ alignSelf: l.role === "user" ? "flex-end" : "flex-start", maxWidth: "86%", position: "relative",

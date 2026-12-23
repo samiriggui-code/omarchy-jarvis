@@ -36,7 +36,7 @@ function Shot({ name, caption, color }: { name: string; caption: string; color: 
   return (
     <div>
       <img src={`${RELAY}/shot/${name}.png`} alt={caption} style={{ width: "100%", display: "block", borderRadius: 4, border: `1px solid ${color}33` }} />
-      {caption && <div style={{ fontSize: 12, color: "rgba(230,243,250,.8)", marginTop: 8, lineHeight: 1.4 }}>{caption}</div>}
+      {caption && <div style={{ fontSize: 12, color: "rgba(230,243,250,.84)", marginTop: 8, lineHeight: 1.4 }}>{caption}</div>}
     </div>
   );
 }
@@ -67,7 +67,7 @@ function Kv({ rows, color }: { rows: [string, string][]; color: string }) {
 function ProjectCard({ p }: { p: any }) {
   return (
     <div>
-      <div style={{ fontSize: 12, color: "rgba(230,243,250,.7)", lineHeight: 1.45, minHeight: 34 }}>{p.description || (p.fork ? "fork" : "—")}</div>
+      <div style={{ fontSize: 12, color: "rgba(230,243,250,.84)", lineHeight: 1.45, minHeight: 34 }}>{p.description || (p.fork ? "fork" : "—")}</div>
       <div style={{ display: "flex", gap: 6, margin: "8px 0", flexWrap: "wrap" }}>
         {[p.langage, `push ${p.dernier_push}`].filter(Boolean).map((t: string) => (
           <span key={t} style={{ fontSize: 9.5, padding: "2px 7px", borderRadius: 10, border: `1px solid ${CYAN}44`, color: CYAN, fontFamily: MONO }}>{t}</span>))}
@@ -111,12 +111,12 @@ function Account({ p }: { p: any }) {
         <span style={{ fontSize: 30, fontWeight: 200 }}>{eur(c.equity)}</span>
         <span style={{ fontSize: 14, color: pnlCol(c.total_pnl), fontFamily: MONO }}>{eur(c.total_pnl, true)}</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 8, fontSize: 11, fontFamily: MONO, color: "rgba(230,243,250,.7)" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 8, fontSize: 11, fontFamily: MONO, color: "rgba(230,243,250,.84)" }}>
         <span>réalisé<br /><b style={{ color: pnlCol(c.realized_pnl), fontWeight: 400 }}>{eur(c.realized_pnl, true)}</b></span>
         <span>latent<br /><b style={{ color: pnlCol(c.unrealized_pnl), fontWeight: 400 }}>{eur(c.unrealized_pnl, true)}</b></span>
         <span>aujourd'hui<br /><b style={{ color: pnlCol(c.day_change), fontWeight: 400 }}>{eur(c.day_change, true)}</b></span>
       </div>
-      <div style={{ fontSize: 11, color: "rgba(230,243,250,.55)", marginTop: 8 }}>
+      <div style={{ fontSize: 11, color: "rgba(230,243,250,.84)", marginTop: 8 }}>
         {st.trades_clotures} trades clôturés{st.taux_reussite != null ? ` · ${st.taux_reussite} % gagnants` : ""} · {c.open_positions} ouverte{c.open_positions > 1 ? "s" : ""} · drawdown max {st.drawdown_max_pct ?? 0} %</div>
       <Spark pts={p.courbe} color={pnlCol(c.total_pnl) === GREEN ? GREEN : CYAN} />
     </div>
@@ -131,16 +131,16 @@ function Position({ o }: { o: any }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 10, background: `${col}22`, border: `1px solid ${col}66`, color: col, fontFamily: MONO }}>{o.marche}</span>
         <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 10, fontFamily: MONO, color: o.sens === "LONG" ? GREEN : "#f2246b", border: `1px solid ${o.sens === "LONG" ? GREEN : "#f2246b"}66` }}>{o.sens === "LONG" ? "▲ ACHAT" : "▼ VENTE"}</span>
-        <span style={{ fontSize: 10, color: "rgba(230,243,250,.45)", fontFamily: MONO }}>{o.tf}</span>
+        <span style={{ fontSize: 10, color: "rgba(230,243,250,.74)", fontFamily: MONO }}>{o.tf}</span>
         <span style={{ marginLeft: "auto", fontSize: 18, color: pnlCol(o.pnl), fontFamily: MONO }}>{eur(o.pnl, true)}</span>
       </div>
-      <div style={{ fontSize: 11, color: "rgba(230,243,250,.6)", margin: "8px 0 4px", fontFamily: MONO }}>entrée {px(o.entree)} → {px(o.cours)} · {eur(o.montant)} engagés · {o.pnl_pct > 0 ? "+" : ""}{o.pnl_pct} %</div>
+      <div style={{ fontSize: 11, color: "rgba(230,243,250,.84)", margin: "8px 0 4px", fontFamily: MONO }}>entrée {px(o.entree)} → {px(o.cours)} · {eur(o.montant)} engagés · {o.pnl_pct > 0 ? "+" : ""}{o.pnl_pct} %</div>
       {o.stop != null && o.objectif != null && <div style={{ position: "relative", height: 6, borderRadius: 3, margin: "10px 0 4px",
         background: o.sens === "LONG" ? `linear-gradient(90deg, #f2246b55, ${GREEN}55)` : `linear-gradient(90deg, ${GREEN}55, #f2246b55)` }}>
         <span title="entrée" style={{ position: "absolute", left: at(o.entree), top: -3, width: 2, height: 12, background: "#fff" }} />
         {o.cours != null && <span title="cours" style={{ position: "absolute", left: at(o.cours), top: -4, width: 10, height: 14, marginLeft: -5, borderRadius: 3, background: pnlCol(o.pnl), boxShadow: `0 0 8px ${pnlCol(o.pnl)}` }} />}
       </div>}
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5, color: "rgba(230,243,250,.45)", fontFamily: MONO }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5, color: "rgba(230,243,250,.74)", fontFamily: MONO }}>
         <span>stop {px(o.stop)}</span><span>objectif {px(o.objectif)}</span></div>
     </div>
   );
@@ -150,7 +150,7 @@ function Trades({ list }: { list: any[] }) {
   return <div>{list.slice(0, 7).map((t, i) => (
     <div key={i} style={{ display: "grid", gridTemplateColumns: "84px 1fr auto", gap: 8, fontSize: 11.5, padding: "3px 0", borderTop: i ? "1px solid rgba(255,255,255,.05)" : "none" }}>
       <span style={{ fontFamily: MONO }}>{t.symbole.replace("USDT", "")}</span>
-      <span style={{ color: "rgba(230,243,250,.5)", fontSize: 10.5 }}>{t.sens === "LONG" ? "achat" : "vente"} · {String(t.raison || "").replace(/_/g, " ")}</span>
+      <span style={{ color: "rgba(230,243,250,.74)", fontSize: 10.5 }}>{t.sens === "LONG" ? "achat" : "vente"} · {String(t.raison || "").replace(/_/g, " ")}</span>
       <span style={{ color: pnlCol(t.pnl), fontFamily: MONO }}>{eur(t.pnl, true)}</span>
     </div>))}</div>;
 }
@@ -256,7 +256,7 @@ function Chantier({ m }: { m: any }) {
             : <div style={{ width: "35%", height: 8, background: CYAN, boxShadow: `0 0 10px ${CYAN}`, animation: "hoBar 1.2s ease-in-out infinite" }} />}
         </div></div>}
       {files.length > 0 && <div style={{ marginTop: 10 }}>
-        <div style={{ fontSize: 10, letterSpacing: ".2em", color: "rgba(230,243,250,.5)", fontFamily: MONO, marginBottom: 4 }}>FICHIERS CRÉÉS</div>
+        <div style={{ fontSize: 10, letterSpacing: ".2em", color: "rgba(230,243,250,.74)", fontFamily: MONO, marginBottom: 4 }}>FICHIERS CRÉÉS</div>
         {files.map((f) => <div key={f} style={{ fontSize: 12, fontFamily: MONO, animation: "rwIn .3s ease-out" }}><span style={{ color: GREEN }}>✔</span> {f}</div>)}
       </div>}
       <style>{`@keyframes chSpin{to{transform:rotate(360deg)}}`}</style>
@@ -288,10 +288,10 @@ export function ChantierMini({ m, onOpen, k = 1 }: { m: any; onOpen?: () => void
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: MONO, fontSize: 10, letterSpacing: ".2em", color: CYAN, whiteSpace: "nowrap" }}>
         <span style={{ width: 7, height: 7, borderRadius: "50%", background: CYAN, boxShadow: `0 0 8px ${CYAN}`, animation: "hoPulse 1.2s infinite" }} />
         CHANTIER · {a.fait}/{a.total || "?"}
-        <span style={{ marginLeft: "auto", color: "rgba(230,243,250,.45)" }}>⤢</span>
+        <span style={{ marginLeft: "auto", color: "rgba(230,243,250,.74)" }}>⤢</span>
       </div>
       <div style={{ fontSize: 14, marginTop: 6, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tx(m.title)}</div>
-      <div style={{ fontSize: 12, color: "rgba(230,243,250,.65)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      <div style={{ fontSize: 12, color: "rgba(230,243,250,.84)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
         {tx(a.etape)}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
         <div style={{ flex: 1, height: 5, borderRadius: 3, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
@@ -325,7 +325,7 @@ function AnalyseBar({ done, color, steps = ANALYSE_STEPS }: { done?: boolean; co
 
 /** Caméra en direct (objets encadrés par le Core) : l'image est rafraîchie sans scintiller. */
 function Hidden({ what }: { what: string }) {
-  return <div style={{ aspectRatio: "16 / 9", display: "grid", placeItems: "center", textAlign: "center", color: "rgba(230,243,250,.6)",
+  return <div style={{ aspectRatio: "16 / 9", display: "grid", placeItems: "center", textAlign: "center", color: "rgba(230,243,250,.84)",
     background: "repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 10px, transparent 10px 20px)", borderRadius: 8, fontSize: 13.5, padding: 16 }}>
     <div><div style={{ fontSize: 26, marginBottom: 6 }}>🔒</div>{what}<div style={{ fontSize: 11.5, marginTop: 4, opacity: .7 }}>Image masquée — confidentialité</div></div></div>;
 }
@@ -388,9 +388,9 @@ function PwForm({ id, reason, error }: { id: string; reason: string; error: bool
     {error && <div style={{ marginTop: 8, fontSize: 13, color: "#f2246b" }}>Mot de passe incorrect — réessayez.</div>}
     <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
       <button onClick={() => send(ref.current?.value || "")} disabled={busy} style={{ flex: 1, padding: "9px 0", borderRadius: 8, border: `1px solid ${GREEN}`, background: `${GREEN}22`, color: "#fff", fontSize: 14, cursor: "pointer" }}>{busy ? "Vérification…" : "Autoriser"}</button>
-      <button onClick={() => send("")} style={{ padding: "9px 18px", borderRadius: 8, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "rgba(230,243,250,.8)", fontSize: 14, cursor: "pointer" }}>Refuser</button>
+      <button onClick={() => send("")} style={{ padding: "9px 18px", borderRadius: 8, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "rgba(230,243,250,.84)", fontSize: 14, cursor: "pointer" }}>Refuser</button>
     </div>
-    <div style={{ marginTop: 10, fontSize: 11.5, color: "rgba(230,243,250,.5)" }}>🔒 Jarvis ne lit pas et ne garde pas votre mot de passe : il sert uniquement à vérifier votre autorisation.</div>
+    <div style={{ marginTop: 10, fontSize: 11.5, color: "rgba(230,243,250,.74)" }}>🔒 Jarvis ne lit pas et ne garde pas votre mot de passe : il sert uniquement à vérifier votre autorisation.</div>
   </div>;
 }
 
@@ -449,7 +449,7 @@ function Stats({ items, color }: { items: any[]; color: string }) {
   return <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(items.length, 3)}, 1fr)`, gap: 12 }}>{items.map((it, i) => {
     const d = Number(it.delta);
     return <div key={i} style={{ padding: "10px 12px", borderRadius: 10, background: "rgba(255,255,255,.04)", animation: `rwIn .4s ease-out ${i * 0.08}s both` }}>
-      <div style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(230,243,250,.55)" }}>{tx(it.label)}</div>
+      <div style={{ fontSize: 11, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(230,243,250,.84)" }}>{tx(it.label)}</div>
       <div style={{ fontSize: 26, fontWeight: 700, color, fontFamily: MONO }}>{tx(it.value)}<span style={{ fontSize: 13, marginLeft: 4, opacity: .7 }}>{tx(it.unit)}</span></div>
       {it.delta != null && <div style={{ fontSize: 12, color: d > 0 ? GREEN : d < 0 ? "#f2246b" : "inherit" }}>{d > 0 ? "▲" : d < 0 ? "▼" : "•"} {tx(it.delta)}</div>}
     </div>;
@@ -503,8 +503,8 @@ function Chart({ kind, labels, series }: { kind: string; labels: string[]; serie
   return <div>
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", display: "block" }}>
       {[0, .25, .5, .75, 1].map((f, i) => { const v = lo + f * (hi - lo); return <g key={i}><line x1={P} x2={W - P} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.08)" />
-        <text x={P - 6} y={y(v) + 4} fontSize="10" fill="rgba(230,243,250,.5)" textAnchor="end">{Number(v.toPrecision(3))}</text></g>; })}
-      {labels.map((l, i) => <text key={i} x={x(i)} y={H - 10} fontSize="10" fill="rgba(230,243,250,.6)" textAnchor="middle">{tx(l).slice(0, 10)}</text>)}
+        <text x={P - 6} y={y(v) + 4} fontSize="10" fill="rgba(230,243,250,.74)" textAnchor="end">{Number(v.toPrecision(3))}</text></g>; })}
+      {labels.map((l, i) => <text key={i} x={x(i)} y={H - 10} fontSize="10" fill="rgba(230,243,250,.84)" textAnchor="middle">{tx(l).slice(0, 10)}</text>)}
       {series.map((s, k) => { const c = SERIES[k % SERIES.length], vals = (s.values as number[]).map(Number);
         if (kind === "stacked") return vals.map((v, i) => { const b = s.base[i]; return <rect key={`${k}-${i}`} x={x(i) - (bw * series.length) / 2} y={y(b + v)} width={bw * series.length - 2} height={Math.abs(y(b) - y(b + v))} fill={c} />; });
         if (kind === "area") { const d = vals.map((v, i) => `${i ? "L" : "M"}${x(i)} ${y(v)}`).join(" ");
@@ -525,7 +525,7 @@ function Gauge({ value, max = 100, unit = "", label = "", color }: { value: numb
     <path d={`M20 115 A${R} ${R} 0 0 1 200 115`} stroke="rgba(255,255,255,.1)" strokeWidth={16} fill="none" strokeLinecap="round" />
     <path d={`M20 115 A${R} ${R} 0 0 1 ${110 + R * Math.cos(a)} ${115 - R * Math.sin(a)}`} stroke={col} strokeWidth={16} fill="none" strokeLinecap="round" style={{ filter: `drop-shadow(0 0 6px ${col})` }} />
     <text x="110" y="100" textAnchor="middle" fontSize="30" fontWeight="700" fill="#fff" fontFamily="monospace">{Number(Number(value).toPrecision(3))}<tspan fontSize="14" opacity=".7"> {unit}</tspan></text>
-    <text x="110" y="126" textAnchor="middle" fontSize="12" fill="rgba(230,243,250,.6)">{label}</text></svg>;
+    <text x="110" y="126" textAnchor="middle" fontSize="12" fill="rgba(230,243,250,.84)">{label}</text></svg>;
 }
 
 function Progress({ items, color }: { items: any[]; color: string }) {
@@ -543,7 +543,7 @@ function Timeline({ items, color }: { items: any[]; color: string }) {
       <span style={{ position: "absolute", left: -17, top: 4, width: 10, height: 10, borderRadius: "50%", background: color, boxShadow: `0 0 8px ${color}` }} />
       <div style={{ fontFamily: MONO, fontSize: 11, color }}>{tx(it.date)}</div>
       <div style={{ fontSize: 14.5, fontWeight: 600 }}>{tx(it.title)}</div>
-      {it.text && <div style={{ fontSize: 13, color: "rgba(230,243,250,.7)" }}>{tx(it.text)}</div>}</div>)}</div>;
+      {it.text && <div style={{ fontSize: 13, color: "rgba(230,243,250,.84)" }}>{tx(it.text)}</div>}</div>)}</div>;
 }
 
 function Heatmap({ rows, columns, values }: { rows: string[]; columns: string[]; values: number[][] }) {
@@ -615,7 +615,7 @@ function Actus({ items, color }: { items: any[]; color: string }) {
         <div style={{ fontSize: 13.5, lineHeight: 1.3, fontWeight: 600, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
           overflow: "hidden" }}>{tx(it.titre)}</div>
         <div style={{ fontFamily: MONO, fontSize: 10.5, color, marginTop: 3, opacity: .9 }}>{tx(it.source)}{it.heure ? ` · ${tx(it.heure)}` : ""}</div>
-        {!img && it.resume && <div style={{ fontSize: 12, color: "rgba(230,243,250,.68)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden",
+        {!img && it.resume && <div style={{ fontSize: 12, color: "rgba(230,243,250,.84)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden",
           textOverflow: "ellipsis" }}>{tx(it.resume)}</div>}
       </div>
     </div>;
@@ -644,17 +644,17 @@ function LibBody({ p, color }: { p: any; color: string }) {
     case "links": return <div>{(p.items || []).map((l: any, i: number) => <div key={i} style={{ padding: "7px 0", borderTop: i ? "1px solid rgba(255,255,255,.06)" : "none", animation: `rwIn .3s ease-out ${i * 0.06}s both` }}>
       <div style={{ fontSize: 14.5, fontWeight: 600 }}>{tx(l.title)}</div>
       <div style={{ fontFamily: MONO, fontSize: 11, color, opacity: .8 }}>{tx(l.url).replace(/^https?:\/\//, "").slice(0, 70)}</div>
-      {l.snippet && <div style={{ fontSize: 12.5, color: "rgba(230,243,250,.7)", marginTop: 2 }}>{tx(l.snippet)}</div>}</div>)}</div>;
+      {l.snippet && <div style={{ fontSize: 12.5, color: "rgba(230,243,250,.84)", marginTop: 2 }}>{tx(l.snippet)}</div>}</div>)}</div>;
     case "diagram": return <Diagram name={String(p.name)} title={tx(p.title)} />;
     case "gauge": return <Gauge value={p.value} max={p.max} unit={p.unit} label={p.label} color={color} />;
     case "progress": return <Progress items={p.items || []} color={color} />;
     case "timeline": return <Timeline items={p.items || []} color={color} />;
     case "kv": return <div>{(p.items || []).map((it: any, i: number) => <div key={i} style={{ display: "grid", gridTemplateColumns: "40% 1fr", gap: 10, fontSize: 13.5, padding: "4px 0", borderBottom: "1px solid rgba(255,255,255,.05)" }}>
-      <span style={{ color: "rgba(230,243,250,.6)" }}>{tx(it.key)}</span><span style={{ fontFamily: MONO }}>{tx(it.value)}</span></div>)}</div>;
+      <span style={{ color: "rgba(230,243,250,.84)" }}>{tx(it.key)}</span><span style={{ fontFamily: MONO }}>{tx(it.value)}</span></div>)}</div>;
     case "heatmap": return <Heatmap rows={p.rows || []} columns={p.columns || []} values={p.values || []} />;
     case "player": return <Player items={p.items || []} kind={p.kind || "video"} color={color} />;
-    case "tree": return <div style={{ maxHeight: 520, overflow: "auto" }}><div style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.5)", marginBottom: 6 }}>{tx(p.path)}</div>{p.tree && <TreeNode n={p.tree} depth={0} />}</div>;
-    case "files": return <div style={{ maxHeight: 520, overflow: "auto" }}><div style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.5)", marginBottom: 6 }}>{tx(p.path)}</div>
+    case "tree": return <div style={{ maxHeight: 520, overflow: "auto" }}><div style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.74)", marginBottom: 6 }}>{tx(p.path)}</div>{p.tree && <TreeNode n={p.tree} depth={0} />}</div>;
+    case "files": return <div style={{ maxHeight: 520, overflow: "auto" }}><div style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.74)", marginBottom: 6 }}>{tx(p.path)}</div>
       {(p.files || []).map((f: any, i: number) => <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 12, fontSize: 13, padding: "3px 0", fontFamily: MONO }}>
         <span style={{ color: f.dir ? CYAN : undefined }}>{f.dir ? "📁" : "📄"} {tx(f.name)}</span><span style={{ opacity: .6 }}>{fsize(f.size)}</span><span style={{ opacity: .5 }}>{tx(f.date)}</span></div>)}</div>;
   }
@@ -762,14 +762,14 @@ export function buildScene(m: Media): Scene | null {
         { id: "socle-faits", zone: "R", width: 580, color: CYAN, title: "Omarchy", subtitle: "par DHH · Arch Linux et Hyprland", delay: 400,
           body: <div style={{ fontSize: 13.5, lineHeight: 1.5, display: "grid", gap: 10 }}>
             <div style={{ fontSize: 16 }}>{om.slogan}</div>
-            {(om.but || []).slice(0, 2).map((b: string) => <div key={b} style={{ color: "rgba(230,243,250,.8)" }}>{b}</div>)}
+            {(om.but || []).slice(0, 2).map((b: string) => <div key={b} style={{ color: "rgba(230,243,250,.84)" }}>{b}</div>)}
             <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>{[[co.github_etoiles, "étoiles"], [co.contributeurs, "contributeurs"], [co.telechargements_annee_1, "téléchargements"]].filter(([n]) => n).map(([n, l]) =>
               <div key={l}><div style={{ fontSize: 22, color: CYAN }}>{Number(n).toLocaleString(loc())}</div><div style={{ fontSize: 11.5, opacity: .65 }}>{l}</div></div>)}</div></div> },
       ] };
     }
     case "tableau_suite": {
       const liste = (xs: any[], c: string) => <div style={{ display: "grid", gap: 11 }}>{xs.map((x) => <div key={x.nom} style={{ fontSize: 13.5, lineHeight: 1.4 }}>
-        <div style={{ color: c, fontWeight: 600 }}>{x.nom}</div><div style={{ color: "rgba(230,243,250,.82)" }}>{x.quoi}</div></div>)}</div>;
+        <div style={{ color: c, fontWeight: 600 }}>{x.nom}</div><div style={{ color: "rgba(230,243,250,.84)" }}>{x.quoi}</div></div>)}</div>;
       return { theme: { title: "Ce qui change chez moi", subtitle: "", color: GREEN }, panels: [
         { id: "suite-neuf", zone: "L", width: 580, color: GREEN, title: "Nouveau", subtitle: tx(m.depuis), delay: 100, body: liste((m.nouveautes as any[]) || [], GREEN) },
         { id: "suite-dev", zone: "R", width: 580, color: ORANGE, title: "En préparation", delay: 700, body: liste((m.en_developpement as any[]) || [], ORANGE) },
@@ -818,7 +818,7 @@ export function buildScene(m: Media): Scene | null {
 { id: "pj-tous", zone: "L" as const, width: 620, color: CYAN, title: "Tous les projets", subtitle: `${ps.length}`, delay: 100,
               body: <div>{[...ps].sort((a, b) => String(b.dernier_push || "").localeCompare(String(a.dernier_push || ""))).map((p, i) => <div key={p.nom} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 34%) 1fr auto", gap: 12, fontSize: 13,
                 padding: "6px 0", borderTop: i ? "1px solid rgba(255,255,255,.06)" : "none" }}><b style={{ color: CYAN, overflow: "hidden", textOverflow: "ellipsis" }}>{p.nom}</b>
-                <span style={{ color: "rgba(230,243,250,.78)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.description || "—"}</span>
+                <span style={{ color: "rgba(230,243,250,.84)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.description || "—"}</span>
                 <span style={{ fontFamily: MONO, fontSize: 11, opacity: .6 }}>{p.dernier_push}</span></div>)}</div> },
             ...[...ps].sort((a, b) => String(b.dernier_push || "").localeCompare(String(a.dernier_push || ""))).slice(0, 2).map((p, i) => ({ id: `pj-${p.nom}`, zone: "R" as const, width: 520,
               color: p.fork ? BLUE : CYAN, title: p.nom, subtitle: p.dernier_push, body: <ProjectCard p={p} />, delay: 600 + i * 500 })),
@@ -865,11 +865,11 @@ export function buildScene(m: Media): Scene | null {
                 padding: 6, borderRadius: 8, border: `1px solid ${i === inv.length - 1 ? YEL : "rgba(255,255,255,.1)"}`, background: "rgba(0,0,0,.25)", animation: "rwIn .35s ease-out both" }}>
                 {o.shot ? <img src={`${RELAY}/shot/${o.shot}.png`} alt="" style={{ width: 84, height: 64, objectFit: "contain", background: "#000", borderRadius: 6 }} /> : <div />}
                 {o.ok === false
-                  ? <div><div style={{ fontSize: 13, color: "rgba(230,243,250,.7)" }}><span style={{ fontFamily: MONO, color: YEL, marginRight: 6 }}>{i + 1}.</span>Identification…</div>
+                  ? <div><div style={{ fontSize: 13, color: "rgba(230,243,250,.84)" }}><span style={{ fontFamily: MONO, color: YEL, marginRight: 6 }}>{i + 1}.</span>Identification…</div>
                       <AnalyseBar key={`it-${i}`} color={YEL} /></div>
                   : <div><div style={{ fontSize: 14, fontWeight: 600 }}><span style={{ fontFamily: MONO, color: YEL, marginRight: 6 }}>{i + 1}.</span>{o.nom}
                       <span style={{ marginLeft: 8, fontFamily: MONO, fontSize: 11, color: GREEN }}>✓ 100 %</span></div>
-                      {o.detail && <div style={{ fontSize: 12, color: "rgba(230,243,250,.65)", lineHeight: 1.35 }}>{o.detail}</div>}</div>}
+                      {o.detail && <div style={{ fontSize: 12, color: "rgba(230,243,250,.84)", lineHeight: 1.35 }}>{o.detail}</div>}</div>}
                 </div>)}</div>}
             </div> }];
         return { theme: { title: "Scan de la surface", subtitle: inv ? `${inv.length} objets identifiés` : "balayage en cours", color: YEL }, panels: ps };
@@ -888,8 +888,8 @@ export function buildScene(m: Media): Scene | null {
           {(d || m.analyse) ? <AnalyseBar key={d ? `done-${d.nom}` : `an-${m.analyse_t}`} done={!!d} color={YEL} /> : null}
           {d?.shot && <img src={`${RELAY}/shot/${d.shot}.png`} alt="" style={{ width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 8, border: `2px solid ${YEL}`, display: "block", animation: "rwIn .4s ease-out both" }} />}
           {d ? <div style={{ fontSize: 15, lineHeight: 1.5, marginTop: 10, animation: "rwIn .5s ease-out .2s both" }}>{tx(d.texte)}</div>
-             : m.analyse ? <div style={{ fontSize: 13, color: "rgba(230,243,250,.65)" }}>Je regarde l'objet de près…</div>
-             : <div style={{ fontSize: 13.5, color: "rgba(230,243,250,.7)" }}>Un objet à la fois : je l'encadre en jaune, je le regarde de près, et je vous dis ce que c'est.</div>}
+             : m.analyse ? <div style={{ fontSize: 13, color: "rgba(230,243,250,.84)" }}>Je regarde l'objet de près…</div>
+             : <div style={{ fontSize: 13.5, color: "rgba(230,243,250,.84)" }}>Un objet à la fois : je l'encadre en jaune, je le regarde de près, et je vous dis ce que c'est.</div>}
         </div> });
       if (seen.length) panels.push({ id: "live-seen", zone: "B", width: 760, color: CYAN, title: "Objets vus", subtitle: `${seen.length}`, delay: 0,
         body: <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{seen.map((o, i) => <span key={i} style={{ padding: "3px 10px", borderRadius: 12, fontSize: 12.5,
@@ -914,8 +914,8 @@ export function buildScene(m: Media): Scene | null {
       const panels: PanelSpec[] = [{ id: "social-videos", zone: "L", width: 520, color: FB, title: "Médias prêts", subtitle: vids.length ? `${vids.length} vidéos et images` : "aucun pour l'instant", delay: 100,
         body: vids.length ? <div>{vids.map((v, i) => <div key={v.fichier} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, padding: "6px 0",
           borderTop: i ? "1px solid rgba(255,255,255,.06)" : "none", animation: `rwIn .3s ease-out ${i * 0.08}s both` }}>
-          <span style={{ fontSize: 13.5 }}>{v.type === "image" ? "🖼" : "🎬"} {v.nom}</span><span style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.55)" }}>{v.date} · {v.taille_mo} Mo</span></div>)}</div>
-          : <div style={{ fontSize: 13.5, color: "rgba(230,243,250,.7)" }}>Vos comptes Facebook et LinkedIn sont reliés : texte, photo ou vidéo, je publie avec votre accord.</div> }];
+          <span style={{ fontSize: 13.5 }}>{v.type === "image" ? "🖼" : "🎬"} {v.nom}</span><span style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.84)" }}>{v.date} · {v.taille_mo} Mo</span></div>)}</div>
+          : <div style={{ fontSize: 13.5, color: "rgba(230,243,250,.84)" }}>Vos comptes Facebook et LinkedIn sont reliés : texte, photo ou vidéo, je publie avec votre accord.</div> }];
       if (post) panels.push({ id: "social-post", zone: "R", width: 480, color: FB, title: `Post ${tx(post.plateforme)}`, subtitle: "à relire avant publication", delay: 400,
         body: <div><div style={{ fontFamily: MONO, fontSize: 12, color: FB, marginBottom: 8 }}>{post.video ? `📎 ${tx(post.video)}` : "post texte"}</div>
           <div style={{ fontSize: 14, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{tx(post.texte) || "texte en préparation…"}</div>
@@ -939,7 +939,7 @@ export function buildScene(m: Media): Scene | null {
       panels.push({ id: `facer-${m.shot}`, zone: "R", width: 420, color: col, title: m.known ? tx(m.name) : "Qui est-ce ?", delay: 700,
         body: <div><Kv color={col} rows={[["Résultat", m.known ? `reconnu·e : ${m.name}` : m.face_found ? "pas dans la famille enregistrée" : "personne face à la caméra"],
           ["Confiance", m.known ? `${Math.round((m.confidence as number) * 100)} %` : "—"]]} />
-          <div style={{ marginTop: 12, fontSize: 12, color: "rgba(230,243,250,.6)" }}>Visages connus</div>
+          <div style={{ marginTop: 12, fontSize: 12, color: "rgba(230,243,250,.84)" }}>Visages connus</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>{prof.length ? prof.map((n) => <span key={n} style={{ padding: "3px 10px", borderRadius: 12, fontSize: 12.5,
             border: `1px solid ${n === m.name ? GREEN : "rgba(255,255,255,.18)"}`, color: n === m.name ? GREEN : "inherit" }}>{n}</span>) : <span style={{ fontSize: 12.5 }}>aucun pour l'instant</span>}</div></div> });
       return { theme: { title: "Reconnaissance", subtitle: m.known ? `bonjour ${m.name}` : "scan facial", color: col }, panels };
@@ -950,7 +950,7 @@ export function buildScene(m: Media): Scene | null {
       const panels: PanelSpec[] = [{ id: `enr-${m.name}`, zone: "R", width: 440, color: col, title: tx(m.title), subtitle: m.done ? "empreinte faciale acquise" : "regardez la caméra, tournez doucement la tête", delay: 100,
         body: <div><div style={{ fontFamily: MONO, fontSize: 30, color: col, textAlign: "center", margin: "6px 0 10px" }}>{pct} %</div>
           <div style={{ height: 8, borderRadius: 4, background: "rgba(255,255,255,.08)" }}><div style={{ height: 8, borderRadius: 4, width: `${pct}%`, background: col, boxShadow: `0 0 10px ${col}`, transition: "width .8s ease-out" }} /></div>
-          <div style={{ marginTop: 10, fontSize: 12.5, color: "rgba(230,243,250,.65)" }}>{String(m.samples || 0)} / {String(m.needed || 8)} échantillons · aucune photo n'est gardée, seulement une empreinte</div></div> }];
+          <div style={{ marginTop: 10, fontSize: 12.5, color: "rgba(230,243,250,.84)" }}>{String(m.samples || 0)} / {String(m.needed || 8)} échantillons · aucune photo n'est gardée, seulement une empreinte</div></div> }];
       if (m.shot) panels.unshift({ id: `enrs-${m.name}`, zone: "L", width: 600, color: col, title: "Matrice faciale", delay: 50,
         body: <img src={`${RELAY}/shot/${m.shot}.png`} alt="" style={{ width: "100%", borderRadius: 8, display: "block" }} /> });
       return { theme: { title: "Apprentissage d'un visage", subtitle: tx(m.name), color: col }, panels };
@@ -978,7 +978,7 @@ export function buildScene(m: Media): Scene | null {
         subtitle: `${ct.filter((c) => c.ok).length}/${ct.length} en marche`, delay: 1700,
         body: <div>{ct.map((c, i) => <div key={c.nom} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, padding: "3px 0", animation: `rwIn .3s ease-out ${i * 0.05}s both` }}>
           <span style={{ width: 8, height: 8, borderRadius: "50%", background: c.ok ? GREEN : "#f2246b", boxShadow: `0 0 6px ${c.ok ? GREEN : "#f2246b"}` }} />
-          <span style={{ flex: 1 }}>{c.nom}</span><span style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.55)" }}>{c.statut}</span></div>)}</div> });
+          <span style={{ flex: 1 }}>{c.nom}</span><span style={{ fontFamily: MONO, fontSize: 11, color: "rgba(230,243,250,.84)" }}>{c.statut}</span></div>)}</div> });
       if (al.length) panels.push({ id: `vpsa-${m.n}`, zone: "B", width: 620, color: ORANGE, title: "À surveiller", delay: 2300,
         body: <div>{al.map((a) => <div key={a} style={{ fontSize: 13.5 }}>⚠ {a}</div>)}</div> });
       return { theme: { title: "Santé du VPS", subtitle: ok ? "tout est au vert" : `${al.length} point(s) à surveiller`, color: ok ? GREEN : ORANGE }, panels };
@@ -991,8 +991,8 @@ export function buildScene(m: Media): Scene | null {
             borderTop: i ? "1px solid rgba(255,255,255,.06)" : "none", animation: `rwIn .3s ease-out ${i * 0.06}s both` }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", marginTop: 5, background: r.lu ? "transparent" : "#ea4335" }} />
             <div style={{ minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: r.lu ? 400 : 700 }}>{r.de}</div>
-              <div style={{ fontSize: 12, color: "rgba(230,243,250,.7)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.objet}</div></div>
-            <span style={{ fontSize: 11, fontFamily: MONO, color: "rgba(230,243,250,.5)" }}>{r.date}</span></div>)}</div> }] };
+              <div style={{ fontSize: 12, color: "rgba(230,243,250,.84)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.objet}</div></div>
+            <span style={{ fontSize: 11, fontFamily: MONO, color: "rgba(230,243,250,.74)" }}>{r.date}</span></div>)}</div> }] };
     }
     case "mail_read":
       return { theme: { title: tx(m.objet), subtitle: `${tx(m.de)} · ${tx(m.date)}`, color: "#ea4335" },
@@ -1005,8 +1005,8 @@ export function buildScene(m: Media): Scene | null {
           body: <div>{evs.length ? evs.map((e, i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "120px 1fr", gap: 10, padding: "6px 0",
             borderTop: i ? "1px solid rgba(255,255,255,.06)" : "none", animation: `rwIn .3s ease-out ${i * 0.06}s both` }}>
             <span style={{ fontFamily: MONO, fontSize: 12, color: BLUE }}>{e.quand}</span>
-            <div><div style={{ fontSize: 14 }}>{e.quoi}</div>{e.ou && <div style={{ fontSize: 11.5, color: "rgba(230,243,250,.55)" }}>{e.ou}</div>}</div></div>)
-            : <div style={{ fontSize: 14, color: "rgba(230,243,250,.7)" }}>Rien de prévu. Une journée libre.</div>}</div> }] };
+            <div><div style={{ fontSize: 14 }}>{e.quoi}</div>{e.ou && <div style={{ fontSize: 11.5, color: "rgba(230,243,250,.84)" }}>{e.ou}</div>}</div></div>)
+            : <div style={{ fontSize: 14, color: "rgba(230,243,250,.84)" }}>Rien de prévu. Une journée libre.</div>}</div> }] };
     }
     case "document":
       return { theme: { title: tx(m.title), subtitle: `${m.doc_kind === "lettre" ? "Courrier" : "Document"} · ${tx(m.path)}${m.pdf ? " · PDF prêt" : ""}`, color: CYAN },
@@ -1172,11 +1172,6 @@ export function buildScene(m: Media): Scene | null {
     }
   }
   return null;
-}
-
-/** Résultat d'un outil sans scène dédiée : une fenêtre simple. */
-export function kvPanel(id: string, title: string, color: string, rows: [string, string][], zone: "L" | "R"): PanelSpec {
-  return { id, zone, width: 420, color, title, body: <Kv rows={rows} color={color} /> };
 }
 
 export const SCENE_CSS = `@keyframes capOn { 0%, 100% { box-shadow: none } 35%, 65% { box-shadow: inset 0 0 0 1px var(--c), 0 0 22px color-mix(in srgb, var(--c) 35%, transparent) } } @keyframes scKen { from { transform: scale(1.12) } to { transform: scale(1) } }`;
