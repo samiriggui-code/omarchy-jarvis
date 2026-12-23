@@ -29,6 +29,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from jarvis_core.socle.util.env import dossier_etat
+
 logger = logging.getLogger("jarvis.mesure")
 
 FENETRE_S = 2.0  # écart d'heure accepté entre deux journaux pour le même tour (voir l'en-tête)
@@ -40,12 +42,12 @@ class Sources:
     """Où lire les journaux. Les chemins par défaut sont ceux des modules qui les écrivent (vérifié par les tests)."""
 
     fil: Path = field(default_factory=lambda: Path.home() / ".local/share/jarvis/fil")
-    consommation: Path = field(default_factory=lambda: Path.home() / ".local/state/jarvis/claude-usage.jsonl")
+    consommation: Path = field(default_factory=lambda: dossier_etat() / "claude-usage.jsonl")
     latence: Path = field(default_factory=lambda: Path.home() / ".local/state/jarvis/latence.jsonl")
 
 
 def base_par_defaut() -> Path:
-    return Path.home() / ".local/state/jarvis/traces.db"
+    return dossier_etat() / "traces.db"
 
 
 @dataclass

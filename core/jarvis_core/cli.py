@@ -593,6 +593,7 @@ def analyseur() -> argparse.ArgumentParser:
     sub.add_parser("installer", help="unités, raccourcis, commandes (à blanc par défaut)", add_help=False)
     sub.add_parser("banc", help="enregistrer les prises du mot de réveil et le bruit (Jarvis arrêté)", add_help=False)
     sub.add_parser("examen", help="de vraies questions à Jarvis, outils remplacés par des doublures (avant de changer ses consignes)", add_help=False)
+    sub.add_parser("harmonie", help="le Core, l'interface et Omarchy se parlent-ils encore ? (lecture seule)", add_help=False)
     sub.add_parser("mesures", help="durée, coût et réussite des tours (lecture des journaux)", add_help=False)
     m = sub.add_parser("mcp", help="serveurs MCP extérieurs : connecter <nom> (OAuth, le navigateur s'ouvre)")
     m.add_argument("action", choices=("connecter",))
@@ -615,6 +616,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from jarvis_core.mesure import examen
 
         return examen.main(argv[1:])
+    if argv[:1] == ["harmonie"]:
+        from jarvis_core.mesure import harmonie
+
+        return harmonie.main(argv[1:])
     if argv[:1] == ["mesures"]:
         from jarvis_core.mesure import rapport
 

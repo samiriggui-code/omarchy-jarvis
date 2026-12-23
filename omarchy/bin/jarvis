@@ -6,6 +6,8 @@
 #   jarvis init [--creer]                dossiers de données manquants (à blanc par défaut)
 #   jarvis installer [--poser]           unités, raccourcis, commandes (à blanc par défaut)
 #   jarvis banc verifier|reveil|bruit|bilan   enregistrer le banc du mot de réveil (Jarvis arrêté)
+#   jarvis harmonie [--json]             le Core, l'interface et Omarchy se parlent-ils encore ? (lecture seule)
+#   jarvis examen | mesures              vraies questions avec des doublures (payant) | durée et coût des tours
 #   jarvis mcp connecter <nom>           OAuth d'un serveur MCP déclaré (le navigateur s'ouvre, jeton au trousseau)
 #   jarvis module recharger <id>        relire un module sans redémarrer (pris au tour suivant ; pas le socle)
 #   jarvis run [--force]                 le Core au premier plan (refusé si le service tourne)
@@ -17,7 +19,7 @@ py=$repo/core/.venv/bin/python
 case $1 in
   artifact|artifacts) shift; exec "$here/jarvis-artifact" "$@" ;;
   ui) shift; exec "$here/jarvis-ui" "$@" ;;
-  etat|verifier|config|init|installer|banc|mcp|module|run)
+  etat|verifier|config|init|installer|banc|examen|mesures|harmonie|mcp|module|run)
     PYTHONPATH="$repo/core${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m jarvis_core.cli "$@" ;;
-  *) echo "usage : jarvis etat|verifier|config|init|installer|banc|mcp|module|run … · jarvis artifact new|edit|list|open|log … · jarvis ui [toggle|open|close]" >&2; exit 2 ;;
+  *) echo "usage : jarvis etat|verifier|config|init|installer|banc|examen|mesures|harmonie|mcp|module|run … · jarvis artifact new|edit|list|open|log … · jarvis ui [toggle|open|close]" >&2; exit 2 ;;
 esac

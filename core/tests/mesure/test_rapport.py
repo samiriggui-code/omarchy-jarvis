@@ -119,6 +119,7 @@ def maison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     import time
 
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("JARVIS_ETAT", str(tmp_path / ".local/state/jarvis"))
     s = T.Sources()
     assert tmp_path in s.fil.parents, "les chemins par défaut suivent le dossier personnel"
     s.fil.mkdir(parents=True)
@@ -165,6 +166,7 @@ def test_commande_sans_journaux(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("JARVIS_ETAT", str(tmp_path / ".local/state/jarvis"))
     assert cli.main(["mesures"]) == 0
     assert "Aucun tour" in capsys.readouterr().out
     with pytest.raises(SystemExit):
