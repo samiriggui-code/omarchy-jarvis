@@ -36,6 +36,7 @@ import json
 import time
 from pathlib import Path
 from typing import Any, Callable
+from jarvis_core.socle.util.env import dossier_etat
 
 logger = logging.getLogger("jarvis.brain")
 
@@ -124,7 +125,7 @@ _COMPLEX = re.compile(
     r"portefeuille|trading|ichivol|position|Consigne interne du brief", re.I)
 
 
-USAGE_LOG = Path.home() / ".local/state/jarvis/claude-usage.jsonl"
+USAGE_LOG = dossier_etat() / "claude-usage.jsonl"
 
 
 def _flux_texte(msg: Any, n_message: int) -> int:

@@ -151,6 +151,20 @@ def _plier(texte: str, largeur: int) -> list[str]:
     return out
 
 
+def texte_cerveau() -> str:
+    """La compétence publiée, plus les règles de voix, pour un cerveau qui ne lit pas les dossiers de compétences."""
+    fichier = SOURCE / "SKILL.md"
+    try:
+        texte = fichier.read_text(encoding="utf-8") if fichier.is_file() else ""
+    except OSError:
+        texte = ""
+    if not texte.strip():
+        texte = generer()
+    from jarvis_core.socle.moteur.agent_sdk import _regles_voix
+
+    return texte.rstrip() + "\n\n" + _regles_voix()
+
+
 def publier(source: Path = SOURCE, dossiers: tuple[Path, ...] = DOSSIERS_AGENTS) -> dict[str, str]:
     """Écrit la compétence et la lie chez les agents. Rend {chemin: ce qui a été fait} pour le journal."""
     fait: dict[str, str] = {}

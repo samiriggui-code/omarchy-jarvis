@@ -7,6 +7,7 @@ déclarés dans le schéma de `socle/config/config.py` (vérifié par `tests/soc
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 _VRAI = frozenset({"1", "true", "vrai", "oui", "yes", "on"})
 _FAUX = frozenset({"0", "false", "faux", "non", "no", "off"})
@@ -36,3 +37,9 @@ def lire_bool(nom: str, defaut: bool) -> bool:
     if brut in _FAUX:
         return False
     return defaut
+
+
+def dossier_etat() -> Path:
+    """L'état de Jarvis (brief en cours, consommation, chantier…). Les tests en prennent un autre (JARVIS_ETAT) : le 22/12,
+    ils laissaient un faux « brief en pause » et de fausses lignes de consommation chez le vrai Jarvis."""
+    return Path(os.environ.get("JARVIS_ETAT") or Path.home() / ".local/state/jarvis")

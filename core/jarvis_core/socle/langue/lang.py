@@ -26,6 +26,8 @@ FAST_EN = {
     "Brief en pause. Dites « reprends » quand vous voulez.": "Brief paused. Say “resume” whenever you like.",
     "Je m'arrête. Dites « reprends » quand vous voulez.": "Stopping. Say “resume” whenever you like.",
     "Suivant.": "Next.", "Retour au bureau.": "Back to the desktop.", "Voilà l'interface.": "Here is the interface.",
+    "Voici ma constellation.": "Here is my constellation.", "Je la range.": "Putting it away.", "Me voici.": "Here I am.",
+    "Je reprends ma forme.": "Back to my usual form.",
     "Pause.": "Paused.", "Lecture.": "Playing.",
     "Précédent.": "Previous.", "C'est fait.": "Done.", "Son coupé.": "Sound muted.", "Son rétabli.": "Sound back on.",
     "Voix rétablie.": "Voice back on.", "Voici le chantier.": "Here is the project.",

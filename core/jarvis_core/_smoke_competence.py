@@ -44,6 +44,11 @@ def main() -> int:
     coupees = [l for l in texte.splitlines() if l.rstrip().endswith((" ex.", "(ex.", " cf."))]
     check("aucune première phrase coupée sur « ex. » ou « cf. »", not coupees, str(coupees[:2]))
     check("taille raisonnable (< 40 Ko)", len(texte.encode()) < 40_000, str(len(texte.encode())))
+    cerveau = getattr(C, "texte_cerveau", lambda: "")()
+    check("le cerveau API reçoit la compétence Jarvis",
+          "Règles qui ne changent pas, quel que soit le cerveau" in cerveau, cerveau[:80])
+    check("le cerveau API reçoit les règles de voix",
+          "Tu parles à voix haute" in cerveau and "via une synthèse vocale" in cerveau, cerveau[:80])
 
     print("publication")
     with tempfile.TemporaryDirectory(prefix="jarvis-smoke-competence-") as tmp:

@@ -323,10 +323,13 @@ async def main_async(tmp: Path) -> None:
           (M._pause_s("limite"), M._pause_s("clé absente"), M._pause_s("bloqué")) == (900.0, 1800.0, 0.0))
     appels: list[tuple] = []
     charges: list[list] = []
+    systemes: list[str] = []
 
     def faux_grok(cle: str, modele: str, messages: list, tools: list) -> dict:
         dernier = messages[-1].get("content") if messages else ""
         appels.append((cle, modele, dernier if isinstance(dernier, str) else ""))
+        if messages and isinstance(messages[0], dict) and messages[0].get("role") == "system":
+            systemes.append(str(messages[0].get("content") or ""))
         noms = [t.get("function", {}).get("name") for t in tools]
         charges.append(noms)
         if cle == "sans-credit":
@@ -369,8 +372,33 @@ async def main_async(tmp: Path) -> None:
         faux.reply = bloque  # type: ignore[method-assign]
         r = await b.repondre("L'utilisateur dit : salut", consigne="Tu es Jarvis.")
         check("Claude en limite (code 429) → Grok 4.7 prend ce tour", r == "Réponse de Grok." and appels[-1][1] == "grok-4.7", r)
+        consigne_grok = systemes[-1] if systemes else ""
+        check("Grok reçoit la compétence Jarvis",
+              "Règles qui ne changent pas, quel que soit le cerveau" in consigne_grok, consigne_grok[:80])
+        check("Grok reçoit les règles de voix",
+              "Tu parles à voix haute" in consigne_grok and "via une synthèse vocale" in consigne_grok,
+              consigne_grok[:80])
         check("Grok reçoit les derniers échanges du fil", "Derniers échanges" in appels[-1][2], appels[-1][2][:80])
         check("le tour de Grok entre dans la mémoire", memo and memo[-1][:2] == ("grok", "Réponse de Grok."), str(memo))
+        systemes_local: list[str] = []
+        vrai_local = M.MoteurLocal.appel
+
+        def faux_local(cle: str, modele: str, messages: list, tools: list) -> dict:
+            if messages and isinstance(messages[0], dict) and messages[0].get("role") == "system":
+                systemes_local.append(str(messages[0].get("content") or ""))
+            return {"role": "assistant", "content": "Réponse locale."}
+
+        M.MoteurLocal.appel = staticmethod(faux_local)
+        try:
+            r_local = await M.MoteurLocal().repondre("L'utilisateur dit : salut", consigne="Tu es Jarvis.")
+        finally:
+            M.MoteurLocal.appel = vrai_local
+        consigne_local = systemes_local[-1] if systemes_local else ""
+        check("le modèle local sans outils reçoit la compétence et les règles de voix",
+              r_local == "Réponse locale."
+              and "Règles qui ne changent pas, quel que soit le cerveau" in consigne_local
+              and "via une synthèse vocale" in consigne_local,
+              consigne_local[:80])
         check("Claude est écarté 15 min", b.etat()[0]["motif"] == "limite" and b.etat()[0]["ecarte_s"] > 800, str(b.etat()))
         n_claude = len(faux.appels)
         await b.repondre("L'utilisateur dit : et demain ?", consigne="Tu es Jarvis.")

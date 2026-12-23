@@ -68,7 +68,7 @@ from typing import Any, Callable
 from urllib import error, request
 
 from jarvis_core.brain.omarchy_tools import SOCLE, avec_regles, par_etages
-from jarvis_core.socle.moteur.regles_outils import REPERES
+from jarvis_core.socle.moteur.competence import texte_cerveau
 
 logger = logging.getLogger("jarvis.moteur")
 
@@ -920,16 +920,18 @@ class MoteurGrok(Moteur):
         schemas, differes = _exposition(outils)
         exposes = {nom for nom in par_nom if nom not in differes}
         etages = par_etages()
+        competence = texte_cerveau()
         if etages:
             suite = (
-                "\n\n" + REPERES + "\n\n"
+                "\n\n" + competence + "\n\n"
                 "Le socle est déjà chargé. Le reste se charge avec ToolSearch, seulement les outils de cette demande. "
                 "Lis leur description avant de t'en servir. Réponds ensuite en une ou deux phrases, dites à voix haute."
             )
             logger.info("moteur %s · socle %d · différés non chargés %d", self.nom, len(exposes), len(differes))
         else:
             suite = (
-                "\n\nTu as les outils de Jarvis, les mêmes que le cerveau principal. "
+                "\n\n" + competence + "\n\n"
+                "Tu as les outils de Jarvis, les mêmes que le cerveau principal. "
                 "Sers-t'en pour agir. Réponds ensuite en une ou deux phrases, dites à voix haute."
             )
         # Friday / mode anglais : même consigne LANGUAGE que Claude (agent_sdk),
@@ -1064,6 +1066,7 @@ class MoteurGrok(Moteur):
             f"Tu n'es PAS Claude pour ce tour. Si on te demande quel cerveau : réponds « {self.nom} »."
         )
         systeme = ((PROMPT_EN if _en() else "") + (consigne or "")
+                   + "\n\n" + texte_cerveau()
                    + "\n\nRéponds en une ou deux phrases, dites à voix haute." + identite)
         messages = [
             {"role": "system", "content": systeme},

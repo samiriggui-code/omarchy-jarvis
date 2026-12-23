@@ -229,6 +229,7 @@ SCHEMA: tuple[Reglage, ...] = (
       "Moteur d'empreinte vocale", "auto = le premier disponible."),
     F("ecoute", "qui_parle_seuil", "JARVIS_SPEAKER_THRESHOLD", 0.5, 0, 1, "Seuil d'empreinte vocale", "Ressemblance minimale pour reconnaître quelqu'un."),
     F("ecoute", "qui_parle_marge", "JARVIS_SPEAKER_MARGIN", 0.05, 0, 0.5, "Marge entre deux voix", "Écart demandé avec la deuxième voix la plus proche.", redemarrage=True),
+    F("ecoute", "qui_parle_etranger", "JARVIS_SPEAKER_ETRANGER", 0.2, 0, 1, "Voix étrangère au foyer", "En dessous de cette ressemblance (la télé, une conversation à côté), Jarvis ne répond que si on dit son nom.", redemarrage=True),
     F("ecoute", "qui_parle_min_s", "JARVIS_SPEAKER_MIN_S", 0.6, 0.1, 10, "Durée minimale (s)", "Phrase plus courte : personne n'est reconnu.", redemarrage=True),
     B("ecoute", "ignorer_inconnus", "JARVIS_SPEAKER_IGNORE_UNKNOWN", False, "Ignorer les voix inconnues", "Télé, visiteurs : une voix inconnue n'est pas écoutée."),
     B("ecoute", "dialogue_ia", "JARVIS_AI_DIALOGUE", True, "Dialogue avec une autre IA", "Mode où la voix d'une autre IA est une donnée, jamais un ordre."),
@@ -319,7 +320,7 @@ SCHEMA: tuple[Reglage, ...] = (
     T("memoire", "fil_modele", "JARVIS_FIL_MODEL", None, "Modèle des résumés", "Vide = le modèle rapide."),
     I("memoire", "fil_reprise_heures", "JARVIS_FIL_REPRISE_HEURES", 24, 1, 720, "Reprise : heures", "Âge maximal des tours repris au démarrage."),
     I("memoire", "fil_reprise_tours", "JARVIS_FIL_REPRISE_TOURS", 30, 0, 500, "Reprise : tours", "Nombre de tours repris au démarrage."),
-    I("memoire", "fil_conservation_jours", "JARVIS_FIL_RETENTION_DAYS", 90, 1, 3650, "Conservation (jours)", "Au-delà, le journal du fil est effacé."),
+    I("memoire", "fil_conservation_jours", "JARVIS_FIL_RETENTION_DAYS", 3650, 1, 3650, "Conservation (jours)", "Au-delà, le journal du fil est effacé."),
     I("memoire", "fil_session_s", "JARVIS_FIL_SESSION_IDLE", 1800, 60, 86400, "Fin de session (s)", "Silence qui ferme et résume une session."),
     T("memoire", "obsidian", "JARVIS_OBSIDIAN_VAULT", None, "Coffre Obsidian", "Dossier du coffre ; vide = trouvé tout seul."),
     B("memoire", "missions_index", "JARVIS_MISSIONS_INDEX", True, "Missions dans la mémoire", "Le compte rendu d'une mission est rangé dans le palais."),
@@ -478,21 +479,11 @@ SCHEMA: tuple[Reglage, ...] = (
     L("serveurs", "s304_chemins_publics", "JARVIS_304_PUBLIC_PATHS", "304 : pages publiques", "Chemins lus sans jeton."),
     T("serveurs", "journal_acces", "JARVIS_ACCESS_LOG", "/opt/goaccess/logs/access.json", "Journal d'accès du VPS", "Fichier GoAccess lu sur le VPS."),
 
-    # ── interface (scène du HUD, 17/11) ──
+    # ── interface ──
     C("interface", "moteur", "JARVIS_UI_MOTEUR", "webkit", ("webkit", "chromium"), "Moteur d'affichage",
       "webkit = la surcouche d'origine ; chromium = prototype (11/12), rendu plus stable. L'interface redémarre seule au changement."),
     C("interface", "orbe", "JARVIS_ORBE", "nouvelle", ("nouvelle", "ancienne"), "Orbe de Jarvis",
       "nouvelle : l'orbe en houle de la maquette de veille (21/12) ; ancienne : l'orbe d'avant, pour revenir en arrière."),
-    B("interface", "scene", "JARVIS_SCENE", True, "Fenêtres en tuiles (façon Hyprland)",
-      "Fenêtres du HUD en tuiles qui restent (réserve, groupes, flottant), pilotées par l'outil scene. Coupé : l'ancien affichage en colonnes."),
-    C("interface", "scene_couleurs", "JARVIS_SCENE_COULEURS", "hud", ("hud", "hyprland"), "Couleurs des bordures",
-      "hud : cyan du HUD, ou couleur du persona en scène ; hyprland : actif #00ff41, inactif #595959aa."),
-    C("interface", "scene_ecart", "JARVIS_SCENE_ECART", "lisible", ("lisible", "aucun"), "Écart entre les tuiles",
-      "lisible : un petit écart ; aucun : tuiles collées, comme le bureau Hyprland de samir."),
-    I("interface", "scene_max", "JARVIS_SCENE_MAX", 6, 2, 12, "Tuiles à l'écran au plus",
-      "Au-delà, les plus anciennes fenêtres inactives passent dans la réserve (jamais fermées)."),
-    I("interface", "scene_repli_s", "JARVIS_SCENE_REPLI_S", 30, 0, 600, "Repli d'une fenêtre finie (s)",
-      "Quiz terminé, vidéo finie, réponse lue : la fenêtre se replie dans la réserve après ce délai ; 0 = jamais."),
 
     # ── bureau ──
     B("bureau", "bureaux", "JARVIS_WORKSPACES", True, "Rangement des bureaux", "Jarvis choisit un bureau libre pour ce qu'il affiche."),
@@ -552,6 +543,8 @@ _PAR_ENV = {r.env: r for r in SCHEMA}
 # Variables qui restent des variables d'environnement : techniques (tests, chemins internes, ports internes, identité
 # de la machine, ancien Core), ou trop sensibles pour être réglées ailleurs que dans l'unité du service.
 TECHNIQUES: dict[str, str] = {
+    "JARVIS_ETAT": "dossier de l'état de Jarvis (défaut ~/.local/state/jarvis ; tests)",
+    "JARVIS_BANC_CDP": "port du navigateur des bancs d'essai de l'interface (défaut 9477)",
     "JARVIS_INTERFACE_ORIGINES": "origines de l'interface admises autour d'un artefact (défaut : 127.0.0.1:8768 et localhost:8768 ; bancs d'essai)",
     "JARVIS_FICHES_PROJETS": "dossier des fiches de lancement des projets (défaut ~/.config/jarvis/projets ; tests)",
     "JARVIS_ADB": "binaire adb (outil android)",
