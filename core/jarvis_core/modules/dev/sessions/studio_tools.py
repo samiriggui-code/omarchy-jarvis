@@ -22,12 +22,13 @@ from typing import Any
 
 from claude_agent_sdk import tool
 
+from jarvis_core.socle.util.env import dossier_etat
 from jarvis_core.socle.config.foyer import fill
 from jarvis_core.socle.securite import project_policy
 from jarvis_core.socle.moteur import claude_code
 from jarvis_core.modules.dev.sessions import relecture
 from jarvis_core.socle.moteur._claude import claude_bin, claude_env
-from jarvis_core.socle.util._proc import _child, _spawn, _text
+from jarvis_core.socle.util._proc import _child, _text
 
 logger = __import__('logging').getLogger('jarvis.studio')
 PROJECTS = Path(os.environ.get("JARVIS_PROJECTS_ROOT", str(Path.home() / "Projects"))).expanduser()
@@ -49,7 +50,7 @@ async def _remplacer_job(name: str, tache: asyncio.Task) -> None:
 
 # Tâches de Claude Code EN COURS, notées sur disque : un redémarrage du Core les tue, mais Jarvis sait au retour
 # lesquelles ont été interrompues (sinon il les oubliait, et proposait de « reprendre » un projet en plein travail).
-_EN_COURS = Path.home() / ".local/state/jarvis/studio-en-cours.json"
+_EN_COURS = dossier_etat() / "studio-en-cours.json"
 
 
 def _en_cours() -> dict[str, dict[str, str]]:

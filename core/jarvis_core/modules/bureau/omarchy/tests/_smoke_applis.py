@@ -55,8 +55,8 @@ def main() -> int:
 
     print("— lancement")
     check("appli texte dans un terminal reconnaissable", A.argv("btop")[:2] == ["foot", "--app-id=jarvis-appli-btop"])
-    check("sans cible, l'argument {cible} disparaît", A.argv("evince") == ["evince"])
-    check("avec cible, elle est passée", A.argv("evince", "/tmp/a.pdf") == ["evince", "/tmp/a.pdf"])
+    check("sans cible, l'argument {cible} disparaît", A.argv("evince") in (["papers"], ["evince"]))
+    check("avec cible, elle est passée", A.argv("evince", "/tmp/a.pdf")[1:] == ["/tmp/a.pdf"])
     check("lazygit s'ouvre dans le dossier du projet", "--working-directory=/tmp" in A.argv("lazygit", "/tmp"))
     check("appli web : fenêtre d'application Omarchy", A.argv("hey")[0] == "omarchy-launch-webapp")
     check("cible fichier inexistant refusée", A.cible_valide("evince", "/nulle/part.pdf")[1] != "")

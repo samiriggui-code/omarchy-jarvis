@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 import math
+import os
 import time
 from array import array
 from collections import deque
@@ -36,7 +37,6 @@ from pipecat.frames.frames import (
     LLMFullResponseEndFrame,
     LLMFullResponseStartFrame,
     OutputAudioRawFrame,
-    TTSAudioRawFrame,
     TTSSpeakFrame,
     TTSUpdateSettingsFrame,
     UserStartedSpeakingFrame,
@@ -61,6 +61,8 @@ from . import protocole
 from .coupure import DebutDeTour
 
 EVEIL_S = 30.0  # écoute après le réveil, sans parole
+ETRANGER_SCORE = float(os.environ.get("JARVIS_SPEAKER_ETRANGER", "0.2"))  # en dessous : personne du foyer
+ETRANGER_S = 120.0  # un mot trop court, dit dans ce délai après une voix étrangère, est d'elle
 SUITE_S = 20.0  # écoute après une réponse, pour enchaîner sans raccourci
 FIN_DE_TOUR_S = 3.0  # Smart Turn : phrase jugée inachevée, close après ce silence (valeur de Pipecat)
 RAPPEL_S = 2.0  # son gardé avant le réveil : « Jarvis, quelle heure est-il ? » dit d'une traite n'est pas coupé
@@ -179,6 +181,8 @@ class Lien:
             while ligne := await lecteur.readline():
                 if (paquet := protocole.decoder(ligne)) is not None:
                     await self._recu(paquet)
+        except ConnectionError:
+            pass  # jarvis-core redémarre : garder_relie() renoue
         finally:
             self._ecrivain = None
             if self.reponse is not None:
@@ -315,6 +319,7 @@ class Porte(FrameProcessor):
         self.coupee = False  # sa phrase a été interrompue : jarvis-core le sait (un brief se met en pause)
         self.parle_debut = 0.0  # quand Jarvis a commencé à parler (garde contre son propre écho)
         self.parole_jusqua = 0.0  # quelqu'un est en train de parler
+        self.avant_parole: float | None = None  # la fin de l'écoute telle qu'elle était avant cette parole
         self._rappel: deque[InputAudioRawFrame] = deque()
         self._rappel_s = 0.0
         self.releve = ReleveMicro()
@@ -324,6 +329,12 @@ class Porte(FrameProcessor):
 
     def endormir(self) -> None:
         self.jusqua = 0.0
+
+    def oublier_parole(self) -> None:
+        """La parole entendue n'était pas pour lui : elle ne prolonge pas l'écoute (la télé gardait le micro ouvert)."""
+        if self.avant_parole is not None:
+            self.jusqua = min(self.jusqua, self.avant_parole)
+        self.avant_parole = None
 
     @property
     def eveille(self) -> bool:
@@ -347,7 +358,7 @@ class Porte(FrameProcessor):
             self.parle_debut = time.monotonic()
             await self.voix.signaler("speaking")
         elif isinstance(frame, BotStoppedSpeakingFrame):
-            self.parle = False
+            self.parle, self.avant_parole = False, None
             self.voix.souffle = 0.0  # il a fini de parler : la phrase qui suit aussitôt est pour lui
             if not self.voix.media_en_cours:
                 self.eveiller(self.voix.suite_s)  # fenêtre de suite après sa réponse
@@ -429,6 +440,8 @@ class Instruments(FrameProcessor):
             self._pause = self.create_task(self._approuver())
         if isinstance(frame, UserStartedSpeakingFrame):
             self.voix.parle_depuis = time.monotonic()
+            if self.voix.porte.avant_parole is None:
+                self.voix.porte.avant_parole = self.voix.porte.jusqua
             self.voix.porte.eveiller(EVEIL_S)
             self.voix.porte.parole_jusqua = time.monotonic() + PAROLE_MAX_S
             await self.voix.signaler("listening")
@@ -477,7 +490,7 @@ class CerveauJarvis(LLMService):
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
         if isinstance(frame, PhraseTapee):
-            texte, dite = frame.texte.strip(), False
+            texte, dite, nomme = frame.texte.strip(), False, True
         elif isinstance(frame, LLMContextFrame):
             texte, dite = derniere_phrase(frame.context.get_messages()), True
             texte, nomme = retirer_reveil(texte)
@@ -485,6 +498,7 @@ class CerveauJarvis(LLMService):
                 self.voix.porte.eveiller(EVEIL_S)
                 await self.voix.signaler("listening")
                 self.voix.acquiesce = True
+                self.voix.convier()
                 oui = "Yes?" if self.voix.timbre.actuel[1] == "en" else "Oui ?"
                 await self.push_frame(TTSSpeakFrame(oui, append_to_context=False))
                 return
@@ -494,7 +508,7 @@ class CerveauJarvis(LLMService):
         if texte:
             self.voix.en_tour, self.voix.acquiesce = True, False
             try:
-                await self._tour(texte, dite)
+                await self._tour(texte, dite, nomme)
             finally:
                 self.voix.en_tour = self.voix.recherche = False
 
@@ -507,7 +521,7 @@ class CerveauJarvis(LLMService):
         journal_voix.log("pipecat_locuteur", statut=verdict.status, score=round(float(verdict.score), 2))
         return protocole.locuteur_en_paquet(verdict)
 
-    async def _tour(self, texte: str, dite: bool) -> None:
+    async def _tour(self, texte: str, dite: bool, nomme: bool = False) -> None:
         voix, lien = self.voix, self.voix.lien
         if voix.dialogue_jusqua and dite:  # l'autre IA a repris avant la réponse : le début et la suite partent ensemble
             texte = f"{voix.sans_reponse} {texte}".strip()
@@ -518,7 +532,13 @@ class CerveauJarvis(LLMService):
         if dite and (verdict := await self._verdict()) is not None:
             if verdict["status"] in ("jarvis", "ia"):
                 return  # sa propre voix (écho) ou une autre IA : rien ne part
+            if voix.pas_pour_lui(verdict, nomme):  # la télé, une conversation à côté : ni réponse, ni écoute prolongée
+                voix.porte.oublier_parole()
+                journal_voix.log("pipecat_pas_pour_lui", statut=verdict["status"], score=verdict["score"])
+                await voix.signaler("listening" if voix.porte.eveille else "idle")
+                return
             paquet["locuteur"] = verdict
+        voix.porte.avant_parole = None
         voix.phrases.append(texte)
         await voix.signaler("thinking")
         await self.push_frame(LLMFullResponseStartFrame())
@@ -634,6 +654,8 @@ class Voix:
         self.reponses: list[str] = []
         self.en_tour = False  # une phrase est chez le cerveau
         self.acquiesce = False  # il dit « Oui ? » : la demande qui suit ne doit pas attendre qu'il ait fini
+        self.convie_jusqua = 0.0  # on vient de l'appeler : la phrase qui suit est pour lui, même d'une voix inconnue
+        self.etranger_le = 0.0  # dernière voix étrangère au foyer entendue (0 : la dernière voix jugée était du foyer)
         self.souffle = 0.0
         self.suite_s = SUITE_S  # plus longue pendant un dialogue avec une autre IA (regler_dialogue)
         self.dialogue_jusqua = 0.0  # 0 : pas de dialogue en cours
@@ -683,6 +705,29 @@ class Voix:
     def repond(self) -> bool:
         """Il réfléchit ou il parle : seuls son nom ou « stop » le coupent (coupure.py)."""
         return self.en_tour or (self.porte.parle and not self.acquiesce) or time.monotonic() < self.souffle
+
+    def convier(self) -> None:
+        self.convie_jusqua = time.monotonic() + EVEIL_S
+
+    def pas_pour_lui(self, verdict: dict[str, Any], nomme: bool) -> bool:
+        """Une voix étrangère au foyer, qui ne dit pas « Jarvis », juste parce que l'écoute était encore ouverte.
+
+        Le 22/12, la télé a tenu la conversation des heures : 336 phrases d'une voix inconnue, chaque réponse rouvrant
+        l'écoute. Les voix de la télé notent moins de 0,18 contre les profils du foyer ; celle de samir, mal reconnue,
+        plus de 0,4. Entre les deux, on répond. Une personne non enregistrée dit « Jarvis » à chaque demande. Un mot trop
+        court pour être jugé suit la voix d'avant. Sans objet en dialogue avec une autre IA."""
+        maintenant, statut = time.monotonic(), verdict["status"]
+        if statut in ("connu", "ambigu") or (statut == "inconnu" and verdict["score"] >= ETRANGER_SCORE):
+            self.etranger_le = 0.0
+            return False
+        if statut == "inconnu":
+            self.etranger_le = maintenant
+        elif statut != "trop_court" or not self.etranger_le or maintenant - self.etranger_le > ETRANGER_S:
+            return False
+        if nomme or self.dialogue_jusqua or maintenant < self.convie_jusqua:
+            self.convie_jusqua = 0.0
+            return False
+        return True
 
     def reprend(self) -> bool:
         """Peut-on lui prendre la parole maintenant ? Oui pendant qu'il parle : il se tait dès qu'on intervient (14/12,
@@ -760,6 +805,8 @@ class Voix:
 
     async def ecouter(self, par: str) -> None:
         self.porte.eveiller(max(EVEIL_S, self.suite_s))
+        self.porte.avant_parole = None
+        self.convier()
         journal_voix.log("pipecat_reveil", par=par)
         await self.signaler("listening")
 

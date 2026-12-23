@@ -17,6 +17,7 @@ from urllib import error, request
 
 from sqlalchemy import text
 
+from jarvis_core.socle.util.env import dossier_etat
 from jarvis_core.db.config import describe_backend
 from jarvis_core.db.models import UsageEventRow
 from jarvis_core.db.session import get_engine, session_scope
@@ -100,7 +101,7 @@ def _ensure_worker() -> "queue.Queue[dict[str, Any] | None]":
 
 # ── Le crédit API offert par Anthropic : ce que consomme la clé, estimé en local ─────────────────────────────────────
 # Une clé d'API ordinaire ne donne pas son solde : la console Anthropic fait foi, ici c'est une estimation par les jetons.
-_USAGE_LOG = os.path.expanduser("~/.local/state/jarvis/claude-usage.jsonl")
+_USAGE_LOG = str(dossier_etat() / "claude-usage.jsonl")
 _CREDIT_ETAT = os.path.expanduser("~/.local/state/jarvis/credit-api.json")
 # USD par million de jetons : entrée, sortie, cache lu. Écriture du cache : 1,25 × l'entrée à 5 min, 2 × à 1 h.
 _PRIX = {"claude-opus-5-5": (4.0, 20.0, 0.20), "claude-sonnet-5-5": (2.0, 10.0, 0.20),

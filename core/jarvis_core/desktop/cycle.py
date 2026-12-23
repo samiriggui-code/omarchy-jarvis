@@ -85,9 +85,9 @@ def instantane(dossier: Path, etiquette: str, stamp: str) -> str | None:
 
 def dossiers_au_travail() -> list[tuple[Path, str]]:
     """(dossier, étiquette) où des agents travaillent : worktrees des projets de l'orchestrateur, tâches de Claude Code."""
-    from jarvis_core.socle.moteur import orchestrateur_regles as R
     from jarvis_core.modules.dev.sessions import orchestrateur_tools as O
     from jarvis_core.modules.dev.sessions import studio_tools as S
+    from jarvis_core.socle.moteur import orchestrateur_regles as R
 
     out: list[tuple[Path, str]] = []
     for name, eq in list(O._equipes.items()):
@@ -157,14 +157,39 @@ async def avant_arret(agent: Any, genre: str) -> None:
 async def _dire(agent: Any, texte: str) -> None:
     try:
         await asyncio.wait_for(agent._say_now(texte), 15)
+        if (parole := getattr(agent, "_derniere_parole", None)) is not None:   # dite jusqu'au bout avant la suite
+            await asyncio.wait_for(parole, 15)
     except Exception:  # noqa: BLE001 — pas de voix (réseau coupé) : l'écran suffit
         pass
+
+
+_NE_A = time.monotonic()
+
+
+def redemarrer(delai_s: float = 2.5) -> str:
+    """« Redémarre-toi » : le Core demande à systemd de le relancer. La sauvegarde et l'annonce sont celles de l'arrêt (ExecStop) ;
+    le délai laisse partir la réponse. Rend la phrase à dire. Jamais pour un enfant, ni deux fois de suite."""
+    from jarvis_core.agents import roles
+    from jarvis_core.socle.langue.lang import english
+
+    if roles.role_courant() == roles.ENFANT:
+        return "That one is for the grown-ups of the house." if english() else "Ça, c'est réservé aux adultes de la maison."
+    if time.monotonic() - _NE_A < 60:
+        return "I have only just restarted." if english() else "Je viens juste de redémarrer."
+    asyncio.get_running_loop().call_later(delai_s, _relancer)
+    return "Restarting, back in a moment." if english() else "Je redémarre, je reviens tout de suite."
+
+
+def _relancer() -> None:
+    logger.info("redémarrage demandé à la voix ou au clavier")
+    subprocess.Popen(["systemctl", "--user", "--no-block", "restart", "jarvis-core.service"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 # ── Au démarrage ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 async def demarrage(agent: Any) -> None:
-    """Écran de démarrage coché au fil de l'eau, annonce, reprise des projets ; puis l'écran laisse place au bureau."""
+    """Écran de démarrage coché au fil de l'eau, annonce, reprise des projets ; puis la constellation, qui reste (samir, 22/12)."""
     try:
         info = json.loads(MARQUE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -212,9 +237,25 @@ async def demarrage(agent: Any) -> None:
         await _dire(agent, "Reprise des travaux d'avant le redémarrage : " + ", ".join(repris) + ".")
     ck.fin()
     await asyncio.sleep(3)
-    if not agent._busy():                                      # personne ne lui parle : l'écran laisse place au bureau
-        agent.bridge.emit({"t": "ui_cmd", "cmd": "close"})
+    await _ouvrir_constellation(agent)
     logger.info("démarrage terminé (%s) · repris : %s", ck.mode, ", ".join(repris) or "rien")
+
+
+async def _ouvrir_constellation(agent: Any) -> bool:
+    """Le démarrage fini, la constellation s'ouvre d'elle-même. Il vient de parler et garde l'oreille ouverte quelques secondes :
+    on attend qu'il soit libre (30 s au plus) ; si quelqu'un lui demande quelque chose entre-temps, l'écran est à sa demande."""
+    from jarvis_core.socle.util import ui_hook
+
+    for _ in range(60):
+        if agent._thinking() or getattr(agent._voix_pipecat, "etat_voix", "") == "thinking":
+            logger.info("constellation du démarrage : une demande est en cours, l'écran lui revient")
+            return False
+        if not agent._busy():
+            ui_hook.show("constellation", montrer=True)
+            return True
+        await asyncio.sleep(0.5)
+    logger.info("constellation du démarrage : toujours occupé après 30 s, laissée fermée")
+    return False
 
 
 async def _cue(agent: Any, event: str) -> None:

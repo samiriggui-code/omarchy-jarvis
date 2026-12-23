@@ -104,17 +104,9 @@ class OrbBridge:
             self._en_attente.pop(ws, None)
 
     async def _scene_accueil(self, ws: Any) -> None:
-        """La scène du HUD à la connexion : ses réglages (tous les écrans), puis ses fenêtres (l'écran du PC seulement :
-        la tablette ne montre pas ce que le PC affiche). Une scène illisible ne coupe pas la connexion."""
-        try:
-            from jarvis_core.socle.util import scene
-
-            await ws.send(json.dumps({"t": "media", "kind": "scene_reglages", **scene.reglages()}, ensure_ascii=False))
-            if not self._ecran.get(ws) and scene.actif():
-                for msg in scene.rejouer():
-                    await ws.send(json.dumps(msg, ensure_ascii=False, default=float))
-        except Exception:  # noqa: BLE001
-            logger.warning("scène : rejeu impossible", exc_info=True)
+        """À la connexion, l'écran apprend quelle orbe dessiner (réglage [interface] orbe)."""
+        orbe = "ancienne" if os.environ.get("JARVIS_ORBE", "nouvelle").strip().lower() == "ancienne" else "nouvelle"
+        await ws.send(json.dumps({"t": "media", "kind": "scene_reglages", "orbe": orbe}))
 
     async def _commande(self, line: bytes) -> None:
         cmd = line.decode(errors="replace").strip()

@@ -1,10 +1,9 @@
 """Helpers Core — inventaire logiciel des devices (P4+)."""
 from __future__ import annotations
 
-import re
 from typing import Any
 
-from jarvis_core.modules.satellites.registre.devices import Device, DeviceRegistry, HostCapability
+from jarvis_core.modules.satellites.registre.devices import Device, DeviceRegistry
 from jarvis_core.socle.util.texte import plier_nfd
 
 

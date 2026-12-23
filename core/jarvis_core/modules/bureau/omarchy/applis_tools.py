@@ -26,7 +26,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-import shlex
+import shutil
 import time
 from pathlib import Path
 from typing import Any
@@ -81,16 +81,16 @@ CATALOGUE: dict[str, dict[str, Any]] = {
     "xournal": {"nom": "Xournal++", "famille": "bureautique", "lancer": ["xournalpp", "{cible}"], "classes": ["xournal"],
                 "cible": "fichier", "quoi": "notes manuscrites et annotation de PDF au stylet ou à la souris",
                 "fiche": "Ctrl+Maj+P stylo, Ctrl+Maj+E gomme, Ctrl+Maj+T texte, Ctrl+S enregistrer ; exporter en PDF : appli convertir"},
-    "evince": {"nom": "Document Viewer", "famille": "bureautique", "lancer": ["evince", "{cible}"], "classes": ["evince", "papers"],
+    "evince": {"nom": "Document Viewer", "famille": "bureautique", "lancer": ["papers", "{cible}"], "secours": [["evince", "{cible}"]], "classes": ["evince", "papers"],
                "cible": "fichier", "quoi": "lecteur de PDF",
                "fiche": "Page suiv./préc. pour tourner les pages, Ctrl+F chercher, Ctrl+L aller à une page, Ctrl+plus / moins zoom"},
     # ── Images, vidéo, son ──
     "pinta": {"nom": "Pinta", "famille": "medias", "lancer": ["pinta", "{cible}"], "classes": ["pinta"], "cible": "fichier",
               "quoi": "retouche d'image simple (genre Paint.NET)",
               "fiche": "Ctrl+S enregistrer, Ctrl+Maj+X recadrer à la sélection, Ctrl+R redimensionner l'image, S sélection rectangle"},
-    "tensaku": {"nom": "Tensaku", "famille": "medias", "lancer": ["tensaku", "{cible}"], "classes": ["tensaku"], "cible": "fichier",
+    "tensaku": {"nom": "Tensaku", "famille": "medias", "lancer": ["tensaku", "{cible}"], "secours": [["pinta", "{cible}"]], "classes": ["tensaku", "pinta"], "cible": "fichier",
                 "quoi": "annotation de captures d'écran (flèches, cadres, texte) ; la dernière capture : appli annoter"},
-    "imv": {"nom": "imv", "famille": "medias", "lancer": ["imv", "{cible}"], "classes": ["imv"], "cible": "fichier",
+    "imv": {"nom": "Images", "famille": "medias", "lancer": ["omaview", "open", "{cible}"], "secours": [["imv", "{cible}"]], "classes": ["omaview", "imv"], "cible": "fichier",
             "quoi": "visionneuse d'images très légère", "fiche": "flèches gauche/droite image suivante, + / - zoom, q quitter"},
     "mpv": {"nom": "mpv", "famille": "medias", "lancer": ["mpv", "--force-window=yes", "--idle=yes", "{cible}"], "classes": ["mpv"],
             "cible": "fichier", "quoi": "lecteur vidéo et audio minimaliste",
@@ -117,7 +117,7 @@ CATALOGUE: dict[str, dict[str, Any]] = {
     # ── Système ──
     "aether": {"nom": "Aether", "famille": "systeme", "lancer": ["aether"], "classes": ["aether"],
                "quoi": "crée un thème complet du bureau à partir d'une image ; à la voix : appli theme"},
-    "fichiers": {"nom": "Fichiers", "famille": "systeme", "lancer": ["nautilus", "--new-window", "{cible}"], "classes": ["nautilus"],
+    "fichiers": {"nom": "Fichiers", "famille": "systeme", "lancer": ["folio", "{cible}"], "secours": [["nautilus", "--new-window", "{cible}"]], "classes": ["folio", "nautilus"],
                  "cible": "dossier", "quoi": "gestionnaire de fichiers",
                  "fiche": "Ctrl+L taper un chemin, Ctrl+H fichiers cachés, F2 renommer, Ctrl+Maj+N nouveau dossier"},
     "disques": {"nom": "Disques", "famille": "systeme", "lancer": ["gnome-disks"], "classes": ["disk"],
@@ -181,7 +181,7 @@ for _id, (_nom, _url, _quoi) in WEBAPPS.items():
 ALIAS = {"gestionnaire des tâches": "tmog", "gestionnaire de tâches": "tmog", "task manager": "tmog", "dave plummer": "tmog",
          "libreoffice": "writer", "word": "writer", "excel": "calc", "tableur": "calc", "powerpoint": "impress",
          "pdf": "evince", "document viewer": "evince", "lecteur pdf": "evince", "paint": "pinta", "calculatrice": "omacalc",
-         "nautilus": "fichiers", "files": "fichiers", "explorateur": "fichiers", "code": "vscode", "vs code": "vscode",
+         "nautilus": "fichiers", "folio": "fichiers", "omaview": "imv", "visionneuse": "imv", "images": "imv", "papers": "evince", "files": "fichiers", "explorateur": "fichiers", "code": "vscode", "vs code": "vscode",
          "visual studio code": "vscode", "nvim": "neovim", "vim": "neovim", "docker": "lazydocker", "git": "lazygit",
          "uuctl": "services", "limine": "instantanes", "snapper": "instantanes", "obs studio": "obs",
          "disk usage": "dua", "gnome-disks": "disques", "xournal++": "xournal", "xournalpp": "xournal", "foot": "terminal",
@@ -217,7 +217,9 @@ def trouver(nom: str) -> str | None:
 def argv(i: str, cible: str = "") -> list[str]:
     """La commande de lancement, cible comprise (ou retirée s'il n'y en a pas)."""
     f = CATALOGUE[i]
-    cmd = [c.replace("{cible}", cible) if "{cible}" in c else c for c in f["lancer"] if cible or "{cible}" not in c]
+    # Omarchy change parfois d'application (22/12 : Fichiers, PDF, images) : la première installée ; sinon la commande d'origine.
+    lancer = next((c for c in [f["lancer"], *f.get("secours", [])] if shutil.which(c[0])), f["lancer"])
+    cmd = [c.replace("{cible}", cible) if "{cible}" in c else c for c in lancer if cible or "{cible}" not in c]
     if f.get("terminal"):
         # Police réduite : le panneau de l'interface est petit et btop & co exigent au moins 80 × 24 caractères.
         avant = ["foot", f"--app-id=jarvis-appli-{i}", "--title", f["nom"], "--font=monospace:size=6.5"]
@@ -532,7 +534,10 @@ async def disque(dossier: str) -> dict[str, Any]:
     enfants = [str(c) for c in p.iterdir() if not c.is_symlink()][:400]
     if not enfants:
         return _text("dossier vide")
-    code, out = await _run("dua", "--format", "bytes", "aggregate", *enfants, timeout=120, limit=200_000)
+    if shutil.which("dua"):
+        code, out = await _run("dua", "--format", "bytes", "aggregate", *enfants, timeout=120, limit=200_000)
+    else:                                       # dua n'est pas installé sur toutes les machines : du est toujours là
+        code, out = await _run("du", "-sxB1", "--", *enfants, timeout=120, limit=200_000)
     lignes = []
     for l in out.splitlines():
         m = re.match(r"\s*(\d+)\s*b?\s+(.+)$", l.strip())
@@ -552,7 +557,7 @@ async def disque(dossier: str) -> dict[str, Any]:
     from jarvis_core.modules.bureau.systeme.apps_tools import _show as afficher
 
     afficher(f"Place prise · {p}", [{"type": "table", "title": "Les plus gros", "zone": "R", "columns": ["Élément", "Taille"],
-                                     "rows": rows}], subtitle="relevé dua")
+                                     "rows": rows}], subtitle="place réellement prise")
     total = sum(t for t, _ in lignes)
     return _text(f"{p} : {lisible(total)} au total. Les plus gros : " + ", ".join(f"{r[0]} ({r[1]})" for r in rows[:8]))
 
@@ -787,8 +792,11 @@ async def _ouvrir(i: str, cible: str, dans_interface: bool) -> dict[str, Any]:
     cible, err = cible_valide(i, cible)
     if err:
         return _text(err, error=True)
-    avant = {c.get("address") for c in await _clients()}
-    _spawn(*argv(i, cible))
+    avant, cmd = {c.get("address") for c in await _clients()}, argv(i, cible)
+    prog = cmd[cmd.index("-e") + 1] if f.get("terminal") and "-e" in cmd else cmd[0]
+    if not shutil.which(prog):
+        return _text(f"{f['nom']} n'est pas installée sur ce PC : dis-le, sans chercher d'autre chemin.", error=True)
+    _spawn(*cmd)
     w = await _attendre_fenetre(i, avant)
     if not w:
         return _text(f"{f['nom']} a été lancée mais sa fenêtre n'est pas apparue (lente à démarrer ?) : réessaie appli etat.",

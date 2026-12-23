@@ -115,8 +115,8 @@ def _fiche(t: object) -> tuple[str, str]:
 def test_catalogue_identique_a_l_ancien_chemin() -> None:
     ancien = _ancien_catalogue()
     nouveau = chargeur.catalogue(tous=True)
-    # arrivés après l'ancien chemin : étape 8B (automatisation/outils.py), connaissances (memoire/connaissances/outils.py), scene (corps/scene/scene_tools.py, 17/11), graphe (memoire/graphe/graphe_tools.py, 14/12), menaces (monde/veille, 21/12)
-    neufs = {"automatisations", "connaissances", "connaissances_ajouter", "scene", "graphe", "menaces"}
+    # arrivés après l'ancien chemin : étape 8B (automatisation/outils.py), connaissances (memoire/connaissances/outils.py), graphe (memoire/graphe/graphe_tools.py, 14/12), menaces (monde/veille, 21/12)
+    neufs = {"automatisations", "connaissances", "connaissances_ajouter", "graphe", "menaces"}
     # Lectures de fond (19/12) : ajoutées aux listes existantes (MAIL_TOOLS, ACTUS_TOOLS…), donc vues des deux côtés.
     de_fond = {"mails_lire", "agenda_lire", "actus_lire", "monde_lire", "diagnostic_lire", "machine_lire"}
     assert de_fond <= {t.name for t in ancien}

@@ -102,6 +102,47 @@ def test_sa_propre_voix_n_atteint_pas_le_cerveau(tmp_path: Path) -> None:
     assert r["recues_par_le_cerveau"] == [] and r["entrees"] == []
 
 
+def test_la_tele_n_a_pas_de_reponse(tmp_path: Path) -> None:
+    ident = _Identifiant(speaker_id.Verdict("inconnu", score=0.08))
+    r = _mesurer(tmp_path, _scenario(attente_max_s=0.6), identifiant=ident)
+    assert len(r["recues_par_le_cerveau"]) <= 1  # au plus la phrase qui suit l'appel ; rien ensuite
+
+
+def test_une_voix_du_foyer_mal_reconnue_a_toujours_sa_reponse(tmp_path: Path) -> None:
+    r = _mesurer(tmp_path, _scenario(), identifiant=_Identifiant(speaker_id.Verdict("inconnu", score=0.42)))
+    assert r["recues_par_le_cerveau"] == banc.TRANSCRIPTIONS
+
+
+def test_qui_est_ecoute_sans_dire_son_nom() -> None:
+    sans = {"attr": None}
+    params = banc.TransportParams(audio_in_enabled=True, audio_out_enabled=True)
+    sc = _scenario()
+
+    async def rien() -> None:
+        return sans["attr"]
+
+    async def cas() -> None:
+        voix = chaine.Voix(
+            banc.EntreeFichiers(params, sc, rien), banc.SortieFichier(params, sc),
+            stt=banc.SttSimule([]), tts=banc.TtsSimule(), vad=banc.VadEnergie(),
+        )
+        tele, moi = {"status": "inconnu", "score": 0.1}, {"status": "inconnu", "score": 0.4}
+        court = {"status": "trop_court", "score": 0.0}
+        assert not voix.pas_pour_lui(court, False)  # « oui », personne d'étranger avant
+        assert voix.pas_pour_lui(tele, False) and voix.pas_pour_lui(court, False)
+        assert not voix.pas_pour_lui(tele, True)  # un invité dit « Jarvis »
+        assert not voix.pas_pour_lui(moi, False) and not voix.pas_pour_lui(court, False)
+        voix.convier()  # « Jarvis » seul, l'orbe ou le raccourci : la phrase qui suit passe, une seule
+        assert not voix.pas_pour_lui(tele, False) and voix.pas_pour_lui(tele, False)
+        voix.dialogue_jusqua = time.monotonic() + 60
+        assert not voix.pas_pour_lui(tele, False)
+        voix.porte.jusqua, voix.porte.avant_parole = 500.0, 100.0
+        voix.porte.oublier_parole()
+        assert voix.porte.jusqua == 100.0  # la télé n'a pas prolongé l'écoute
+
+    asyncio.run(cas())
+
+
 def test_le_paquet_du_locuteur_ne_garde_que_les_champs_connus() -> None:
     v = speaker_id.Verdict("ambigu", "A/B", 0.5123, scores={"a": 0.5})
     assert protocole.locuteur_en_paquet(v) == {
@@ -148,7 +189,7 @@ def test_son_nom_ouvre_la_porte_et_le_debut_de_la_phrase_n_est_pas_perdu() -> No
     async def pousser(frame: Any, _sens: Any) -> None:
         sortis.append(frame.audio[0])
 
-    porte.push_frame = pousser  # type: ignore[method-assign, assignment]
+    porte.push_frame = pousser
 
     async def jouer() -> None:
         for n in (1, 2, 3, 4, 9):  # cinq morceaux d'une demi-seconde, son nom dans le dernier
@@ -324,8 +365,8 @@ def test_l_autre_ia_qui_reprend_est_ecoutee_jusqu_au_bout() -> None:
         async def rien() -> None:
             return None
 
-        d.report_user_turn_started = debut  # type: ignore[method-assign]
-        d.trigger_reset_aggregation = rien  # type: ignore[method-assign]
+        d.report_user_turn_started = debut
+        d.trigger_reset_aggregation = rien
         await d.process_frame(VADUserStartedSpeakingFrame())
         await d.process_frame(TranscriptionFrame(text=texte, user_id="", timestamp=""))
         return debuts
@@ -364,13 +405,13 @@ def test_un_mm_hmm_dans_une_pause_de_l_autre_ia_et_seulement_la(tmp_path: Path) 
             if isinstance(frame, TTSSpeakFrame):
                 dits.append(frame.text)
 
-        m.push_frame = pousser  # type: ignore[method-assign]
-        m.create_task = lambda c, *_a: asyncio.ensure_future(c)  # type: ignore[method-assign]
+        m.push_frame = pousser
+        m.create_task = lambda c, *_a: asyncio.ensure_future(c)
 
         async def annuler(tache: Any, *_a: Any) -> None:
             tache.cancel()
 
-        m.cancel_task = annuler  # type: ignore[method-assign]
+        m.cancel_task = annuler
         sens = chaine.FrameDirection.DOWNSTREAM
         await m.process_frame(VADUserStoppedSpeakingFrame(), sens)
         if reprend:

@@ -17,7 +17,7 @@ et les décisions captées sans attendre que Jarvis pense à `memoire_retenir`.
 Tout ce qui est écrit passe par `nettoyer()` : secrets, jetons, mots de passe, adresses IP et MAC masqués, toujours
 (pas seulement en tournage).
 
-Variables : JARVIS_FIL (0 = coupé), JARVIS_FIL_RETENTION_DAYS (90), JARVIS_FIL_REPRISE_TOURS (30),
+Variables : JARVIS_FIL (0 = coupé), JARVIS_FIL_RETENTION_DAYS (3650), JARVIS_FIL_REPRISE_TOURS (30),
 JARVIS_FIL_REPRISE_HEURES (24), JARVIS_FIL_SESSION_IDLE (1800), JARVIS_FIL_CAPTURE (1), JARVIS_FIL_MODEL.
 """
 from __future__ import annotations
@@ -28,7 +28,6 @@ import logging
 import os
 import queue
 import re
-import subprocess
 import threading
 import time
 from datetime import datetime, timedelta
@@ -822,13 +821,14 @@ def rattraper(jours: int = 2) -> int:
 
 # ── gardien : démarrage, inactivité, rétention ──────────────────────────────────
 def purger(jours: int | None = None) -> int:
-    jours = jours if jours is not None else _env_int("JARVIS_FIL_RETENTION_DAYS", 90)
+    jours = jours if jours is not None else _env_int("JARVIS_FIL_RETENTION_DAYS", 3650)
     if jours <= 0 or not ROOT.is_dir():
         return 0
     limite = (datetime.now() - timedelta(days=jours)).strftime("%Y-%m-%d")
+    limite_prive = (datetime.now() - timedelta(days=min(jours, 90))).strftime("%Y-%m-%d")   # le fil privé d'un autre adulte ne s'allonge pas
     n = 0
     for f in [*ROOT.glob("*.jsonl"), *(ROOT / "sessions").glob("*.json"), *(ROOT / "prive").glob("*/*.jsonl")]:
-        if f.name[:10] < limite:
+        if f.name[:10] < (limite_prive if "prive" in f.parts else limite):
             f.unlink(missing_ok=True)
             n += 1
     return n

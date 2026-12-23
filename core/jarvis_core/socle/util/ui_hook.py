@@ -62,10 +62,7 @@ def show(kind: str, **data: Any) -> bool:
         # Brief ou tournage : AUCUNE image d'une personne (lui, ses filles…) n'est affichée ; le reste de la scène demeure.
         data = {k: v for k, v in data.items() if k != "shot"}
         data["private"] = True
-    from jarvis_core.socle.util import scene
-
-    data = scene.annoter(kind, scrub_data(data))   # clé stable, origine, contenu retenu pour une reconnexion (scène du HUD)
-    emit({"t": "media", "kind": kind, **data})   # IP, MAC, clés masquées ; proches masqués en brief
+    emit({"t": "media", "kind": kind, **scrub_data(data)})   # IP, MAC, clés masquées ; proches masqués en brief
     return True
 
 
@@ -89,9 +86,6 @@ def maj_etat(etat: dict[str, Any]) -> list[dict[str, Any]]:
     fermetures.extend(parties)
     del fermetures[:-10]
     etat_interface = {**etat, "recu": _time.time()}
-    from jarvis_core.socle.util import scene
-
-    scene.maj_etat(etat)
     return parties
 
 

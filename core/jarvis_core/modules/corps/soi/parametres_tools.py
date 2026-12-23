@@ -301,12 +301,13 @@ async def _basculer(nom: str, actif: Any) -> dict[str, Any]:
     "(`module`, ou `cle`, ou rien pour tous les modules), consommation (crédit API, jetons, ElevenLabs), modifies (les "
     "réglages différents de l'origine). action regler_appareil, `appareil` et `nom` ou `piece`, seulement si on te le "
     "demande : accord du propriétaire exigé. Changer un réglage : action regler, `reglage` (section.cle vu avec lire) et `valeur`, seulement si on te le "
-    "demande ; l'accord du propriétaire est exigé, annonce-lui ce qui change. Jamais la section securite ; une clé ne se "
+    "demande ; l'accord du propriétaire est exigé, annonce-lui ce qui change. action redemarrer : redémarre ton propre Core "
+    "(« redémarre-toi », « redémarre ton Core », parfois entendu « ton corps »), seulement si on te le demande. Jamais la section securite ; une clé ne se "
     "dit ni ne se lit jamais.",
     {"type": "object", "properties": {
         "action": {"type": "string", "enum": ["ouvrir", "lire", "modules", "module", "etat", "aller", "defiler", "ajuster",
                                               "fermer", "regler", "appareils", "regler_appareil", "diagnostic", "tester",
-                                              "consommation", "modifies"]},
+                                              "consommation", "modifies", "redemarrer"]},
         "appareil": {"type": "string"}, "nom": {"type": "string"}, "piece": {"type": "string"},
         "domaine": {"type": "string"}, "cle": {"type": "string"},
         "section": {"type": "string"}, "cherche": {"type": "string"},
@@ -353,6 +354,10 @@ async def parametres(a: dict[str, Any]) -> dict[str, Any]:
         return await _tester(str(a.get("module") or "").strip()[:60], str(a.get("cle") or "").strip()[:60])
     if action == "consommation":
         return await _consommation()
+    if action == "redemarrer":
+        from jarvis_core.desktop import cycle
+
+        return _text(cycle.redemarrer(12.0))       # le temps de dire la phrase
     if action == "modifies":
         return _text(_modifies())
     return _text("action ouvrir, lire, modules, module, etat, aller, defiler, ajuster, fermer, regler, appareils, "

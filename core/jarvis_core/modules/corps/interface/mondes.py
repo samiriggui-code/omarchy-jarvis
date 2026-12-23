@@ -3,6 +3,7 @@
 La page du PC demande (« graphe:monde … », par sa prise privée orb.sock) ; ici, on LIT et on répond par « monde_etat ». Rien n'est commandé :
   agents, personas  les experts (prêts ou coupés) et les personnages ;
   maison, agenda, mails…   la vue propre à chaque grande famille (mondes_familles.py) ;
+  fil <jour>      la timeline : les échanges gardés par Jarvis, du plus récent au plus ancien, un paquet de jours à la fois ;
   apercu <url>    la carte d'une page trouvée par une recherche : titre, site, image, page ou vidéo (https et adresses publiques seulement) ;
   ouvrir <url>    la vraie page, dans une fenêtre posée dans l'interface, sur un clic du propriétaire.
 """
@@ -55,8 +56,18 @@ def lire_apercu(url: str, page: str) -> dict[str, Any]:
     t = re.search(r"<title[^>]*>(.*?)</title>", page, re.I | re.S)
     image = parse.urljoin(url, _meta(page, "og:image", "twitter:image")) if _meta(page, "og:image", "twitter:image") else ""
     return {"titre": (_meta(page, "og:title") or html.unescape(t.group(1)).strip() if t or _meta(page, "og:title") else "")[:160], "site": _meta(page, "og:site_name")[:40] or site,
-            "texte": _meta(page, "og:description", "description")[:220], "image": image if image.startswith("https://") else "",
+            "texte": _meta(page, "og:description", "description")[:220], "image": image if image.startswith("https://") else "", "date": date_de(page),
             "genre": "video" if _VIDEO.search(url) or _meta(page, "og:type").startswith("video") else "page"}
+
+
+def date_de(page: str) -> str:
+    """La date de parution que la page donne d'elle-même (balises, données structurées), au format ISO ; sinon rien."""
+    dite = _meta(page, "article:published_time", "og:article:published_time", "datePublished", "date", "dc.date", "DC.date.issued", "parsely-pub-date")
+    if not dite:
+        m = re.search(r'"datePublished"\s*:\s*"([^"]+)"', page) or re.search(r"<time[^>]+datetime=[\"']([^\"']+)", page, re.I)
+        dite = m.group(1) if m else ""
+    m = re.match(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?", dite.strip())
+    return m.group(0) if m else ""
 
 
 async def apercu(url: str) -> dict[str, Any]:
@@ -68,9 +79,50 @@ async def apercu(url: str) -> dict[str, Any]:
     return lire_apercu(finale, page[:400_000])
 
 
+FIL_PAQUET = 60                                    # échanges au moins par paquet (des jours entiers)
+
+
+def fil_avant(avant: str = "") -> dict[str, Any]:
+    """Les échanges gardés avant le jour `avant` (AAAA-MM-JJ ; vide : jusqu'à maintenant). `suite` : le jour à redemander, vide au bout."""
+    import json
+
+    from jarvis_core.brain import fil
+
+    jours = sorted((f for f in fil.ROOT.glob("????-??-??.jsonl") if not avant or f.stem < avant), reverse=True)
+    out: list[dict[str, Any]] = []
+    total = 0
+    for i, f in enumerate(jours):
+        moments = []
+        for ligne in f.read_text(encoding="utf-8", errors="ignore").splitlines():
+            try:
+                t = json.loads(ligne)
+            except ValueError:
+                continue
+            # Une consigne que le Core s'est donnée à lui-même n'est pas un échange ; les indications entre crochets non plus.
+            if str(t.get("demande") or "").startswith("[Consigne"):
+                continue
+            dit = re.sub(r"^(?:\s*\[[^\]]*\])+\s*", "", str(t.get("demande") or "")).strip()
+            if dit and t.get("ts"):
+                moments.append({"t": round(float(t["ts"]) * 1000), "qui": str(t.get("qui") or ""), "dit": dit[:300], "rep": str(t.get("reponse") or "")[:1200]})
+        if moments:
+            out.append({"jour": f.stem, "moments": sorted(moments, key=lambda x: x["t"])})
+            total += len(moments)
+        if total >= FIL_PAQUET:
+            return {"jours": out, "suite": f.stem if i + 1 < len(jours) else ""}
+    return {"jours": out, "suite": ""}
+
+
 async def flux(arg: str) -> AsyncIterator[Message]:
     """Les réponses à la page. Une lecture ratée se dit ; elle n'invente rien."""
     quoi, _, reste = arg.strip().partition(" ")
+    if quoi == "fil":
+        from jarvis_core.agents import roles
+
+        if roles.role_courant() == roles.ENFANT:
+            yield "fil_etat", {"avant": reste, "jours": [], "suite": "", "refus": "La mémoire n'est pas ouverte aux enfants."}
+        else:
+            yield "fil_etat", {"avant": reste, **await asyncio.to_thread(fil_avant, reste)}
+        return
     if quoi in ("agents", "personas"):
         try:
             yield "monde_etat", {"source": quoi, "objets": await asyncio.to_thread(agents if quoi == "agents" else personas)}

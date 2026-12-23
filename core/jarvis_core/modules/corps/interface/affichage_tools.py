@@ -70,6 +70,8 @@ def _fiche(action: str, pid: str, ou: str) -> dict[str, Any]:
     "etat.interface.rangees_en_icones) revient à l'écran ; action bureau : aller sur le bureau `bureau` (1 à 5 ; l'interface "
     "s'efface) ; action montrer_fenetre : afficher une fenêtre du PC (`address` vue dans etat : VS Code, navigateur…), "
     "l'interface s'efface ; action interface : l'interface revient par-dessus (« range VS Code », « reviens »). "
+    "action constellation : ta CONSTELLATION, la vue de toutes tes familles autour de l'orbe (« lance ta constellation », « l'interface "
+    "constellation ») ; `id` = fermer pour la ranger. Ce n'est ni un projet ni une branche : ne cherche rien, appelle l'action. "
     "« replie tout », « range tout » : ranger avec `id` = tout ; « ferme tout » : fermer avec `id` = tout ; les notes : `id` = notes. "
     "action agrandir / reduire : un panneau (la vidéo YouTube md-youtube…) passe en grand au centre ou revient à sa place, "
     "SANS couper la lecture — ne clique JAMAIS à l'écran pour ça ; action defiler : fait défiler le contenu d'une fenêtre "
@@ -83,7 +85,7 @@ def _fiche(action: str, pid: str, ou: str) -> dict[str, Any]:
     "SEULEMENT une fenêtre à toi (refusé sinon). Après une réorganisation, dis en UNE phrase ce que tu as déplacé.",
     {"type": "object", "properties": {
         "action": {"type": "string", "enum": ["etat", "ranger", "fermer", "rouvrir", "agrandir", "reduire", "defiler", "bureau", "montrer_fenetre",
-                                              "interface", "fermer_fenetre", "deplacer_fenetre", "devant", "derriere", "replier", "deplier", "poser"]},
+                                              "interface", "constellation", "fermer_fenetre", "deplacer_fenetre", "devant", "derriere", "replier", "deplier", "poser"]},
         "id": {"type": "string"}, "address": {"type": "string"}, "bureau": {"type": "integer"}, "ou": {"type": "string"},
         "sens": {"type": "string", "enum": ["bas", "haut", "page_bas", "page_haut", "debut", "fin"]}, "fois": {"type": "integer"}},
      "required": ["action"], "additionalProperties": False},
@@ -110,6 +112,13 @@ async def affichage(a: dict[str, Any]) -> dict[str, Any]:
         if ui_hook.emit:
             ui_hook.emit({"t": "ui_cmd", "cmd": "open"})
         return _text("interface réaffichée par-dessus")
+    if action == "constellation":
+        montrer = str(a.get("id") or "") != "fermer"
+        if not ui_hook.show("constellation", montrer=montrer):
+            return _text("l'interface n'est pas reliée : rien n'a été affiché", error=True)
+        if montrer and ui_hook.emit:
+            ui_hook.emit({"t": "ui_cmd", "cmd": "open"})
+        return _text("constellation affichée" if montrer else "constellation rangée")
     if action == "bureau":
         n = int(a.get("bureau") or 0)
         if not 1 <= n <= workspaces.COUNT:

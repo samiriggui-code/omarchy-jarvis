@@ -196,28 +196,19 @@ jarvis banc bruit --minutes 60 --condition tele              # faux réveils par
 jarvis banc bilan
 ```
 
-## 5 bis. La scène du HUD en tuiles (17 novembre 2026)
+## 5 bis. Une demande à l'écran, et la check-list d'harmonie (22 décembre 2026)
 
-Les fenêtres du HUD se rangent comme celles d'Hyprland (disposition « dwindle » de son bureau), avec
-`react-mosaic-component` (Apache-2.0). Réglage `interface.scene` (`JARVIS_SCENE`), **allumé par défaut** parce que
-l'ancien affichage reste disponible : coupé, le HUD retrouve ses colonnes empilées façon Time Machine (`Stage.tsx`,
-intact) et l'outil `scene` n'est plus offert au cerveau (module `corps/scene`, coupé par son réglage). Autres réglages de la
-section `[interface]` : `scene_couleurs` (`hud` : cyan du HUD ou couleur du persona en scène ; `hyprland` : actif `#00ff41`,
-inactif `#595959aa`), `scene_ecart` (`lisible` : petit écart ; `aucun` : tuiles collées), `scene_max` (6 tuiles au plus à l'écran), `scene_repli_s`
-(30 s avant qu'une fenêtre finie se replie ; 0 = jamais). Le Core les envoie au HUD à chaque connexion.
+La scène en tuiles du 17/11 n'existe plus : l'écran avait été retiré en novembre, son outil, ses cinq réglages et son
+rejeu dans le Core le 22/12.
 
-- **Une scène qui reste** (`components/hud/useScene.ts`, `scene.ts`) : chaque fenêtre a un identifiant stable, un type, un état
-  (`active`, `attente`, `finie`, `repliee`), une origine (Jarvis, persona, expert) et une date. Plus de vidage à chaque demande.
-- **Dwindle autour de l'orbe** (`Mosaique.tsx`) : un arbre de tuiles de chaque côté de l'orbe, qui reste dégagée ; la 1re fenêtre
-  prend la zone, la suivante coupe la fenêtre focalisée selon son plus long côté ; séparateurs tirables, titre à tirer pour
-  réorganiser ; au-delà de `scene_max`, les plus anciennes inactives vont dans la réserve. Les fenêtres ne sont jamais
-  démontées en changeant de tuile (une vidéo ne repart pas) : react-mosaic ne dessine que les emplacements.
-- **Réserve** (`ReserveScene.tsx`) : bande d'onglets en bas (icône, titre, couleur de l'origine). Quiz terminé, vidéo finie, réponse lue :
-  la fenêtre s'y replie seule ; un clic ou l'outil `scene montrer` la ramène.
-- **Groupes** (onglets dans une tuile), **flottant** (vidéo, image : déplacer, redimensionner), **épingler** (« garde ça affiché »).
-- **Core** : `socle/util/scene.py` retient le contenu des fenêtres envoyées (clé stable `scene_cle` : le même contenu met à jour sa
-  fenêtre) et le rejoue à une interface qui se reconnecte (`surfaces/bridge.py`, écran du PC seulement). L'état réel revient du HUD
-  (`etat:`) : fenêtres, réserve, groupes. Outil `scene` : `modules/corps/scene/`. Tests : `core/tests/surfaces/test_scene.py`.
+- **Une demande** (`components/hud/Service.tsx`) : la famille consultée prend la place de l'orbe, les pages ou éléments lus
+  s'ouvrent en fenêtres reliées à elle, une ligne du temps range les infos par date, le résumé reste dessous. Échap ou un clic
+  sur la forme rend sa place à l'orbe. Essai : `tests/banc_service.py`.
+- **`jarvis harmonie`** (`core/jarvis_core/mesure/harmonie.py`, lecture seule) : messages, boutons, outils, réglages et fichiers
+  entre Core et interface, puis services, commandes, raccourcis et minuteries d'Omarchy. La partie code passe aussi dans pytest
+  (`core/tests/test_harmonie.py`) : un fil coupé fait échouer les tests.
+- **Les tests ont leur propre état** (`JARVIS_ETAT`, `JARVIS_OBSIDIAN_VAULT`, `JARVIS_ROUTINES_UNITES`) : ils n'écrivent plus
+  chez le vrai Jarvis.
 
 ## 6. Ce qui reste à faire
 

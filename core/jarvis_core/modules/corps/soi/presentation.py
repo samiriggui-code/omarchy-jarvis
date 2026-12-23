@@ -27,6 +27,7 @@ from typing import Any
 
 from claude_agent_sdk import tool
 
+from jarvis_core.socle.util.env import dossier_etat
 from jarvis_core.socle.util._proc import _text
 
 _state: dict[str, Any] = {"active": False, "items": [], "started": None, "name": None}
@@ -458,7 +459,7 @@ def _filming(on: bool) -> None:
             sh(*qs, "notifications", "setDnd", "off")
 
 
-TOUR_STATE = Path.home() / ".local/state/jarvis/brief-visite.json"
+TOUR_STATE = dossier_etat() / "brief-visite.json"
 
 
 def _save_tour() -> None:
@@ -490,7 +491,7 @@ def tour_start() -> None:
     _ecran(1, "Qui je suis")
 
 
-STEPS_LOG = Path.home() / ".local/state/jarvis/brief-etapes.jsonl"
+STEPS_LOG = dossier_etat() / "brief-etapes.jsonl"
 
 
 def _log_step(n: int, total: int, intro: str) -> None:

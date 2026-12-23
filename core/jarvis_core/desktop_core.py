@@ -133,6 +133,9 @@ class DesktopCore(OrchestratorSpeechMixin, ChatHandlerMixin):
 
     # ── démarrage ────────────────────────────────────────────────────────────────────────────────────────────────
     async def start_background(self) -> None:
+        from jarvis_core.socle.util.taches import garder_les_taches
+
+        garder_les_taches(asyncio.get_running_loop())
         if self.voice is not None:
             asyncio.ensure_future(self._probe_voice())
         self._start_salon_ingest()

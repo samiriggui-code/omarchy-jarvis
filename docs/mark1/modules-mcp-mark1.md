@@ -12,7 +12,7 @@ Le registre de ces modules, avec le niveau de risque de chaque outil (§5.3) et 
 
 | Destination | Modules | Outils |
 |---|---|---|
-| Corps (interface, yeux, son, identité, scène) | 5 | 36 |
+| Corps (interface, yeux, son, identité) | 4 | 35 |
 | Bureau (Omarchy et le PC) | 4 | 27 |
 | Maison | 5 | 14 |
 | Communication | 3 | 13 |
@@ -21,7 +21,7 @@ Le registre de ces modules, avec le niveau de risque de chaque outil (§5.3) et 
 | Famille et école | 2 | 9 |
 | Satellites | 3 | 6 |
 | Monde | 2 | 6 |
-| **Total** | **31** | **143** |
+| **Total** | **30** | **142** |
 
 ## Détail par destination
 
@@ -34,11 +34,9 @@ Les outils arrivés depuis le 11/10 sont en **gras**.
 | **Interface** (ce que Jarvis affiche) | `display`, `ambiance`, `documentary`, `diagram`, `artefact`, **`afficher_artefact`**, `youtube_play`, `player`, `flight_map`, **`affichage`**, **`sentinelle`** | `display_tools`, `desktop_plus_tools`, `documentary_tools`, `diagram_tools`, `artifact_tools`, `apps_tools`, `affichage_tools`, `sentinelle_tools` |
 | **Vision** (caméra et visages) | `camera_look`, `camera_live`, `object_focus`, `camera_scan`, `scan_boxes`, `camera_memory`, `who_is_there`, `face_enroll`, **`voice_enroll`** | `camera_tools` |
 | **Son** | `sound`, **`audio_mode`** | `sound_tools`, `audio_tools` |
-| **Scène** (les fenêtres du HUD en tuiles, 17/11) | **`scene`** | `scene_tools` |
 | **Soi** (Jarvis se présente) | `self_overview`, `capabilities`, **`presentation`** (l'ancien `brief`), `jarvis_updates`, **`veille`**, **`evenements`**, **`journee`**, **`brief`** (personnel), **`diagnostic`**, **`accords`** (la file d'accords unique, 2/11), **`limite_usage`** (2/11) , **`parametres`** (la page Paramètres, 2/11), **`diagnostic_lire`** (en fond, 19/12) | `self_tools`, `presentation`, `studio_tools`, `desktop_plus_tools`, `evenements_tools`, `journee_tools`, `brief_tools`, `accords_tools`, `parametres_tools` |
 
 - `affichage` : ce qui est vraiment à l'écran (interface et bureaux), et les gestes dessus (ranger, rouvrir, fermer, agrandir, faire défiler).
-- `scene` : lister, montrer, replier dans la réserve, fermer, agrandir, placer, grouper, épingler, faire flotter les fenêtres du HUD rangées en tuiles ; le navigateur sur un autre bureau seulement si l'interlocuteur l'a demandé. Module coupé avec le réglage `interface.scene` (l'ancien affichage en colonnes revient).
 - `sentinelle` : une Sentinelle de Matrix en 3D animée dans l'interface (three.js).
 - `voice_enroll` : refaire l'empreinte de voix de la personne devant la caméra (liée à son visage).
 - `audio_mode` : casque Bluetooth ou enceintes du salon.

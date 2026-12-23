@@ -32,7 +32,6 @@ from jarvis_core.socle.config import config as C  # noqa: E402
 from jarvis_core.socle.securite import critique, garde, owner_gate  # noqa: E402
 from jarvis_core.voice import speaker_id  # noqa: E402
 
-
 JARVIS = {"qui": "jarvis", "voix": "", "langue": "fr"}  # la voix habituelle
 
 
@@ -386,6 +385,7 @@ def _agent_pipecat(prise_voix: Any) -> Any:
     agent._voix_pipecat = prise_voix
     agent._etat = ecoute.Etat()
     agent._turn_t0, agent._player, agent._dictate_next = 0.0, None, False
+    agent._speech_gen, agent._play_lock, agent._recent_said = 0, asyncio.Lock(), []
     agent.notes = []
 
     class Pont:
@@ -431,8 +431,14 @@ def test_une_annonce_part_vers_la_voix_pipecat(tmp_path: Path, monkeypatch: pyte
                 break
             await asyncio.sleep(0.01)
         agent = _agent_pipecat(p)
-        await agent.announce("Le linge est prêt.")
-        return await v.recevoir(), agent.notes
+        annonce = asyncio.ensure_future(agent.announce("Le linge est prêt."))
+        recu = await v.recevoir()
+        await v.envoyer({"type": "etat", "etat": "speaking"})
+        await asyncio.sleep(0.1)
+        assert not annonce.done()                 # la file attend la fin du son
+        await v.envoyer({"type": "etat", "etat": "idle"})
+        await asyncio.wait_for(annonce, 3)
+        return recu, agent.notes
 
     recu, notes = _avec_prise(tmp_path, cerveau, scenario)
     assert recu == {"type": "annonce", "texte": "Le linge est prêt.", "timbre": JARVIS}
@@ -662,7 +668,8 @@ class _FausseVoix:
     connectee = True
 
     def __init__(self, etat: str = "idle", entier: bool = True) -> None:
-        self.etat_voix, self.entier, self.dit, self.tu = etat, entier, [], 0
+        self.dit: list[Any] = []
+        self.etat_voix, self.entier, self.tu = etat, entier, 0
 
     @property
     def occupee(self) -> bool:
@@ -744,7 +751,7 @@ def test_stop_fait_taire_la_voix_a_part(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_la_prise_sait_si_la_phrase_a_ete_coupee(tmp_path: Path) -> None:
     async def scene(coupe: bool) -> bool:
-        p = prise.PriseVoix(lambda *_: None, chemin=tmp_path / f"{coupe}.sock")  # type: ignore[arg-type,return-value]
+        p = prise.PriseVoix(lambda *_: None, chemin=tmp_path / f"{coupe}.sock")  # type: ignore[arg-type]
         await p.demarrer()
         lecteur, ecrivain = await asyncio.open_unix_connection(str(p.chemin))
         await asyncio.sleep(0.05)
@@ -780,3 +787,159 @@ def test_deux_tours_croises_ne_melangent_pas_leur_texte() -> None:
         assert phrases.courante is None
 
     asyncio.run(scene())
+
+
+def test_une_annonce_attend_son_tour_et_ne_se_repete_pas(monkeypatch: pytest.MonkeyPatch) -> None:
+    """22/12 : brief, automatisation et réponse tapée partaient chacun de leur côté ; tout passe par la même file."""
+
+    async def scene() -> list[str]:
+        v = _FausseVoix()
+        a = _agent_qui_parle(monkeypatch, v)
+        await asyncio.gather(
+            a._play({"text": "Réponse.", "flux": {"texte": "Réponse.", "voix": "x"}}),
+            a._a_son_tour("Annonce.", attendre_conversation=True),
+            a._a_son_tour("Outil.", attendre_conversation=False),
+        )
+        return v.dit
+
+    assert sorted(asyncio.run(scene())) == ["Annonce.", "Outil.", "Réponse."]
+
+
+def test_la_meme_annonce_n_est_faite_qu_une_fois(monkeypatch: pytest.MonkeyPatch) -> None:
+    a = _agent_qui_parle(monkeypatch, _FausseVoix())
+    assert [a._deja_annonce(x) for x in ("Plex est tombé.", "plex  est tombé.", "Plex est revenu.")] == [False, True, False]
+
+
+def test_stop_fait_taire_une_annonce_en_attente(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scene() -> tuple[bool, list[str]]:
+        v = _FausseVoix("speaking")
+        a = _agent_qui_parle(monkeypatch, v)
+        t = asyncio.ensure_future(a._a_son_tour("Annonce.", attendre_conversation=True))
+        await asyncio.sleep(0.15)
+        a._speech_gen += 1
+        return await t, v.dit
+
+    assert asyncio.run(scene()) == (True, [])
+
+
+def test_redemarrer_et_constellation_a_la_voix(monkeypatch: pytest.MonkeyPatch) -> None:
+    from jarvis_core.desktop import cycle, fastpath
+    from jarvis_core.socle.util import ui_hook
+
+    vus: list[Any] = []
+    monkeypatch.setattr(cycle, "redemarrer", lambda: "REDEMARRE")
+    monkeypatch.setattr(ui_hook, "show", lambda genre, **d: not vus.append((genre, d)))  # type: ignore[func-returns-value]
+    monkeypatch.setattr(ui_hook, "emit", lambda m: None)
+    regles = fastpath._rules()
+
+    async def dire(phrase: str) -> str | None:
+        fastpath._RAW, plie = phrase, fastpath._fold(phrase)
+        for rx, f in regles:
+            if (m := rx.fullmatch(plie)) and f.__name__ in ("redemarrer", "constellation"):
+                return await f(m)
+        return None
+
+    async def scene() -> None:
+        for p in ("Redémarre le corps, s'il te plaît.", "Redémarre ton Core", "Jarvis, redémarre-toi", "redémarre Jarvis", "Tu peux te redémarrer ?", "Relance le Core"):
+            assert await dire(p) == "REDEMARRE", p
+        for p in ("Redémarre le PC", "Redémarre le Pi du salon", "Redémarrage effectué.", "Relance la musique", "Redémarre"):
+            assert await dire(p) is None, p
+        for p in ("Affiche ta constellation", "Montre-moi la constellation", "Jarvis, ouvre ta constellation s'il te plaît", "Lance la constellation, s'il te plaît.",
+                  "Jarvis, lance l'interface Constellation."):
+            assert await dire(p) == "Voici ma constellation.", p
+        assert await dire("Ferme la constellation") == "Je la range."
+
+    asyncio.run(scene())
+    assert vus[0] == ("constellation", {"montrer": True}) and vus[-1] == ("constellation", {"montrer": False})
+
+
+def test_la_timeline_remonte_le_fil_jour_par_jour(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import json
+
+    from jarvis_core.brain import fil
+    from jarvis_core.modules.corps.interface import mondes
+
+    monkeypatch.setattr(fil, "ROOT", tmp_path)
+    monkeypatch.setattr(mondes, "FIL_PAQUET", 2)
+    for j in ("2026-10-11", "2026-12-21", "2026-12-22"):
+        lignes = [{"ts": 1e9 + i, "demande": d, "reponse": "r"} for i, d in enumerate(("[Voix non identifiée] Bonjour", "[Consigne interne] fais", "Quelle heure ?"))]
+        (tmp_path / f"{j}.jsonl").write_text("\n".join(json.dumps(x) for x in lignes) + "\nabîmé\n", encoding="utf-8")
+    vus, avant = [], ""
+    while True:
+        r = mondes.fil_avant(avant)
+        vus += [j["jour"] for j in r["jours"]]
+        assert [m["dit"] for m in r["jours"][0]["moments"]] == ["Bonjour", "Quelle heure ?"]
+        if not (avant := r["suite"]):
+            break
+    assert vus == ["2026-12-22", "2026-12-21", "2026-10-11"]
+
+
+def test_l_ordre_apres_un_reproche_est_entendu(monkeypatch: pytest.MonkeyPatch) -> None:
+    from jarvis_core.desktop import fastpath
+    from jarvis_core.socle.util import ui_hook
+
+    monkeypatch.setattr(ui_hook, "show", lambda *_a, **_k: True)
+    monkeypatch.setattr(ui_hook, "emit", lambda m: None)
+    dit = "Là, tu commences à, à me saouler, là. J'te demande de lancer l'interface Constellation. Jarvis, lance l'interface Constellation."
+    assert asyncio.run(fastpath.try_fast(dit)) == "Voici ma constellation."
+
+
+@pytest.mark.parametrize("coupe", [False, True])
+def test_la_fin_d_une_reponse_a_la_voix_est_signalee(tmp_path: Path, coupe: bool) -> None:
+    """22/12 : la présentation demandée à la voix s'arrêtait après son premier chapitre, personne ne disait au Core que c'était fini."""
+    vus: list[bool] = []
+
+    async def cerveau(texte: str, dire: prise.Dire) -> None:
+        await dire("Premier chapitre.")
+
+    async def scenario(p: prise.PriseVoix, v: Voix) -> tuple[bool, list[bool]]:
+        p.apres_voix = vus.append
+        await v.envoyer({"type": "phrase", "texte": "Présente-toi", "id": 1})
+        await v.jusqua_fin()
+        await v.envoyer({"type": "etat", "etat": "speaking"})
+        await asyncio.sleep(1.2)
+        pendant = not vus                              # rien tant qu'il parle
+        await v.envoyer({"type": "etat", "etat": "idle", "coupe": coupe})
+        await asyncio.sleep(1.2)
+        return pendant, vus
+
+    assert _avec_prise(tmp_path, cerveau, scenario, interrompre=None, entrer=lambda t, loc: True) == (True, [not coupe])
+
+
+def test_une_seule_etape_en_attente() -> None:
+    from jarvis_core.desktop.agent import DesktopAgent
+
+    async def scene() -> int:
+        a: Any = object.__new__(DesktopAgent)
+        a.loop, n = asyncio.get_running_loop(), []
+        a.__dict__["_tour_step"] = lambda: n.append(1)
+        a._armer_etape(0.05)
+        a._armer_etape(0.05)
+        await asyncio.sleep(0.2)
+        return len(n)
+
+    assert asyncio.run(scene()) == 1
+
+
+def test_les_taches_de_fond_ne_sont_pas_ramassees() -> None:
+    import gc
+
+    from jarvis_core.socle.util import taches
+
+    async def cas() -> list[int]:
+        taches.garder_les_taches(asyncio.get_running_loop())
+        fait: list[int] = []
+
+        async def fond() -> None:
+            await asyncio.sleep(0.05)
+            fait.append(1)
+
+        asyncio.ensure_future(fond())
+        await asyncio.sleep(0)
+        gc.collect()
+        assert len(taches._VIVANTES) >= 1
+        await asyncio.sleep(0.15)
+        assert not [t for t in taches._VIVANTES if t.done()]
+        return fait
+
+    assert asyncio.run(cas()) == [1]

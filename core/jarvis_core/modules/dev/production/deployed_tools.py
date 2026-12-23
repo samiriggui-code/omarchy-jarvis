@@ -12,7 +12,7 @@ from typing import Any
 
 from claude_agent_sdk import tool
 
-from jarvis_core.socle.util._proc import _run, _spawn, _text
+from jarvis_core.socle.util._proc import _spawn, _text
 
 CONF = Path.home() / ".config/jarvis/deployed.json"
 WS0 = 2          # les sites en ligne occupent les bureaux 2, 3, 4… (un par site)

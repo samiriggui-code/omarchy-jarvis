@@ -2,7 +2,7 @@
 
 Fichier GÉNÉRÉ par `python -m jarvis_core.socle.registre.modules --markdown` (depuis `core/`) à partir des manifestes `core/jarvis_core/modules/<destination>/<module>/module.toml` (lus par `socle/registre/modules.py`) : ne pas l'éditer à la main. Le registre décrit, vérifie et décide (interrupteurs des modules). Les actions critiques sont gardées dans le code des outils par `socle/securite/critique.py`. Cahier des charges §5.2, §5.3 et §5.5 ; inventaire : `modules-mcp-mark1.md`.
 
-**9 destinations, 31 modules, 143 outils** (dans le code : 143) : 70 en lecture, 63 en action, 10 critiques.
+**9 destinations, 30 modules, 142 outils** (dans le code : 142) : 70 en lecture, 62 en action, 10 critiques.
 
 Interrupteurs (3/11) : chaque module se coupe dans la page Paramètres (carte « Modules », section `[modules]` de jarvis.toml), sauf les **essentiels** : `interface`, `son`, `soi`, `memoire`, `personas`. Un module coupé disparaît des serveurs MCP au tour suivant, des missions et de l'accès MCP ; `decision()` est la seule fonction qui rassemble registre et état, sans remplacer aucun garde-fou du code des outils.
 
@@ -12,7 +12,7 @@ Niveaux (§5.3, d'après ce que fait le code de l'outil, son action la plus fort
 
 | Destination | Modules | Outils | Lecture | Action | Critique |
 |---|---|---|---|---|---|
-| Corps | 5 | 36 | 23 | 11 | 2 |
+| Corps | 4 | 35 | 23 | 10 | 2 |
 | Bureau | 4 | 27 | 12 | 13 | 2 |
 | Maison | 5 | 14 | 6 | 5 | 3 |
 | Communication | 3 | 13 | 4 | 9 | 0 |
@@ -21,7 +21,7 @@ Niveaux (§5.3, d'après ce que fait le code de l'outil, son action la plus fort
 | Famille et école | 2 | 9 | 5 | 4 | 0 |
 | Satellites | 3 | 6 | 2 | 3 | 1 |
 | Monde | 2 | 6 | 5 | 1 | 0 |
-| **Total** | **31** | **143** | **70** | **63** | **10** |
+| **Total** | **30** | **142** | **70** | **62** | **10** |
 
 ## Garde-fous
 
@@ -128,14 +128,6 @@ Jarvis se présente : qui il est, ce qu'il sait faire, ses évolutions, le brief
 | `limite_usage` | action | `enfant` (annuler) |  | la limite d'usage du compte (brain/limite_usage.py) : état, et annuler la reprise automatique |
 | `parametres` | action | `enfant` (module), `owner_gate` (module), `enfant` (regler), `owner_gate` (regler), `enfant` (regler_appareil), `owner_gate` (regler_appareil) |  | ouvre et parcourt le panneau Paramètres, lit les réglages et les modules ; coupe ou rallume un module (jamais un essentiel) ; change un réglage avec l'accord du propriétaire (jamais la section Sécurité), une clé seulement présente ou absente |
 | `diagnostic_lire` | lecture | aucun |  | en fond : les anomalies des services de Jarvis (72 h au plus), sans fenêtre ; ni historique ni note |
-
-### Scène (`scene`)
-
-Piloter les fenêtres du HUD rangées en tuiles : lister, montrer, replier, fermer, agrandir, placer, grouper, épingler.
-
-| Outil | Risque | Garde-fous | Socle | Note |
-|---|---|---|---|---|
-| `scene` | action | `enfant` (tout sauf lister) |  | range et ferme les fenêtres du HUD (jamais celles du bureau) ; le navigateur sur un autre bureau seulement si l'interlocuteur l'a demandé |
 
 
 ## Bureau

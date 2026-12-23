@@ -195,6 +195,9 @@ class PriseVoix:
         self._ecrivain: asyncio.StreamWriter | None = None
         self._tour: asyncio.Task[None] | None = None
         self.tours = 0
+        # Appelé quand une réponse dite À LA VOIX est finie, son compris (True : dite en entier). Le Core y enchaîne la présentation,
+        # la recette ou la séance guidée ; sans lui elles s'arrêtaient après le premier chapitre (22/12).
+        self.apres_voix: Callable[[bool], None] | None = None
         self.fins_de_voix = self.coupures = 0  # combien de fois elle a fini de parler, dont coupée
         self.etat_voix = "idle"  # le dernier état signalé par la voix (paquet « etat »)
 
@@ -361,6 +364,7 @@ class PriseVoix:
 
     async def _mener(self, texte: str, ident: Any) -> None:
         dit: list[str] = []
+        rang, coupures = self.tours, self.coupures
 
         from jarvis_core.brain.ai_dialogue_prive import filtrer
 
@@ -376,6 +380,8 @@ class PriseVoix:
         try:
             await self._cerveau(texte, dire)
             await self.envoyer(_fin(ident))
+            if self.apres_voix is not None:
+                self._suivi = asyncio.ensure_future(self._attendre_la_voix(rang, coupures))
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -385,6 +391,16 @@ class PriseVoix:
             patience.cancel()
             if self.ecran is not None and dit:
                 self.ecran.emit({"t": "text", "role": "jarvis", "text": " ".join(dit)})
+
+    async def _attendre_la_voix(self, rang: int, coupures: int) -> None:
+        calme = 0
+        while calme < 8:                              # 0,8 s sans parler ni réfléchir : la réponse est finie, pas entre deux phrases
+            await asyncio.sleep(0.1)
+            if self.tours != rang or not self.connectee:
+                return                                # on lui a reparlé : c'est la réponse suivante qui compte
+            calme = 0 if self.etat_voix in ("thinking", "speaking") else calme + 1
+        if self.apres_voix is not None:
+            self.apres_voix(self.coupures == coupures)
 
     async def _meubler(self, dit: list[str]) -> None:
         """Face à une autre IA, un outil lent laissait un blanc de 40 s : une courte phrase prévient qu'il cherche."""

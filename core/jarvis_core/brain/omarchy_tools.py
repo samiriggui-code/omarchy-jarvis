@@ -5,7 +5,6 @@ interprétée. Ce que l'agent peut faire sur le poste se lit ici en entier.
 """
 from __future__ import annotations
 
-import asyncio
 import configparser
 import logging
 import os
@@ -23,8 +22,7 @@ _DESKTOP_DIRS = (
 )
 
 
-from jarvis_core.socle.securite import owner_gate  # noqa: E402
-from jarvis_core.socle.util._proc import _child, _run, _spawn, _text  # noqa: E402
+from jarvis_core.socle.util._proc import _run, _spawn, _text  # noqa: E402
 
 
 def _desktop_entries() -> list[tuple[str, str]]:

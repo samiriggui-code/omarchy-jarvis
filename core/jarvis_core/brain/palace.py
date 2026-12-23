@@ -21,6 +21,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import memoire_index
+from jarvis_core.socle.util.env import dossier_etat
 
 logger = logging.getLogger("jarvis.palace")
 HOME = Path.home()
@@ -31,7 +32,7 @@ _last = {"convos": 0.0, "notes": 0.0}
 # 4/11 : l'état de l'indexation survit au redémarrage du Core. Sans lui, chaque démarrage relançait le mineur sur
 # TOUTES les conversations et notes (150 % de processeur plusieurs minutes, le ProDesk à 96 °C) alors que rien n'avait
 # changé.
-ETAT = HOME / ".local/state/jarvis/palace.json"
+ETAT = dossier_etat() / "palace.json"
 
 
 def _charger_etat() -> None:

@@ -14,8 +14,11 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import functools
+import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -69,10 +72,19 @@ def lies(trouves: dict[str, str]) -> list[str]:
     return sorted(choisis)
 
 
+@functools.cache
+def _env() -> dict[str, str]:
+    """Les tests ont leur propre état : jamais le brief, la consommation, la mémoire ni les minuteries du vrai Jarvis."""
+    d = tempfile.mkdtemp(prefix="jarvis-tests-etat-")
+    os.mkdir(f"{d}/coffre")
+    return {"JARVIS_ETAT": d, "JARVIS_OBSIDIAN_VAULT": f"{d}/coffre", "JARVIS_MEMOIRE_INDEX": f"{d}/memoire.sqlite3",
+            "JARVIS_ROUTINES_UNITES": f"{d}/unites", **os.environ}
+
+
 def lancer(module: str, *, capturer: bool) -> tuple[int, float, str]:
     t0 = time.monotonic()
     try:
-        r = subprocess.run([sys.executable, "-m", module], cwd=CORE, capture_output=capturer, text=True, timeout=DELAI_S)
+        r = subprocess.run([sys.executable, "-m", module], cwd=CORE, capture_output=capturer, text=True, timeout=DELAI_S, env=_env())
         code, texte = r.returncode, (r.stdout or "") + (r.stderr or "")
     except subprocess.TimeoutExpired:
         code, texte = 124, f"plus de {DELAI_S} s"

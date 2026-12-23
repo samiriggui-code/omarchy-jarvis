@@ -84,7 +84,6 @@ def session_scope(*, url: str | None = None) -> Iterator[Session]:
 
 def run_migrations(*, url: str | None = None) -> None:
     """Applique Alembic upgrade head (idempotent)."""
-    import os
 
     from alembic import command
     from alembic.config import Config

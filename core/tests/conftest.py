@@ -23,6 +23,13 @@ if not os.environ.get("JARVIS_CONFIG"):
     _cfg = Path(tempfile.mkdtemp(prefix="jarvis-tests-config-")) / "jarvis.toml"
     _cfg.write_text("", encoding="utf-8")
     os.environ["JARVIS_CONFIG"] = str(_cfg)
+# Aucun test ne pose de minuterie dans le vrai ~/.config/systemd/user (25 y traînaient le 22/12).
+# Ni brief, ni consommation, ni mémoire du vrai Jarvis.
+os.environ.setdefault("JARVIS_ETAT", tempfile.mkdtemp(prefix="jarvis-tests-etat-"))
+os.environ.setdefault("JARVIS_MEMOIRE_INDEX", os.environ["JARVIS_ETAT"] + "/memoire.sqlite3")
+os.environ.setdefault("JARVIS_OBSIDIAN_VAULT", os.environ["JARVIS_ETAT"] + "/coffre")      # 2 131 lignes « demo » dans le vrai coffre
+os.makedirs(os.environ["JARVIS_OBSIDIAN_VAULT"], exist_ok=True)
+os.environ.setdefault("JARVIS_ROUTINES_UNITES", tempfile.mkdtemp(prefix="jarvis-tests-unites-"))
 
 
 @pytest.fixture(autouse=True)

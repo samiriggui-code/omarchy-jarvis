@@ -20,7 +20,6 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import Any
 
 from . import accords, evenements, ressources
 from jarvis_core.socle.securite import owner_gate

@@ -21,7 +21,8 @@ from jarvis_core.tests import tous  # noqa: E402
 
 SMOKES = tous()
 # L'environnement tel qu'au chargement : les tests pytest d'un même fil ne fuient pas vers les _smoke_ lancés après.
-ENV_DEPART = dict(os.environ)
+# camera_tools, importé par d'autres tests, pose ce réglage : il fausserait les essais de visage.
+ENV_DEPART = {k: v for k, v in os.environ.items() if k != "JARVIS_FACE_BACKEND"}
 
 # Tests qui écrivent dans l'état partagé du dossier personnel (~/.local/state/jarvis, profils, usage) : en parallèle,
 # ils se gênaient (échecs intermittents). Ils passent ensemble, l'un après l'autre, sur un même fil (--dist loadgroup).

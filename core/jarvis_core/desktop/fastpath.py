@@ -391,9 +391,30 @@ def _rules() -> list[tuple[re.Pattern[str], Handler]]:
             ui_hook.emit({"t": "ui_cmd", "cmd": "open"})
         return "Me voici." if montrer else "Je reprends ma forme."
 
+    async def constellation(m: re.Match[str]) -> str | None:
+        from jarvis_core.socle.util import ui_hook
+
+        montrer = not m.group("non")
+        if not ui_hook.show("constellation", montrer=montrer):
+            return None
+        if ui_hook.emit and montrer:
+            ui_hook.emit({"t": "ui_cmd", "cmd": "open"})
+        return "Voici ma constellation." if montrer else "Je la range."
+
+    async def redemarrer(m: re.Match[str]) -> str | None:
+        from . import cycle
+
+        if m.groupdict().get("nu") is not None and "jarvis" not in _RAW.lower():
+            return None                       # « redémarre » tout court, sans son nom : redémarrer quoi ? le cerveau demande
+
+        return cycle.redemarrer()
+
     R = re.compile
     _CIBLE = r"(?:-?(?:moi|toi|nous|sur|au|a|vers|le|la|l'|ton|ta|mon|ma|les|du|de|en|mode|jarvis|s'il te plait|stp) ?){0,3}"
     return [
+        # « corps », « cœur » : ce que la transcription entend souvent pour « Core » (22/12)
+        (R(r"(?:jarvis,? )?(?:te redemarrer|te relancer|(?:redemarre[rz]?|relance[rz]?|reboote[rz]?)(?:[ -]toi|(?: (?:le|la|ton|ta|jarvis))* (?:core|corps|coeur|noyau|jarvis)|(?P<nu>)))(?: jarvis)?(?: s'il te plait| stp)?"), redemarrer),
+        (R(r"(?:jarvis,? )?(?:(?:montre|affiche|ouvre|lance|relance|demarre|active|mets|fais voir)(?:-moi| moi)?|(?P<non>ferme|cache|range|enleve|quitte)) (?:l'|ton |ta |la |ma |sa )?(?:interface |mode )?(?:en |de la |de ta )?constell?ations?(?: jarvis)?(?: s'il te plait| stp)?"), constellation),
         (R(r"(?:jarvis,? |friday,? )?(?:(?:montre|affiche|mets|fais voir|montre-moi|affiche-moi) (?:moi )?ton visage|montre-toi|(?P<non>(?:cache|enleve|retire|range|masque) ton visage|(?:remets|reprends|redeviens|affiche|montre) (?:moi )?(?:ton |l'|en )?orbe))(?: s'il te plait| stp)?"), visage),
         (R(r"(?:jarvis,? |friday,? )?(?:(?:masque|cache|floute|demasque|montre|affiche|montre-moi|affiche-moi) (?:la |ma )?camera)"), camera_mask),
         (R(r"(?:jarvis,? |friday,? )?(?:(?:quel(?:le)? est ton|quel|c'est quoi ton|tu (?:tournes|es) sur quel) (?:cerveau|moteur|modele)(?: (?:actif|utilises-tu|tu utilises|as-tu|tu as|es-tu))?"
@@ -551,6 +572,14 @@ async def try_fast(text: str) -> str | None:
             if len(rest.split()) <= 2:                    # juste un appel : il se présente
                 return "Friday online, sir. I'm the English-language clone of Jarvis, who was built in French. Same house, same memory. What can I do for you?"
             return None                                   # appel + demande : Friday répond, en anglais, à la demande
+    # « Là, tu me saoules. Jarvis, lance l'interface Constellation. » : l'ordre est dans la dernière phrase (22/12). Réservé à
+    # ce qui le concerne lui (constellation, redémarrage) : ailleurs, le début de la phrase compte.
+    fin = re.split(r"[.!?…]\s+", text.strip())[-1]
+    fin = _fold(fin) if fin != text.strip() else ""
+    for rx, handler in _RULES if fin and len(fin) <= 80 else ():
+        if handler.__name__ in ("constellation", "redemarrer") and (m := rx.fullmatch(fin)) and (said := await handler(m)):
+            logger.info("instantané · « %s » → %s", fin, said)
+            return said
     if not folded or len(folded) > 80:
         return None
     for rx, handler in _RULES:

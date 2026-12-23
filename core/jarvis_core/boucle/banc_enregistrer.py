@@ -23,7 +23,6 @@ import argparse
 import array
 import json
 import math
-import os
 import shutil
 import signal
 import subprocess

@@ -86,13 +86,29 @@ async def _cdp(ws_url: str, method: str, params: dict[str, Any]) -> dict[str, An
                 return m.get("result") or {"erreur": m.get("error")}
 
 
-async def _eval(js: str) -> Any:
-    cibles = _cibles()
-    if not cibles:
-        return None
-    r = await _cdp(cibles[0]["webSocketDebuggerUrl"], "Runtime.evaluate",
+async def _dans(cible: dict[str, Any], js: str) -> Any:
+    r = await _cdp(cible["webSocketDebuggerUrl"], "Runtime.evaluate",
                    {"expression": js, "returnByValue": True, "awaitPromise": True, "userGesture": True})
     return (r.get("result") or {}).get("value")
+
+
+async def _page(cibles: list[dict[str, Any]]) -> dict[str, Any]:
+    """La page du service parmi les onglets : une extension ouvre parfois le sien devant, et « pause » partait dans le vide (22/12)."""
+    if len(cibles) == 1:
+        return cibles[0]
+    for c in cibles:
+        try:
+            if await _dans(c, "!!document.querySelector('video')"):
+                return c
+        except Exception:  # noqa: BLE001 — un onglet qui ne répond pas n'est pas le film
+            continue
+    hotes = {(urllib.parse.urlsplit(accueil).hostname or "").removeprefix("www.") for _, accueil, _r in SERVICES.values()}
+    return next((c for c in cibles if any((urllib.parse.urlsplit(str(c.get("url") or "")).hostname or "").endswith(h) for h in hotes)), cibles[0])
+
+
+async def _eval(js: str) -> Any:
+    cibles = _cibles()
+    return await _dans(await _page(cibles), js) if cibles else None
 
 
 async def etat() -> dict[str, Any] | None:
@@ -127,7 +143,7 @@ async def _lancer(url: str) -> dict[str, Any] | None:
 
     cibles = _cibles()
     if cibles:   # déjà ouvert : on change de page, pas de seconde fenêtre
-        await _cdp(cibles[0]["webSocketDebuggerUrl"], "Page.navigate", {"url": url})
+        await _cdp((await _page(cibles))["webSocketDebuggerUrl"], "Page.navigate", {"url": url})
     else:
         _preparer_profil()
         await asyncio.create_subprocess_exec(

@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import secrets
-from typing import Any
 
 _waiters: dict[str, asyncio.Future[str]] = {}
 
