@@ -312,7 +312,10 @@ TOUR: list[tuple[str, str]] = [
      "dev, les tests et la page du front s'ouvrent d'eux-mêmes. Rien n'est poussé ni déployé sans son accord. "
      "Puis appelle atelier avec action ressources (la mémoire par projet, le disque et ce qui pourrait céder la place "
      "s'affichent) : explique qu'avant un lancement tu regardes ce qui tourne pour rien et proposes de l'arrêter, jamais "
-     "sans son oui, sans jamais rien supprimer. Enfin appelle atelier avec action recenser (tous ses projets à l'écran) : "
+     "sans son oui, sans jamais rien supprimer. Dis aussi qu'il peut te demander de relire le code d'un projet : Claude "
+     "Code relit sans rien toucher, tu donnes le bilan, et tu ne corriges que s'il dit oui, sur une branche à part ; et "
+     "que de nouvelles capacités choisies, les greffons, s'installent depuis Paramètres, toujours coupées jusqu'à son "
+     "accord. Enfin appelle atelier avec action recenser (tous ses projets à l'écran) : "
      "explique que pour chacun tu lis sa pile Docker et en tires toi-même une pile légère — seulement ce dont l'appli "
      "a besoin, sans la supervision, les sauvegardes ni les options —, que le reste se demande à la voix (« lance-le avec "
      "langfuse »), et cite le plus gros gain affiché."),
@@ -327,7 +330,9 @@ TOUR: list[tuple[str, str]] = [
      "phrase que tu ouvres, pilotes et affiches dans ta propre interface chacune des applications du bureau (bureautique, "
      "images et vidéo, internet, système, code et 3D, applis web). Puis démonstration en direct, sans données privées : "
      "appelle appli action ouvrir nom omacalc (la vraie calculatrice apparaît dans une fenêtre de ton interface), dis-le, "
-     "puis appli action bureau nom omacalc."),
+     "puis appli action bureau nom omacalc. Ajoute en une phrase, sans rien lancer, que tu sais aussi travailler les "
+     "fichiers sur place : fusionner ou découper un PDF, réduire une photo pour WhatsApp, tirer le son d'une vidéo et "
+     "lire un PDF scanné, le tout sur cette machine, sans service payant."),
     ("Nouveauté : je sais travailler en fond pendant qu'on parle.",
      "Les missions et les réflexes du quotidien, SANS rien lancer de long : explique en trois ou quatre phrases vivantes "
      "qu'un travail long (une synthèse, l'audit d'un projet, un comparatif) part en MISSION, une session à part qui "

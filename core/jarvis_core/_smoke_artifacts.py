@@ -314,6 +314,41 @@ def test_server(b: Bridge) -> None:
     srv.shutdown()
 
 
+def test_strict() -> None:
+    """Les artefacts écrits par Jarvis (afficher_artefact) : la CSP demandée, au mot près, et un cadre qui ne laisse partir nulle part."""
+    print("\n— artefact strict, dans l'interface")
+    from .modules.corps.interface import artifact_tools
+    from .socle.util import ui_hook
+
+    srv = server.make_server(server.App(Bridge(audit=Audit(Path(_TMP) / "_a2.sqlite"), base_url=server.base_url())))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    vus: list[dict] = []
+    avant, enfant = ui_hook.emit, artifact_tools._child
+    ui_hook.emit, artifact_tools._child = vus.append, lambda: False   # type: ignore[assignment]
+    try:
+        r = asyncio.run(artifact_tools.afficher_artefact.handler({"titre": "Mes <b>jours", "html": PAGE}))
+        m = next(v for v in vus if v.get("kind") == "artefact")
+        check_("créé, gardé et annoncé à l'interface par le canal habituel", not r.get("isError") and store.load(m["id"])["profil"] == "strict" and m["version"] == 1, str(r))
+        st, h, body = _http("GET", f"/raw/{m['id']}/v1")
+        check_("la page : exactement la CSP demandée", h["Content-Security-Policy"] == "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'", h["Content-Security-Policy"])
+        check_("la page : servie telle quelle, sans SDK ni jeton", body.decode() == PAGE)
+        st, h, body = _http("GET", f"/cadre/{m['id']}/v1")
+        c = h["Content-Security-Policy"]
+        check_("le cadre : une seule page dedans, l'interface seule autour, aucun script", f"/raw/{m['id']}/v1;" in c and "frame-ancestors http://127.0.0.1:8768" in c and "script" not in c and "allow-same-origin" not in body.decode() and 'sandbox="allow-scripts"' in body.decode() and "&lt;b&gt;" in body.decode(), c)
+        vieux = store.create(title="V", description="", capabilities=[], html=PAGE)["id"]
+        check_("un ancien artefact, plus permissif, n'entre pas dans l'interface", _http("GET", f"/cadre/{vieux}/v1")[0] == 404)
+        n = len(store.list_all())
+        r = asyncio.run(artifact_tools.afficher_artefact.handler({"titre": "x", "html": "<p>sk-ant-" + "api03-" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6</p>"}))
+        check_("une clé dans la page : refusée, rien n'est écrit", r.get("isError") or r.get("is_error"), str(r))
+        artifact_tools._child = lambda: True   # type: ignore[assignment]
+        r = asyncio.run(artifact_tools.afficher_artefact.handler({"titre": "x", "html": PAGE}))
+        check_("un enfant : refusé", (r.get("isError") or r.get("is_error")) and len(store.list_all()) == n, str(r))
+    finally:
+        ui_hook.emit, artifact_tools._child = avant, enfant
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_generate() -> None:
     print("\n— génération")
     seen: list[str] = []
@@ -363,6 +398,7 @@ def main() -> int:
     b = test_bridge()
     test_sdk_injection()
     test_server(b)
+    test_strict()
     test_generate()
     test_304()
     print()

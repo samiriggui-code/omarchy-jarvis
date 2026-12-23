@@ -157,7 +157,7 @@ def test_reglage_allume_action_programme(base: Path, monkeypatch: pytest.MonkeyP
     avant = SCHOOL_TOOLS[0]
     assert quiz is SCHOOL_TOOLS[1] and revision.name == avant.name == "revision"
     assert revision.description == avant.description + P.DESCRIPTION_PROGRAMME
-    assert set(revision.input_schema["properties"]) == {"subject", "part", "programme", "niveau"}
+    assert set(revision.input_schema["properties"]) == {"subject", "part", "programme", "niveau", "action", "prenom", "notion", "theme", "etat"}
     assert set(avant.input_schema["properties"]) == {"subject", "part"}  # l'original n'est pas touché
     r = asyncio.run(revision.handler({"subject": "", "programme": True, "niveau": "CE2"}))
     assert not r.get("is_error") and json.loads(r["content"][0]["text"])["niveau"] == "CE2"

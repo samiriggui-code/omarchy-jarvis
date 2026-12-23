@@ -4,6 +4,7 @@ fabricant = "Intel"
 famille = "ordinateur"
 categorie = "informatique"
 generique = true
+photo = "intel_nuc"
 resume = "Mini-PC Intel NUC (Next Unit of Computing)."
 
 [identifier]

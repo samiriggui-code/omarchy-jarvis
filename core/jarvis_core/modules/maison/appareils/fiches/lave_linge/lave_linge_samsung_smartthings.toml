@@ -4,6 +4,7 @@ fabricant = "Samsung"
 famille = "lave_linge"
 categorie = "electromenager"
 generique = false
+photo = "lave_linge_samsung_8kg"
 resume = "Lave-linge Samsung en Wi-Fi : Jarvis suit le cycle (programme, phase, heure de fin, consommation)."
 
 [identifier]
@@ -137,3 +138,4 @@ description = "Lu par Jarvis (mode de lavage) ; se choisit sur la machine."
 "Capteurs" = "état de la machine, état de la tâche, heure de fin, mode de lavage, puissance, énergie"
 "Commande à distance" = "démarrage, pause et arrêt seulement après activation sur la machine"
 "Modèle exact" = "non identifié — étiquette du hublot ou application SmartThings"
+"Photo" = "un modèle de la même gamme (WW80CGC04, 8 kg, 1400 tr/min), en attendant la référence"

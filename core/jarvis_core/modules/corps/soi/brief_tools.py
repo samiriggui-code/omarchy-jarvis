@@ -214,6 +214,24 @@ async def diagnostic_outil(a: dict[str, Any]) -> dict[str, Any]:
                  + "\n\n[Dis l'essentiel en deux ou trois phrases : les bugs et pannes d'abord, puis les décisions à prendre.]")
 
 
-BRIEF_TOOLS = [brief, diagnostic_outil]
+@tool(
+    "diagnostic_lire",
+    "Lire le diagnostic de Jarvis en travail de fond, sans fenêtre : les anomalies relevées dans le journal de ses propres "
+    "services sur `heures` (24 par défaut, 72 au plus), regroupées et comptées. Lecture seule : rien n'est corrigé ni gardé.",
+    {"type": "object", "properties": {"heures": {"type": "number", "minimum": 1, "maximum": 72}},
+     "additionalProperties": False},
+)
+async def diagnostic_lire(a: dict[str, Any]) -> dict[str, Any]:
+    from jarvis_core.modules.corps.soi import diagnostic
+
+    try:
+        heures = max(1.0, min(72.0, float(a.get("heures") or 24)))
+    except (TypeError, ValueError):
+        heures = 24.0
+    diag = await asyncio.to_thread(lambda: diagnostic.analyser(heures, garder=False))
+    return _text(diagnostic.texte(diag, max_lignes=15))
+
+
+BRIEF_TOOLS = [brief, diagnostic_outil, diagnostic_lire]
 
 __all__ = ["BRIEF_TOOLS", "deja_fait", "marquer", "mode_auto", "moment_du_jour"]

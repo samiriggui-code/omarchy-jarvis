@@ -31,7 +31,7 @@ async function envoyer(corps: unknown): Promise<{ erreur?: string }> {
 const CYAN = "#59ebff", ORANGE = "#ff941f", VERT = "#34d399", BLANC = "#e6f3fa", AIDE = "rgba(230,243,250,.55)";
 const MONO = "ui-monospace, monospace";
 
-type Composant = {
+export type Composant = {
   id: string; nom: string; domaine: string; etat: string; classe: string; pilotable: boolean; critique: boolean;
   unite?: string; luminosite?: number; consigne?: number | null; actuelle?: number | null;
   titre?: string; appli?: string; volume?: number | null;
@@ -43,31 +43,31 @@ type Reseau = {
 };
 /* La fiche de la bibliothèque (core/data/appareils), telle qu'elle s'applique à CET appareil : chaque bouton relié à
  * son entité Home Assistant, ou la raison pour laquelle il ne l'est pas. */
-type ActionFiche = {
+export type ActionFiche = {
   cle: string; libelle: string; groupe: string; icone?: string; voie: "ha" | "jarvis" | "appareil"; disponible: boolean;
   raison?: string; entite?: string; service?: string; donnees?: Record<string, unknown>; demande?: string; confirmer?: boolean; critique?: boolean;
 };
-type Fiche = {
+export type Fiche = {
   id: string; nom: string; fabricant: string; famille: string; generique: boolean; annee?: number; resume: string; modele_3d?: string;
   niveau: string; voies: string[]; note: string; raccorder: string; actions: ActionFiche[];
   parametres: { libelle: string; voie?: string; description?: string; domaine?: string }[];
   caracteristiques: Record<string, string | number>; certitude?: string; preuves?: string[]; photo?: string; categorie?: string;
 };
-type FicheBreve = { id: string; nom: string; fabricant: string; famille: string; categorie: string; generique: boolean; niveau: string; photo: string; resume: string; detecte: number };
-type Appareil = {
+export type FicheBreve = { id: string; nom: string; fabricant: string; famille: string; categorie: string; generique: boolean; niveau: string; photo: string; resume: string; detecte: number };
+export type Appareil = {
   id: string; nom: string; piece: string; etage?: string; type: string; categorie: string; modele: string; fabricant: string; etat: string;
   photo?: string; mesure?: string; en_marche: boolean; critique: boolean; composants: Composant[]; reseau?: Reseau; fiche?: Fiche | null;
   technologies?: { integration: string; libelle: string }[]; integration_en_echec?: boolean; logiciel?: string;
 };
-type Equipement = { cle: string; nom: string; categorie: string; nombre: number };
-type Donnees = {
+export type Equipement = { cle: string; nom: string; categorie: string; nombre: number };
+export type Donnees = {
   appareils: Appareil[]; equipements: Equipement[]; categories: { cle: string; nom: string }[];
   synthese: { en_ligne: number; reseau: number; en_marche: number; appareils: number; internet: boolean | null };
   bibliotheque?: FicheBreve[];
   decouverts?: { integration: string; technologie: string; nom: string; source: string }[];
 };
-type Agir = (c: Composant, action: string, valeur?: number | string) => void;
-type AgirFiche = (a: ActionFiche) => void;
+export type Agir = (c: Composant, action: string, valeur?: number | string) => void;
+export type AgirFiche = (a: ActionFiche) => void;
 
 const ICONE_CATEGORIE: Record<string, LucideIcon> = {
   multimedia: Tv, securite: Shield, eclairage: Lightbulb, climat: Thermometer, ouvrants: DoorOpen, electromenager: WashingMachine,
@@ -104,13 +104,13 @@ const ICONE_ACTION: Record<string, LucideIcon> = {
   moon: Moon, sun: Sun, wifi: Wifi, lock: Lock, unlock: Unlock, print: Printer, camera: Camera, mic: Mic, fan: Fan, thermo: Thermometer,
   apps: LayoutGrid, search: Search, info: Info,
 };
-const TRADUIT: Record<string, string> = {
+export const TRADUIT: Record<string, string> = {
   on: "allumé", off: "éteint", playing: "en lecture", paused: "en pause", idle: "au repos", standby: "en veille",
   open: "ouvert", closed: "fermé", locked: "verrouillé", unlocked: "ouvert", unknown: "inconnu", unavailable: "indisponible",
   stop: "arrêté", run: "en marche", running: "en marche", pause: "en pause", none: "—", wash: "lavage", rinse: "rinçage",
   spin: "essorage", finish: "terminé", ON: "allumé", OFF: "éteint", OK: "normal",
 };
-const lire = (c: Composant) => {
+export const lire = (c: Composant) => {
   if (c.classe === "timestamp" && !isNaN(Date.parse(c.etat))) {
     return new Date(c.etat).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   }
@@ -118,14 +118,14 @@ const lire = (c: Composant) => {
   const v = TRADUIT[c.etat] ?? (/^-?\d+\.\d{3,}$/.test(c.etat) ? String(Math.round(Number(c.etat) * 10) / 10) : c.etat);
   return c.unite ? `${v} ${c.unite}` : v;
 };
-const depuis = (t: number) => {
+export const depuis = (t: number) => {
   if (!t) return "";
   const s = Math.max(0, Date.now() / 1000 - t);
   return s < 120 ? "à l'instant" : s < 3600 ? `il y a ${Math.round(s / 60)} min` : s < 86400 ? `il y a ${Math.round(s / 3600)} h` : `il y a ${Math.round(s / 86400)} j`;
 };
-const debit = (o?: number | null) => (o == null ? "—" : o > 1e6 ? `${(o / 1e6).toFixed(1)} Mo/s` : o > 1e3 ? `${Math.round(o / 1e3)} ko/s` : `${o} o/s`);
-const signalTexte = (d?: number | null) => (d == null ? "" : d > -55 ? "excellent" : d > -67 ? "bon" : d > -75 ? "moyen" : "faible");
-const sansPrefixe = (nom: string, appareil: string) => nom.replace(appareil, "").replace(/^[\s·—-]+/, "").trim() || nom;
+export const debit = (o?: number | null) => (o == null ? "—" : o > 1e6 ? `${(o / 1e6).toFixed(1)} Mo/s` : o > 1e3 ? `${Math.round(o / 1e3)} ko/s` : `${o} o/s`);
+export const signalTexte = (d?: number | null) => (d == null ? "" : d > -55 ? "excellent" : d > -67 ? "bon" : d > -75 ? "moyen" : "faible");
+export const sansPrefixe = (nom: string, appareil: string) => nom.replace(appareil, "").replace(/^[\s·—-]+/, "").trim() || nom;
 
 function icone(c: Composant): LucideIcon {
   const d: Record<string, LucideIcon> = { light: Lightbulb, switch: Power, fan: Fan, climate: Thermometer, media_player: Tv,
@@ -205,7 +205,7 @@ function Mesure({ libelle, valeur, I }: { libelle: string; valeur: string; I?: L
 }
 
 /* ── Le lave-linge : son cycle d'abord ── */
-function PanneauLaveLinge({ a, demander }: { a: Appareil; demander: (c: Composant, action: string, texte: string) => void }) {
+export function PanneauLaveLinge({ a, demander }: { a: Appareil; demander: (c: Composant, action: string, texte: string) => void }) {
   const trouve = (...m: string[]) => a.composants.find((c) => m.some((x) => c.nom.toLowerCase().includes(x)));
   const machine = trouve("état de la machine"), tache = trouve("état de la tâche"), fin = trouve("heure de fin");
   const temp = trouve("température"), essorage = trouve("essorage"), rincage = trouve("rinçage"), puissance = trouve("puissance");
@@ -300,7 +300,7 @@ function Reglage({ c, a, agir }: { c: Composant; a: Appareil; agir: Agir }) {
     </div>
   );
 }
-function OngletFiche({ a, f, agir }: { a: Appareil; f: Fiche; agir: Agir }) {
+export function OngletFiche({ a, f, agir }: { a: Appareil; f: Fiche; agir: Agir }) {
   const carac = Object.entries(f.caracteristiques || {});
   const reglages = a.composants.filter((c) => c.reglable);
   return (<>
@@ -482,7 +482,7 @@ function EcranAppareil({ a, agir, agirFiche, fermer, ongletVoulu }: { a: Apparei
 }
 
 /* ── La bibliothèque : toutes les fiches, détectées ou en réserve ── */
-function Bibliotheque({ fiches, categories, ouvrir }: { fiches: FicheBreve[]; categories: { cle: string; nom: string }[]; ouvrir: (id: string) => void }) {
+export function Bibliotheque({ fiches, categories, ouvrir }: { fiches: FicheBreve[]; categories: { cle: string; nom: string }[]; ouvrir: (id: string) => void }) {
   const [cat, setCat] = useState("");
   const [vue, setVue] = useState<"toutes" | "detectees" | "reserve">("toutes");
   const liste = fiches.filter((f) => (!cat || f.categorie === cat) && (vue === "toutes" || (vue === "detectees" ? f.detecte > 0 : f.detecte === 0)));
@@ -568,21 +568,10 @@ function TuileEquipement({ e }: { e: Equipement }) {
   );
 }
 
-export default function MaisonTablette({ orbe, etat, onJarvis, commande, onEtat }: {
-  orbe: React.ReactNode; etat: string; onJarvis: () => void; commande?: CommandeMaison | null; onEtat?: (e: Record<string, unknown>) => void;
-}) {
+/** La maison, lue toutes les cinq secondes, et ce qu'on peut lui demander. Partagé par ce cockpit et par la scène en orbite (MaisonScene). */
+export function useMaison() {
   const [d, setD] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState("");
-  const [cat, setCat] = useState("multimedia");
-  const [groupe, setGroupe] = useState<"categorie" | "piece" | "etage">("categorie");
-  const [mode, setMode] = useState<"cartes" | "liste">("cartes");
-  // Téléphone : une colonne, un écran à la fois — les rubriques, puis les appareils de la rubrique choisie.
-  const tel = useTelephone();
-  const [rail, setRail] = useState(true);
-  const [ouvert, setOuvert] = useState<string | null>(null);
-  const [fiche, setFiche] = useState<Appareil | null>(null);          // une fiche de la bibliothèque, ouverte seule
-  const BIBLIO = "__bibliotheque__";
-
   const lireTout = useCallback(() => {
     lireMaison("/etats").then((r) => r.json()).then((x) => {
       setErreur(x.erreur || "");
@@ -607,17 +596,33 @@ export default function MaisonTablette({ orbe, etat, onJarvis, commande, onEtat 
       else (window as any).webkit?.messageHandlers?.jarvis?.postMessage("ask:" + x.demande);   // comme la fenêtre d'écriture
     }
   }, [poster, commander]);
-  const ouvrirFiche = useCallback((id: string) => {
-    lireMaison(`/fiche/${encodeURIComponent(id)}`).then((r) => r.json()).then((f: Fiche) => setFiche({
-      id: `fiche:${f.id}`, nom: f.nom, piece: "Bibliothèque", type: DESSIN[f.famille] || f.famille, categorie: f.categorie || "", modele: f.nom,
-      fabricant: f.fabricant, etat: "en réserve", photo: f.photo, en_marche: false, critique: false, composants: [], fiche: f,
-    })).catch(() => setErreur("Fiche illisible"));
-  }, []);
+  const chargerFiche = useCallback((id: string): Promise<Appareil> => lireMaison(`/fiche/${encodeURIComponent(id)}`).then((r) => r.json()).then((f: Fiche) => ({
+    id: `fiche:${f.id}`, nom: f.nom, piece: "Bibliothèque", type: DESSIN[f.famille] || f.famille, categorie: f.categorie || "", modele: f.nom,
+    fabricant: f.fabricant, etat: "en réserve", photo: f.photo, en_marche: false, critique: false, composants: [], fiche: f,
+  })), []);
   const agir: Agir = useCallback((c, action, valeur) => {
     envoyer({ entite: c.id, action, valeur })
       .then((x) => { if (x.erreur) setErreur(x.erreur); setTimeout(lireTout, 700); })
       .catch(() => setErreur("Le Core ne répond pas"));
   }, [lireTout]);
+  return { d, erreur, setErreur, lireTout, agir, agirFiche, chargerFiche };
+}
+
+export default function MaisonTablette({ orbe, etat, onJarvis, commande, onEtat }: {
+  orbe: React.ReactNode; etat: string; onJarvis: () => void; commande?: CommandeMaison | null; onEtat?: (e: Record<string, unknown>) => void;
+}) {
+  const { d, erreur, setErreur, lireTout, agir, agirFiche, chargerFiche } = useMaison();
+  const [cat, setCat] = useState("multimedia");
+  const [groupe, setGroupe] = useState<"categorie" | "piece" | "etage">("categorie");
+  const [mode, setMode] = useState<"cartes" | "liste">("cartes");
+  // Téléphone : une colonne, un écran à la fois — les rubriques, puis les appareils de la rubrique choisie.
+  const tel = useTelephone();
+  const [rail, setRail] = useState(true);
+  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [fiche, setFiche] = useState<Appareil | null>(null);          // une fiche de la bibliothèque, ouverte seule
+  const BIBLIO = "__bibliotheque__";
+
+  const ouvrirFiche = useCallback((id: string) => { chargerFiche(id).then(setFiche, () => setErreur("Fiche illisible")); }, [chargerFiche, setErreur]);
 
   const cleDe = useCallback((a: Appareil) => (groupe === "piece" ? a.piece : groupe === "etage" ? a.etage || "Étage non renseigné" : a.categorie), [groupe]);
   const parCat = useMemo(() => {

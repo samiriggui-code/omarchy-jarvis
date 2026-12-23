@@ -36,7 +36,7 @@ def lessons_available() -> list[str]:
 
 @tool(
     "revision",
-    "Leçon de révision CM2 (fiche de cours, vocabulaire, schémas légendés) : `subject` "
+    "Leçon de révision (fiche de cours, vocabulaire, schémas légendés) : `subject` "
     "(« volcans », « séismes »…). Affiche la fiche et les schémas dans l'interface et te "
     "renvoie le contenu exact à enseigner. `part` (optionnel) = numéro de la partie à montrer "
     "(1 = la Terre, 2 = le volcan…) pour avancer pas à pas.",
@@ -49,7 +49,7 @@ async def revision(a: dict[str, Any]) -> dict[str, Any]:
     found = _lesson(str(a.get("subject") or ""))
     if not found:
         return _text("pas de fiche pour ce sujet ; leçons disponibles : " + ", ".join(lessons_available())
-                     + ". Enseigne avec tes connaissances du programme de CM2 et documentary.", error=True)
+                     + ". Enseigne la notion du programme de sa classe (revision action seance, connaissances) avec documentary.", error=True)
     key, d = found
     part = a.get("part")
     fiche = d["fiche"]

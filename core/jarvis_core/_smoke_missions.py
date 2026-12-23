@@ -406,16 +406,21 @@ def main() -> int:
     os.environ["JARVIS_MISSIONS_INDEX"] = "0"
     os.environ["JARVIS_BASCULE"] = "0"          # ces essais portent sur Claude seul, sans la relève
     os.environ["JARVIS_MISSIONS_MAX"] = "4"
-    from jarvis_core.brain import memory_feed
+    from jarvis_core.brain import evenements, memory_feed
     from jarvis_core.socle.util import ui_hook
 
     vrai_journal = memory_feed.JOURNAL
     memory_feed.JOURNAL = root / "journal"
+    # Jamais le vrai journal des évènements (19/12) : 268 passages de ce test y avaient laissé 2 144 fausses missions
+    # « terminées » ou « échouées », que Jarvis relit pour dire ce qui s'est passé.
+    vrais_evenements = evenements.JOURNAL
+    evenements.JOURNAL = root / "evenements.jsonl"
     try:
         permissions()
         asyncio.run(scenario(root, home_tmp))
     finally:
         memory_feed.JOURNAL = vrai_journal
+        evenements.JOURNAL = vrais_evenements
         ui_hook.announce = ui_hook.emit = None
         shutil.rmtree(root, ignore_errors=True)
         shutil.rmtree(home_tmp, ignore_errors=True)

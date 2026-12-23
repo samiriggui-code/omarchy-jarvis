@@ -381,9 +381,20 @@ def _rules() -> list[tuple[re.Pattern[str], Handler]]:
         c = cerveau_actif()
         return tr(f"Mon cerveau actif est {c['libelle']}.", f"My active brain is {c['libelle']}.")
 
+    async def visage(m: re.Match[str]) -> str | None:
+        from jarvis_core.socle.util import ui_hook
+
+        montrer = not m.group("non")
+        if not ui_hook.show("visage", montrer=montrer):
+            return None
+        if ui_hook.emit and montrer:
+            ui_hook.emit({"t": "ui_cmd", "cmd": "open"})
+        return "Me voici." if montrer else "Je reprends ma forme."
+
     R = re.compile
     _CIBLE = r"(?:-?(?:moi|toi|nous|sur|au|a|vers|le|la|l'|ton|ta|mon|ma|les|du|de|en|mode|jarvis|s'il te plait|stp) ?){0,3}"
     return [
+        (R(r"(?:jarvis,? |friday,? )?(?:(?:montre|affiche|mets|fais voir|montre-moi|affiche-moi) (?:moi )?ton visage|montre-toi|(?P<non>(?:cache|enleve|retire|range|masque) ton visage|(?:remets|reprends|redeviens|affiche|montre) (?:moi )?(?:ton |l'|en )?orbe))(?: s'il te plait| stp)?"), visage),
         (R(r"(?:jarvis,? |friday,? )?(?:(?:masque|cache|floute|demasque|montre|affiche|montre-moi|affiche-moi) (?:la |ma )?camera)"), camera_mask),
         (R(r"(?:jarvis,? |friday,? )?(?:(?:quel(?:le)? est ton|quel|c'est quoi ton|tu (?:tournes|es) sur quel) (?:cerveau|moteur|modele)(?: (?:actif|utilises-tu|tu utilises|as-tu|tu as|es-tu))?"
            r"|(?:which|what)(?: is your| active)? (?:brain|model|engine)(?: (?:are you(?: (?:on|using|running(?: on)?))?|do you use|is active))?"

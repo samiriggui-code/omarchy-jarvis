@@ -14,6 +14,12 @@ risque = "lecture"
 note = "absorbe system_status (ecran false : une ligne, rien à l'écran) le 13/10"
 
 [[outil]]
+nom = "machine_lire"
+risque = "lecture"
+canaux = ["mission"]
+note = "en fond : CPU, mémoire, disque, températures, programmes les plus gourmands, sans fenêtre"
+
+[[outil]]
 nom = "docker_view"
 risque = "lecture"
 

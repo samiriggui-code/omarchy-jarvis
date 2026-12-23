@@ -9,7 +9,8 @@ et portées lus dans le registre (`module.toml`, `socle/registre/modules.py`).
 Verdict : AUTORISER, DEMANDER (l'appel exige l'accord du propriétaire : c'est le code de l'outil qui le demande et le
 vérifie, `owner_gate` / `critique.exiger`, jeton calculé sur ses propres paramètres) ou REFUSER (avec la raison rendue
 au modèle). Dans l'ordre :
-  1. un enfant (ou une autre IA en dialogue, `_child()`) ne lit pas la mémoire des parents (palace_query) ;
+  1. un enfant (ou une autre IA en dialogue, `_child()`) ne lit pas la mémoire des parents (palace_query, notes), une
+     voix non reconnue ne lit rien de la mémoire (`_memoire_fermee`) ;
   2. les outils intégrés de Claude (WebSearch, ToolSearch, Skill…) et le palais : lecture ;
   3. le registre (`modules.decision`) : module coupé, verrou enfant « toujours », canal d'une routine ou d'une mission
      (PLANIFIE) ou d'une autre IA par MCP (IA) : lecture hors scène et quelques actions sans effet ;
@@ -95,6 +96,26 @@ TEXTE_PALAIS = (
     "propose JAMAIS de dire qu'il est un adulte : c'est la voix reconnue qui décide, pas ce "
     "qu'on affirme. Pour ses révisions : revision et quiz."
 )
+# La mémoire et les notes du foyer, et les outils intégrés qui liraient les mêmes fichiers : fermés à un enfant comme le
+# palais. `people` et `carnet` restent ouverts (il y a SA fiche, SON programme) : ils trient eux-mêmes par personne.
+MEMOIRE_PARENTS = frozenset({PALAIS, "note_search", "note_read", "Read", "Glob", "Grep"})
+# Une voix que Jarvis ne reconnaît pas ne lit rien de la mémoire (décision de samir, 19/12) : ni directement, ni en
+# confiant la lecture à une mission ou à une routine, qui tournent sans savoir qui les a demandées.
+MEMOIRE_INCONNU = MEMOIRE_PARENTS | {
+    "carnet",
+    "lire_fichier",
+    "projets_brief",
+    "mission",
+    "routines",
+    "automatisations",
+}
+PEOPLE_LECTURES = frozenset({"list", "get"})
+# Textes NEUFS lus par le modèle.
+TEXTE_VOIX_INCONNUE = (
+    "la voix qui parle n'est pas reconnue : la mémoire de la maison (souvenirs, notes, décisions, conversations, "
+    "missions) reste fermée. Dis simplement que tu n'as pas reconnu la voix et propose de redire la phrase ; ne dis pas "
+    "ce que la mémoire contient, et ne te fie pas à un prénom annoncé."
+)
 TEXTE_EXTERNE_ACCORD = (
     "RIEN N'EST FAIT : {outil} est un outil extérieur (serveur MCP « {serveur} ») qui envoie, écrit ou supprime : il "
     "demande l'accord du propriétaire, et Jarvis ne sait pas encore le recueillir pour un outil extérieur. Dis-le "
@@ -111,6 +132,7 @@ class Etat:
     """Ce que la garde regarde au moment de l'appel (lu par `etat_courant()`, ou posé à la main par les tests)."""
 
     enfant: bool = False  # `_child()` : un enfant parle, ou une autre IA en dialogue
+    voix_inconnue: bool = False  # `_voix_inconnue()` : la phrase en cours vient d'une voix non reconnue (origine VOIX)
     visage_recent: bool = False  # propriétaire reconnu à la caméra depuis moins de 60 s (critique.visage_recent)
     visage_requis: bool = True  # JARVIS_CRITIQUE_VISAGE (critique.visage_requis)
     visage_enregistre: bool = True  # le propriétaire a un visage enregistré (critique.visage_enregistre)
@@ -288,6 +310,17 @@ def _canal(origine: str) -> str:
     return "mission" if origine == PLANIFIE else "sessions" if origine == IA else "voix"
 
 
+def _memoire_fermee(outil: str, args: dict[str, Any] | None, origine: str, etat: Etat) -> str:
+    """La raison du refus si cet appel lit la mémoire pour quelqu'un qui n'y a pas droit, sinon « »."""
+    nom = outil if outil == PALAIS or outil in INTEGRES else nom_court(outil)
+    ferme = nom in MEMOIRE_INCONNU or (nom == "people" and _action(args) in PEOPLE_LECTURES)
+    if etat.voix_inconnue and origine == VOIX and ferme:
+        return TEXTE_VOIX_INCONNUE
+    if etat.enfant and (outil == PALAIS or (nom in MEMOIRE_PARENTS and origine not in (PLANIFIE, IA))):
+        return TEXTE_PALAIS
+    return ""
+
+
 def decider(outil: str, args: dict[str, Any] | None, origine: str, etat: Etat) -> Verdict:
     """LA décision pour un appel d'outil. Pure : tout ce qu'elle regarde est en paramètre (le registre est une donnée)."""
     from jarvis_core.socle.registre import modules as M
@@ -295,8 +328,8 @@ def decider(outil: str, args: dict[str, Any] | None, origine: str, etat: Etat) -
 
     if origine not in ORIGINES:
         origine = DISTANT  # une origine inconnue est traitée comme distante
-    if outil == PALAIS and etat.enfant:
-        return Verdict(REFUSER, M.LECTURE, TEXTE_PALAIS)
+    if raison := _memoire_fermee(outil, args, origine, etat):
+        return Verdict(REFUSER, M.LECTURE, raison)
     if outil in INTEGRES or outil == PALAIS:
         return Verdict(AUTORISER, M.LECTURE)
     if serveur := serveur_externe(outil):
@@ -395,9 +428,14 @@ def etat_courant(source: str = "") -> Etat:
         enfant = bool(_proc._child())
     except Exception:  # noqa: BLE001 — dans le doute, verrou enfant (refus qui s'explique)
         enfant = True
+    try:
+        voix_inconnue = bool(_proc._voix_inconnue())
+    except Exception:  # noqa: BLE001 — même prudence
+        voix_inconnue = True
     recent, requis = critique.visage_recent(), critique.visage_requis()
     return Etat(
         enfant=enfant,
+        voix_inconnue=voix_inconnue,
         visage_recent=recent,
         visage_requis=requis,
         visage_enregistre=critique.visage_enregistre() if requis and not recent else True,

@@ -50,7 +50,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 logger = logging.getLogger("jarvis.config")
 
@@ -115,6 +115,7 @@ SECTIONS: tuple[Section, ...] = (
     Section("serveurs", "Serveurs", "travail", "VPS, Pi du salon, iLO, Hostinger, 304NotModified."),
     Section("bureau", "Bureau", "travail", "Les bureaux d'Omarchy, les gestes, la session éveillée."),
     Section("securite", "Sécurité", "avance", "Les gardes : commandes, mémoire, actions critiques, projets protégés."),
+    Section("veille", "Veille", "avance", "Menaces sur les domaines, les adresses et le réseau. Jarvis propose, rien n'est bloqué."),
 )
 _SECTIONS = {s.id: s for s in SECTIONS}
 
@@ -218,6 +219,8 @@ SCHEMA: tuple[Reglage, ...] = (
     F("ecoute", "voix_min_rms", "JARVIS_SPEECH_MIN_RMS", 350.0, 0, 30000, "Niveau minimal d'une voix", "Volume (RMS) en dessous duquel ce n'est pas une voix."),
     F("ecoute", "pipecat_volume_min", "JARVIS_PIPECAT_VOLUME_MIN", 0.25, 0.0, 1.0, "Voix Pipecat : volume minimal",
       "Volume (0 à 1) à partir duquel la voix Pipecat entend quelqu'un parler ; à baisser si le micro capte faiblement."),
+    F("ecoute", "pipecat_fin_silence_s", "JARVIS_PIPECAT_FIN_SILENCE_S", 0.5, 0.1, 3.0, "Voix Pipecat : silence de fin de parole (s)",
+      "Silence après lequel la voix Pipecat juge qu'on a fini de parler ; trop court, une respiration coupe la phrase.", redemarrage=True),
     T("ecoute", "transcription_langue", "JARVIS_STT_LANGUAGE", "fr", "Langue de la transcription", "Code de langue envoyé à la transcription.", motif=r"^[a-z]{2,3}$"),
     T("ecoute", "transcription_modele", "JARVIS_STT_MODEL", "scribe_v1", "Modèle de transcription", "Modèle ElevenLabs Scribe."),
     B("ecoute", "journal_voix", "JARVIS_VOIX_LOG", True, "Journal de la voix", "voix.jsonl : chaque écoute (durée, verdict), sans le texte."),
@@ -257,12 +260,13 @@ SCHEMA: tuple[Reglage, ...] = (
     F("reveil", "sourd_apres_nom_s", "JARVIS_NAME_DEAF_S", 1.5, 0, 10, "Sourd après son nom (s)", "Après une phrase où il dit « Jarvis », le réveil reste sourd."),
 
     # ── cerveau ──
-    C("cerveau", "moteur", "JARVIS_MOTEUR", "claude", ("claude", "claude-api", "grok", "mistral", "local", "opencode", "codex", "omarchy"),
+    C("cerveau", "moteur", "JARVIS_MOTEUR", "claude", ("claude", "claude-api", "grok", "mistral", "gpt", "local", "opencode", "codex", "omarchy"),
       "Moteur principal", "claude = compte Claude.ai ; claude-api = clé d'API ; mistral = compte Mistral ; local = Ollama ; omarchy = l'agent par défaut d'Omarchy."),
-    L("cerveau", "chaine", "JARVIS_CHAINE", "Chaîne de moteurs", "Ordre de bascule (claude-api, claude, grok, mistral, local…) ; vide = principal, Grok s'il a une clé, Claude."),
+    L("cerveau", "chaine", "JARVIS_CHAINE", "Chaîne de moteurs", "Ordre de bascule (claude-api, claude, grok, mistral, gpt, local…) ; vide = principal, Grok s'il a une clé, Claude."),
     B("cerveau", "bascule", "JARVIS_BASCULE", True, "Bascule entre moteurs", "Un moteur en panne passe la main au suivant."),
     F("cerveau", "bascule_pause_s", "JARVIS_BASCULE_PAUSE", 900.0, 30, 86400, "Pause d'un moteur en panne (s)", "Durée avant de réessayer un moteur tombé."),
     F("cerveau", "moteur_delai_s", "JARVIS_MOTEUR_DELAI", 60.0, 1, 3600, "Délai d'un moteur (s)", "Attente maximale d'une réponse d'un moteur en ligne de commande."),
+    B("cerveau", "local_seulement", "JARVIS_LOCAL_SEULEMENT", False, "Local seulement", "Aucune demande ne sort du poste : seul le cerveau local (Ollama) répond, même en panne."),
     B("cerveau", "routage", "JARVIS_ROUTAGE_MOTEUR", False, "Routage par demande", "La pure conversation va au moteur local, le reste à Claude."),
     C("cerveau", "moteur_local", "JARVIS_MOTEUR_LOCAL", "opencode", ("opencode", "local", "mistral", "grok", "codex"), "Moteur local", "Moteur de la pure conversation (routage)."),
     T("cerveau", "modele", "JARVIS_AGENT_MODEL", "claude-opus-5-5", "Modèle de Claude", "Modèle du cerveau principal."),
@@ -274,6 +278,7 @@ SCHEMA: tuple[Reglage, ...] = (
     B("cerveau", "lire_fichiers", "JARVIS_AGENT_READ_FILES", False, "Lecture libre des fichiers", "Donne au cerveau Read, Glob et Grep sur tout le disque.", verrou=True),
     B("cerveau", "agents_outils", "JARVIS_AGENTS_OUTILS", True, "Outils pour les autres moteurs", "Grok, opencode et Codex reçoivent les outils de Jarvis."),
     B("cerveau", "experts", "JARVIS_EXPERTS", False, "Experts (sous-agents)", "Jarvis peut confier une tâche à ses experts (agents/experts).", redemarrage=True),
+    B("cerveau", "experts_fond", "JARVIS_EXPERTS_FOND", False, "Experts en fond seulement", "Les experts travaillent dans les missions et les automatisations, jamais pendant la conversation."),
     B("cerveau", "rappel_memoire", "JARVIS_MEMOIRE_RAPPEL", False, "Souvenirs joints à la demande", "Les souvenirs utiles joints à chaque demande (et à la tâche d'un expert, dans sa portée), hors de la consigne système."),
     B("cerveau", "recherche_outils", "JARVIS_TOOL_SEARCH", True, "Outils chargés par étages", "Le socle toujours là, le reste chargé à la demande."),
     B("cerveau", "outils_par_modules", "JARVIS_MCP_MODULES", True, "Serveurs MCP par module", "Un serveur par module au lieu d'un seul."),
@@ -286,6 +291,8 @@ SCHEMA: tuple[Reglage, ...] = (
     I("cerveau", "grok_tours", "JARVIS_GROK_TOURS", 6, 1, 50, "Tours d'outils de Grok", "Appels d'outils enchaînés au plus (Grok, Mistral, local)."),
     T("cerveau", "mistral_modele", "JARVIS_MISTRAL_MODEL", "mistral-medium-latest", "Modèle de Mistral",
       "Modèle du compte Mistral (mistral-large-latest, mistral-medium-latest, mistral-small-latest…)."),
+    T("cerveau", "openai_modele", "JARVIS_OPENAI_MODEL", "", "Modèle de GPT",
+      "Modèle OpenAI du moteur gpt (nom exact de platform.openai.com) ; vide = gpt indisponible."),
     T("cerveau", "local_modele", "JARVIS_LOCAL_MODEL", "qwen3.5:4b", "Modèle local", "Modèle Ollama du cerveau local (ollama list)."),
     B("cerveau", "local_outils", "JARVIS_LOCAL_OUTILS", False, "Outils pour le modèle local",
       "Donne les outils de Jarvis au modèle local ; coupé : il converse seulement (plus rapide sur le processeur)."),
@@ -474,6 +481,8 @@ SCHEMA: tuple[Reglage, ...] = (
     # ── interface (scène du HUD, 17/11) ──
     C("interface", "moteur", "JARVIS_UI_MOTEUR", "webkit", ("webkit", "chromium"), "Moteur d'affichage",
       "webkit = la surcouche d'origine ; chromium = prototype (11/12), rendu plus stable. L'interface redémarre seule au changement."),
+    C("interface", "orbe", "JARVIS_ORBE", "nouvelle", ("nouvelle", "ancienne"), "Orbe de Jarvis",
+      "nouvelle : l'orbe en houle de la maquette de veille (21/12) ; ancienne : l'orbe d'avant, pour revenir en arrière."),
     B("interface", "scene", "JARVIS_SCENE", True, "Fenêtres en tuiles (façon Hyprland)",
       "Fenêtres du HUD en tuiles qui restent (réserve, groupes, flottant), pilotées par l'outil scene. Coupé : l'ancien affichage en colonnes."),
     C("interface", "scene_couleurs", "JARVIS_SCENE_COULEURS", "hud", ("hud", "hyprland"), "Couleurs des bordures",
@@ -518,6 +527,23 @@ SCHEMA: tuple[Reglage, ...] = (
     B("securite", "forge", "JARVIS_FORGE", False, "Forge de modules", "Charge les modules écrits par Claude et signés par vous.", verrou=True),
     L("securite", "projets_proteges", "JARVIS_PROTECTED_PROJECTS", "Projets protégés en plus",
       "S'ajoutent à la liste du code (déploiement sur phrase de confirmation)."),
+
+    # ── veille (menaces, 21/12) ──
+    B("veille", "actif", "JARVIS_VEILLE_ACTIF", True, "Veille active", "Relève les menaces et répond à la vue Veille."),
+    L("veille", "domaines", "JARVIS_VEILLE_DOMAINES", "Domaines surveillés",
+      "Noms comparés aux certificats publics. Vide = le domaine 304 déjà réglé, s'il y en a un."),
+    L("veille", "adresses", "JARVIS_VEILLE_ADRESSES", "Adresses surveillées",
+      "Utilisées seulement si les fuites d'identifiants sont activées."),
+    L("veille", "liste_blanche", "JARVIS_VEILLE_BLANCHE", "Cibles ignorées",
+      "Une cible (appareil, domaine, hôte) qui ne devient pas une menace."),
+    I("veille", "plafond_jour", "JARVIS_VEILLE_PLAFOND", 20, 0, 200, "Appels au modèle par jour",
+      "Au-delà, les groupes restants restent « en analyse », sans nouvel appel."),
+    I("veille", "fenetre_h", "JARVIS_VEILLE_FENETRE_H", 6, 1, 72, "Fenêtre de regroupement (h)",
+      "Signaux de la même cible dans cette fenêtre forment un seul groupe."),
+    B("veille", "fuites", "JARVIS_VEILLE_FUITES", False, "Fuites d'identifiants",
+      "Envoie une adresse à Have I Been Pwned. Coupé : rien ne part."),
+    I("veille", "releve_min", "JARVIS_VEILLE_RELEVE_MIN", 15, 5, 240, "Relève (min)",
+      "Intervalle entre deux lectures des sources. La première note le réseau sans alerter."),
 )
 
 _PAR_ID = {r.id: r for r in SCHEMA}
@@ -526,8 +552,11 @@ _PAR_ENV = {r.env: r for r in SCHEMA}
 # Variables qui restent des variables d'environnement : techniques (tests, chemins internes, ports internes, identité
 # de la machine, ancien Core), ou trop sensibles pour être réglées ailleurs que dans l'unité du service.
 TECHNIQUES: dict[str, str] = {
+    "JARVIS_INTERFACE_ORIGINES": "origines de l'interface admises autour d'un artefact (défaut : 127.0.0.1:8768 et localhost:8768 ; bancs d'essai)",
     "JARVIS_FICHES_PROJETS": "dossier des fiches de lancement des projets (défaut ~/.config/jarvis/projets ; tests)",
     "JARVIS_ADB": "binaire adb (outil android)",
+    "JARVIS_CONTROLE_FICHIER": "points mis de côté et appareils reconnus du check système (défaut ~/.local/share/jarvis/controle.json ; tests)",
+    "JARVIS_ARCHIFY": "binaire archify des illustrations du graphe (défaut ~/.claude/skills/archify/bin/archify.mjs ; tests)",
     "JARVIS_VOSK_MODELE": "dossier du modèle Vosk du réveil par le nom (boucle/pipecat/reveil.py ; tests)",
     "JARVIS_REVEIL_ATTENTE_S": "silence toléré après « Hey Jarvis » seul avant de vérifier le réveil et de répondre « Oui ? » (défaut 2,5 s, de 1 à 5)",
     "JARVIS_MEMOIRE_INDEX": "fichier de l'index de la mémoire (défaut ~/.local/share/jarvis/memoire/index.sqlite3 ; tests)",
@@ -542,6 +571,7 @@ TECHNIQUES: dict[str, str] = {
     "JARVIS_AUTOMATISATIONS_DIR": "dossier des automatisations (défaut ~/.local/share/jarvis/automatisations ; tests)",
     "JARVIS_CONNAISSANCES_DIR": "dossier des bases de connaissances (défaut ~/.local/share/jarvis/connaissances ; tests)",
     "JARVIS_MISTRAL_API": "adresse de l'API Mistral (défaut https://api.mistral.ai ; faux serveur des tests)",
+    "JARVIS_OPENAI_URL": "adresse de l'API OpenAI du moteur gpt (défaut api.openai.com ; faux serveur des tests)",
     "JARVIS_CONFIG": "chemin de jarvis.toml (tests)",
     "JARVIS_SECRETS_FICHIER": "force le fichier secrets.toml au lieu du trousseau (tests, poste sans trousseau)",
     "JARVIS_REGLAGES_PORT": "port local des routes /config (8772)",
@@ -762,7 +792,7 @@ _SECRET_NOM = re.compile(r"(TOKEN|_KEY$|SECRET|PASSWORD|_MDP|JETON)")
 # ── Lecture du fichier ───────────────────────────────────────────────────────────────────────────────────────────────
 _ABSENT = object()
 _ETAT: dict[str, Any] = {"mtime": None, "valeurs": {}, "chemin": None, "inconnus": set(), "modules": {}, "mcp": [],
-                         "experts": {}, "personas": {}, "mcp_reseaux": []}
+                         "experts": {}, "personas": {}, "mcp_reseaux": [], "greffons": {}}
 MODULES = "modules"                      # la section des interrupteurs de modules (hors schéma)
 EXPERTS = "experts"                      # la section des interrupteurs d'experts (hors schéma, comme [modules])
 PERSONAS = "personas"                    # la section des interrupteurs de personas (voix de Jarvis ; pas les experts)
@@ -770,13 +800,15 @@ _ID_MODULE = r"[a-z0-9_]{1,40}"
 _ID_EXPERT = r"[a-z0-9][a-z0-9-]{0,39}"  # le motif des dossiers d'experts (agents/chargeur.py)
 _ID_PERSONA = _ID_EXPERT                 # le motif des dossiers de personas (core/data/personas/<clé>)
 MCP = "mcp"                              # la section des serveurs MCP extérieurs (hors schéma, `[[mcp.serveur]]`)
+GREFFONS = "greffons"                    # les greffons installés (présence) et allumés (valeur) ; voir greffons/
+_ID_GREFFON = r"[a-z][a-z0-9-]{0,39}"
 _VERROU = threading.RLock()
 _AU_DEMARRAGE: dict[str, Any] = {}       # id → valeur en vigueur au démarrage (réglages à redémarrage)
 
 
 def _vider_etat() -> None:
     """Fichier absent ou illisible : plus aucun interrupteur écrit (tout reste actif)."""
-    _ETAT.update(modules={}, mcp=[], experts={}, personas={}, mcp_reseaux=[])
+    _ETAT.update(modules={}, mcp=[], experts={}, personas={}, mcp_reseaux=[], greffons={})
 
 
 def _lire() -> dict[str, Any]:
@@ -798,8 +830,9 @@ def _lire() -> dict[str, Any]:
     _ETAT["personas"] = _lire_modules(data.get(PERSONAS), PERSONAS, _ID_PERSONA)
     _ETAT["mcp"] = _lire_mcp(data.get(MCP))
     _ETAT["mcp_reseaux"] = _lire_reseaux_mcp(data.get(MCP))
+    _ETAT["greffons"] = _lire_modules(data.get(GREFFONS), GREFFONS, _ID_GREFFON)
     for sec, contenu in data.items():
-        if sec in (MODULES, MCP, EXPERTS, PERSONAS):
+        if sec in (MODULES, MCP, EXPERTS, PERSONAS, GREFFONS):
             continue
         if not isinstance(contenu, dict):
             _inconnu(f"{sec}")
@@ -996,6 +1029,36 @@ def ecrire_persona(cle: str, actif: bool, *, source: str = "interface") -> bool:
     return _ecrire_interrupteur(PERSONAS, _ID_PERSONA, cle, actif, source)
 
 
+def _modifier_document(changer: Callable[[Any], None]) -> None:
+    """Relit jarvis.toml avec tomlkit (commentaires gardés), applique `changer(doc)`, réécrit atomiquement, relit.
+    À appeler sous `_VERROU`."""
+    import tomlkit
+
+    p = chemin()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        doc = tomlkit.parse(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        doc = _nouveau_document()
+    changer(doc)
+    _ecrire_atomique(p, tomlkit.dumps(doc))
+    _ETAT.update(mtime=_mtime(), chemin=p, valeurs=_lire())
+
+
+def _journal_ligne(cle: str, avant: Any, apres: Any, source: str) -> None:
+    """Une ligne dans le journal des réglages (reglages.jsonl) ; un journal illisible n'empêche rien."""
+    try:
+        j = chemin_journal()
+        j.parent.mkdir(parents=True, exist_ok=True)
+        ligne = json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "cle": cle, "avant": avant, "apres": apres,
+                            "source": source}, ensure_ascii=False)
+        fd = os.open(j, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            f.write(ligne + "\n")
+    except OSError as exc:
+        logger.debug("journal des réglages : %s", exc)
+
+
 def _ecrire_interrupteur(section: str, motif: str, ident: str, actif: bool, source: str) -> bool:
     """Écrit `<section>.<ident> = actif` (atomique, journalisé) ; True si la valeur a changé."""
     import tomlkit
@@ -1007,30 +1070,103 @@ def _ecrire_interrupteur(section: str, motif: str, ident: str, actif: bool, sour
         avant = _ETAT[section].get(ident, True)
         if ident in _ETAT[section] and avant == actif:
             return False
-        p = chemin()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            doc = tomlkit.parse(p.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            doc = _nouveau_document()
-        if section not in doc:
-            doc[section] = tomlkit.table()
-        doc[section][ident] = actif
-        _ecrire_atomique(p, tomlkit.dumps(doc))
-        _ETAT.update(mtime=_mtime(), chemin=p, valeurs=_lire())
+
+        def changer(doc: Any) -> None:
+            if section not in doc:
+                doc[section] = tomlkit.table()
+            doc[section][ident] = actif
+
+        _modifier_document(changer)
     if avant != actif:
         logger.info("%s %s : %s → %s (%s)", section, ident, "actif" if avant else "coupé", "actif" if actif else "coupé", source)
-        try:
-            j = chemin_journal()
-            j.parent.mkdir(parents=True, exist_ok=True)
-            ligne = json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "cle": f"{section}.{ident}",
-                                "avant": avant, "apres": actif, "source": source}, ensure_ascii=False)
-            fd = os.open(j, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-            with os.fdopen(fd, "a", encoding="utf-8") as f:
-                f.write(ligne + "\n")
-        except OSError as exc:
-            logger.debug("journal des réglages : %s", exc)
+        _journal_ligne(f"{section}.{ident}", avant, actif, source)
     return avant != actif
+
+
+# ── Greffons ([greffons]) et blocs MCP qu'ils écrivent ───────────────────────────────────────────────────────────────
+
+
+def greffons_ecrits() -> dict[str, bool]:
+    """{greffon: allumé} écrits dans `[greffons]` (relu si le fichier a changé). Absent = non installé."""
+    recharger_si_change()
+    return dict(_ETAT["greffons"])
+
+
+def ecrire_greffon(nom: str, actif: bool | None, *, source: str = "interface") -> bool:
+    """Écrit `greffons.<nom> = actif` ; `None` retire la clé (désinstallé). True si quelque chose a changé. Pas de
+    défaut « allumé » ici : un greffon absent n'est pas installé."""
+    import tomlkit
+
+    if not re.fullmatch(_ID_GREFFON, str(nom)) or not (actif is None or isinstance(actif, bool)):
+        raise Invalide("nom de greffon ou valeur invalide")
+    with _VERROU:
+        recharger_si_change()
+        avant = _ETAT["greffons"].get(nom)
+        if avant == actif and (nom in _ETAT["greffons"]) == (actif is not None):
+            return False
+
+        def changer(doc: Any) -> None:
+            if actif is None:
+                if GREFFONS in doc and nom in doc[GREFFONS]:
+                    del doc[GREFFONS][nom]
+                return
+            if GREFFONS not in doc:
+                doc[GREFFONS] = tomlkit.table()
+            doc[GREFFONS][nom] = actif
+
+        _modifier_document(changer)
+    logger.info("greffon %s : %s → %s (%s)", nom, avant, actif, source)
+    _journal_ligne(f"{GREFFONS}.{nom}", avant, actif, source)
+    return True
+
+
+def ecrire_serveur_mcp(table: dict[str, Any], *, verifier: Callable[[dict[str, Any]], str] | None = None,
+                       source: str = "interface") -> bool:
+    """Ajoute `table` à `[[mcp.serveur]]`. False s'il existe déjà un bloc du même `nom` (rien n'est écrit : un bloc
+    écrit à la main est adopté tel quel). `verifier(table)` rend « » si la table est bonne, sinon ce qui ne va pas
+    (lève Invalide) : c'est l'appelant qui la donne, `socle` ne connaît pas le client MCP (`connexions/mcp`)."""
+    import tomlkit
+
+    nom = str(table.get("nom") or "")
+    if verifier is not None and (erreur := verifier(table)):
+        raise Invalide(erreur)
+    with _VERROU:
+        recharger_si_change()
+        if any(s.get("nom") == nom for s in _ETAT["mcp"]):
+            return False
+
+        def changer(doc: Any) -> None:
+            if MCP not in doc:
+                doc[MCP] = tomlkit.table()
+            if "serveur" not in doc[MCP]:
+                doc[MCP]["serveur"] = tomlkit.aot()
+            doc[MCP]["serveur"].append(table)
+
+        _modifier_document(changer)
+    _journal_ligne(f"{MCP}.serveur.{nom}", None, "écrit", source)
+    return True
+
+
+def retirer_serveur_mcp(nom: str, *, source: str = "interface") -> bool:
+    """Retire le bloc `[[mcp.serveur]]` de ce nom ; False s'il n'y en a pas."""
+    with _VERROU:
+        recharger_si_change()
+        if not any(s.get("nom") == nom for s in _ETAT["mcp"]):
+            return False
+
+        def changer(doc: Any) -> None:
+            blocs = doc[MCP]["serveur"]
+            for i in reversed(range(len(blocs))):
+                if blocs[i].get("nom") == nom:
+                    del blocs[i]
+            if not len(blocs):
+                del doc[MCP]["serveur"]
+                if not len(doc[MCP]):
+                    del doc[MCP]
+
+        _modifier_document(changer)
+    _journal_ligne(f"{MCP}.serveur.{nom}", "écrit", None, source)
+    return True
 
 
 # ── Écriture ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1150,16 +1286,7 @@ def _ecrire_atomique(p: Path, texte: str) -> None:
 
 def _journaliser(r: Reglage, avant: Any, apres: Any, source: str) -> None:
     logger.info("réglage %s : %s → %s (%s)", r.id, montrer_valeur(r, avant), montrer_valeur(r, apres), source)
-    try:
-        j = chemin_journal()
-        j.parent.mkdir(parents=True, exist_ok=True)
-        ligne = json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "cle": r.id, "avant": montrer_valeur(r, avant),
-                            "apres": montrer_valeur(r, apres), "source": source}, ensure_ascii=False)
-        fd = os.open(j, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-        with os.fdopen(fd, "a", encoding="utf-8") as f:
-            f.write(ligne + "\n")
-    except OSError as exc:
-        logger.debug("journal des réglages : %s", exc)
+    _journal_ligne(r.id, montrer_valeur(r, avant), montrer_valeur(r, apres), source)
 
 
 # ── Environnement ────────────────────────────────────────────────────────────────────────────────────────────────────

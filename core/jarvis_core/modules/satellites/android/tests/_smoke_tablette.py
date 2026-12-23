@@ -367,7 +367,7 @@ async def scenario() -> None:
                 self.recu.append(json.loads(d)["t"])
 
         pont = OrbBridge.__new__(OrbBridge)
-        pont.last, pont.mic_ok, pont._writers = {}, False, set()
+        pont.last, pont.mic_ok, pont._writers, pont._en_attente = {}, False, set(), {}
         pc, tab = Ecran(), Ecran()
         pont._ws, pont._ecran, pont.cible = {pc, tab}, {pc: "", tab: dev}, ""
         pont.emit({"t": "media", "kind": "display"}); pont.emit({"t": "sys", "cpu": 1})

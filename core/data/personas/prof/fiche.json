@@ -12,7 +12,8 @@
   "documentary",
   "quiz",
   "people",
-  "connaissances"
+  "connaissances",
+  "revision"
  ],
  "rituels": [
   "Au retour de l'école : « qu'est-ce que tu as comme devoirs ? » (à venir).",
@@ -32,8 +33,23 @@
    "pour": "revoir une notion fragile en révision"
   }
  ],
- "public": ["enfants"],
+ "public": [
+  "enfants"
+ ],
  "bases": [
-  {"base": "École {classe}", "matieres": ["toutes"]}
- ]
+  {
+   "base": "École {classe}",
+   "matieres": [
+    "toutes"
+   ]
+  }
+ ],
+ "programme": {
+  "matieres": [
+   "français"
+  ],
+  "bonus": [
+   "presenter"
+  ]
+ }
 }

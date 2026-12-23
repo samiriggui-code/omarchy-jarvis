@@ -19,6 +19,7 @@ import asyncio
 import logging
 import re
 import unicodedata
+from contextvars import ContextVar
 from typing import Any, Awaitable, Callable
 
 logger = logging.getLogger("jarvis.voice.phrases")
@@ -186,3 +187,25 @@ class ParoleAnticipee:
 
 # La parole anticipée du tour en cours (posée par desktop/agent.py, lue par socle/moteur/agent_sdk.py et ws/handlers/chat.py).
 courante: ParoleAnticipee | None = None
+# Deux tours peuvent se croiser (une phrase dite pendant que le brief se prépare) : chacun garde SA parole, le texte de l'un n'est jamais
+# dit au milieu de l'autre (22/12). False : ce tour n'a rien déclaré, on lit `courante`.
+_du_tour: ContextVar[ParoleAnticipee | None | bool] = ContextVar("parole_du_tour", default=False)
+
+
+def poser(p: ParoleAnticipee | None) -> None:
+    """La parole de CE tour ; None : ce tour ne dit rien d'avance."""
+    global courante
+    _du_tour.set(p)
+    if p is not None:
+        courante = p
+
+
+def retirer(p: ParoleAnticipee | None) -> None:
+    global courante
+    if p is not None and courante is p:
+        courante = None
+
+
+def du_tour() -> ParoleAnticipee | None:
+    v = _du_tour.get()
+    return courante if isinstance(v, bool) else v

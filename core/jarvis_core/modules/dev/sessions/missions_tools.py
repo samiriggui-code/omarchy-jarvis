@@ -21,8 +21,13 @@ def _depuis(t: float) -> str:
     return f"{s // 60} min" if s < 3600 else f"{s // 3600} h {s % 3600 // 60:02d}"
 
 
+def _cachee(m: M.Mission) -> bool:
+    """Une mission privée (mails, agenda) : son contenu ne se montre pas quand un enfant parle."""
+    return M.privee(m) and _child()
+
+
 def _ligne(m: M.Mission) -> str:
-    bout = f" · {m.etape}" if m.etape and m.active() else ""
+    bout = f" · {m.etape}" if m.etape and m.active() and not _cachee(m) else ""
     return f"« {m.titre} » [{m.id}] : {m.etat}{bout}"
 
 
@@ -37,18 +42,18 @@ def _cockpit(ms: list[M.Mission], titre: str = "Missions") -> None:
         m = ms[0]
         panneaux: list[dict[str, Any]] = [
             {"type": "kv", "title": m.titre, "subtitle": m.etat, "zone": "L", "items": [
-                {"key": "État", "value": m.etat}, {"key": "Dernière étape", "value": m.etape or "—"},
+                {"key": "État", "value": m.etat}, {"key": "Dernière étape", "value": (not _cachee(m) and m.etape) or "—"},
                 {"key": "Dernier outil", "value": m.dernier_outil or "—"},
                 {"key": "Outils utilisés", "value": str(m.outils_utilises)},
                 {"key": "Dossier", "value": m.dossier.replace(str(M.Path.home()), "~", 1) if m.dossier else "—"},
                 {"key": "Depuis", "value": _depuis(m.debut or m.cree)}]}]
-        texte = m.resultat or m.erreur
+        texte = "" if _cachee(m) else m.resultat or m.erreur
         if texte:
             panneaux.append({"type": "text", "title": "Compte rendu" if m.resultat else "Raison", "zone": "R",
                              "text": M._court(texte, 3500)})
     else:
         panneaux = [{"type": "table", "title": "Missions", "zone": "B", "columns": ["Mission", "État", "Dernière étape", "Depuis"],
-                     "rows": [[m.titre, m.etat, M._court(m.etape, 70) or "—", _depuis(m.debut or m.cree)] for m in ms[-12:]]}]
+                     "rows": [[m.titre, m.etat, (not _cachee(m) and M._court(m.etape, 70)) or "—", _depuis(m.debut or m.cree)] for m in ms[-12:]]}]
     M._garder(display.handler({"title": titre, "panels": panneaux}))
 
 
@@ -165,6 +170,8 @@ async def mission(a: dict[str, Any]) -> dict[str, Any]:
         m = g.trouver(ref)
         if m is None:
             return _text(f"aucune mission ne correspond à « {ref} »", error=True)
+        if _cachee(m):
+            return _text("c'est un enfant qui parle : ce compte rendu est réservé aux parents.", error=True)
         _cockpit([m], f"Mission · {m.titre}")
         if m.etat == M.TERMINEE:
             return _text(f"compte rendu de « {m.titre} » (affiché ; résume-le, ne le lis pas en entier) :\n{m.resultat}")

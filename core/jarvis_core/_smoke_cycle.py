@@ -6,7 +6,6 @@ Tout se passe dans des dossiers temporaires : ni vrai projet, ni vraie base, ni 
 from __future__ import annotations
 
 import asyncio
-import sqlite3
 import subprocess
 import tempfile
 import types
@@ -51,29 +50,6 @@ def main() -> int:
     subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", "."], check=True)
     check("rien de non commité → pas d'instantané", C.instantane(repo, "x", "20261011-230001") is None)
 
-    # 2) bases : copie cohérente, 5 sauvegardes gardées au plus
-    C.SAUVEGARDES = tmp / "sauvegardes"
-    C.CORE = tmp / "core"
-    C.PALAIS = tmp / "palace"                                # jamais le vrai palais (1,3 Go, compressé 7 fois)
-    C.PALAIS.mkdir()
-    (C.PALAIS / "notes.txt").write_text("souvenir")
-    (C.CORE / "data").mkdir(parents=True)
-    with sqlite3.connect(C.CORE / "data" / "jarvis.db") as db:
-        db.execute("create table t(x)")
-        db.execute("insert into t values (42)")
-    real_which = C.shutil.which
-    C.shutil.which = lambda _n: None                        # pas de pg_dump pendant le test
-    try:
-        for i in range(7):
-            faits = C.sauver_bases(f"2026101{i}-000000")
-    finally:
-        C.shutil.which = real_which
-    with sqlite3.connect(C.SAUVEGARDES / "20261016-000000" / "jarvis.db") as db:
-        val = db.execute("select x from t").fetchone()[0]
-    check("jarvis.db copiée et lisible", "jarvis.db" in faits and val == 42)
-    check("le palais de mémoire est archivé", "mémoire" in faits and (C.SAUVEGARDES / "20261016-000000" / "palais.tar.gz").is_file())
-    check("5 sauvegardes gardées au plus", len(list(C.SAUVEGARDES.iterdir())) == 5)
-
     # 3) avant l'arrêt : liste cochée, annonces, signal PRET
     C.STATE, C.PRET, C.MARQUE = tmp, tmp / "arret-pret", tmp / "redemarrage.json"
     dits: list[str] = []
@@ -94,6 +70,21 @@ def main() -> int:
     check("la liste est cochée jusqu'au bout", lst and lst[-1]["fin"] and all(e["etat"] == "ok" for e in lst[-1]["etapes"]))
     check("le script d'arrêt reçoit le signal PRET", C.PRET.is_file())
     check("le prochain démarrage saura que c'était un redémarrage annoncé", '"annonce": true' in C.MARQUE.read_text())
+
+    # extinction : rien n'est copié (la session est fermée en 5 s), l'âge de la dernière copie vérifiée est montré
+    from jarvis_core.memoire import sauvegarde
+
+    sauvegarde.SAUVEGARDES = tmp / "sauvegardes"
+    agent.bridge.out.clear()
+    C.sauver_projets = lambda stamp: (0, 0)
+    try:
+        asyncio.run(C.avant_arret(agent, "extinction"))
+    finally:
+        C.sauver_projets = real_proj
+    etape = [m for m in agent.bridge.out if m.get("t") == "systeme"][-1]["etapes"][1]
+    check("extinction sans copie récente : l'étape est en échec et le dit",
+          etape["etat"] == "echec" and etape["detail"] == sauvegarde.dernier_etat()[1], str(etape))
+    check("extinction : aucune copie commencée", not sauvegarde.SAUVEGARDES.exists())
 
     # 4) règle des serveurs de dev
     check("projet ouvert = une fenêtre porte son nom", D.ouvert("IchiVol", ["app.tsx - IchiVol - Visual Studio Code"]))

@@ -119,6 +119,7 @@ async def principal() -> None:
         return REGISTRE
     H.HomeAssistantAdapter = FauxHA                      # type: ignore[misc]
     R.lire = lire                                         # type: ignore[assignment]
+    B.les_miens, B.declaree = lambda: [], lambda nom: None   # type: ignore[assignment]  # pas les fichiers du propriétaire
     R.ip_ilo = lambda: "192.0.2.43"                        # type: ignore[assignment]
     D.machines = lambda: MACHINES                         # type: ignore[assignment]
     D.baux = lambda: {}                                   # le vrai baux() écarte les machines présentes (voir decouverte)

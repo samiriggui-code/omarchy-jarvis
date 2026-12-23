@@ -22,6 +22,22 @@ appel = "owner_gate.require(\"gmail\""
 portee = "send, reply"
 
 [[outil]]
+nom = "mails_lire"
+risque = "lecture"
+canaux = ["mission"]
+note = "en fond : inbox, search, read sans fenêtre ; ne sait pas envoyer, ne marque rien comme lu"
+
+[[outil.garde]]
+id = "enfant"
+appel = "_child()"
+
+[[outil]]
+nom = "agenda_lire"
+risque = "lecture"
+canaux = ["mission"]
+note = "en fond : les évènements de l'agenda sans fenêtre (iCal, lecture seule par nature)"
+
+[[outil]]
 nom = "whatsapp"
 risque = "action"
 

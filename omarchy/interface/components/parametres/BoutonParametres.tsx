@@ -20,7 +20,8 @@ const coin = (st: React.CSSProperties) =>
   <span style={{ position: "absolute", width: 14, height: 14, borderColor: CYAN, borderStyle: "solid", zIndex: 2, ...st }} />;
 const post = (m: string) => (window as any).webkit?.messageHandlers?.jarvis?.postMessage(m);
 
-export default function BoutonParametres() {
+/** `orbe` : l'interface en constellation ; les Paramètres prennent alors tout l'écran, en orbite (ParametresScene), et l'orbe ramène à Jarvis. */
+export default function BoutonParametres({ orbe }: { orbe?: React.ReactNode } = {}) {
   const [ouvert, setOuvert] = useState(false);
   const tape = useRef(0);
 
@@ -63,7 +64,8 @@ export default function BoutonParametres() {
     return () => { window.removeEventListener("keydown", touche); post("kbd:off"); post("release"); };
   }, [ouvert, fermer]);
 
-  const panneau = ouvert && createPortal(
+  const panneau = ouvert && createPortal(orbe ? (
+    <div role="dialog" aria-label="Paramètres de Jarvis" data-parametres-scene="" data-vivante="" style={{ position: "fixed", inset: 0, zIndex: 500, background: "#060b18", colorScheme: "dark" }}><Parametres integre scene={{ orbe, fermer }} /></div>) : (
     <div onMouseDown={(e) => { if (e.target === e.currentTarget) fermer(); }}
       style={{ position: "fixed", inset: 0, zIndex: 500, display: "flex", alignItems: "center", justifyContent: "center",
         background: "rgba(2,4,10,.45)" }}>
@@ -87,7 +89,7 @@ export default function BoutonParametres() {
         </div>
         <div style={{ flex: 1, minHeight: 0 }}><Parametres integre /></div>
       </div>
-    </div>,
+    </div>),
     document.body,
   );
 

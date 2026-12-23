@@ -4,6 +4,9 @@ After=network-online.target
 
 [Service]
 Type=simple
+# ~/Projects est sur le disque « stockage », monté quelques secondes après le lancement des services de la session :
+# sans cette attente, le premier départ échouait à chaque démarrage du PC (« Unable to locate executable »).
+ExecStartPre=/bin/sh -c 'for i in $$(seq 60); do [ -x %h/Projects/jarvis-os-linux/omarchy/bin/jarvis-mdns ] && exit 0; sleep 1; done; exit 1'
 ExecStart=%h/Projects/jarvis-os-linux/omarchy/bin/jarvis-mdns
 Restart=always
 RestartSec=20

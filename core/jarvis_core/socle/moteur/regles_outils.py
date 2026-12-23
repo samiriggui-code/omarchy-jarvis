@@ -34,7 +34,7 @@ DECOUPAGE: list[tuple[str, list[str] | None]] = [
     ("DÉVELOPPEMENT : cloner un dépôt", ["dev_run", "terminal"]),
     ("SERVEURS DE DEV :", ["dev_servers", "terminal"]),
     ("BUREAUX :", None),
-    ("ARTEFACTS :", ["artefact"]),
+    ("ARTEFACTS :", ["artefact", "afficher_artefact"]),
     ("DÉCISIONS :", None),
     ("APPLIS EN LIGNE :", ["app_tour"]),
     ("WHATSAPP :", ["whatsapp"]),
@@ -76,12 +76,12 @@ REPERES = (
     "terminal ; serveurs de dev → dev_servers ; agents de VS Code → coding_agents ; tester un dépôt → sandbox ; VPS, "
     "déploiement, trading → vps_lire (lecture sans mot de passe, jamais terminal), vps_health, vps, deploy, ichivol ; brief des projets qui tournent (304, IchiVol, Autark) → projets_brief ; applis du PC → system_monitor, docker_view, "
     "security_check, player ; documents → document, spreadsheet, diaporama (présentation PowerPoint) ; lire un fichier du disque (README, .md, code, journal, PDF, tableur, .docx) → lire_fichier ; mails et agenda → gmail, agenda ; carnet de contacts (« écris à maman », un numéro, une adresse) → contacts ; formulaires en "
-    "ligne → browser ; prompt pour Claude Code → claude_prompt ; page, tableau de bord, petite appli → artefact ; "
+    "ligne → browser ; prompt pour Claude Code → claude_prompt ; tableau de bord, graphique, schéma, mini-outil à l'écran → afficher_artefact ; page ou petite appli dans sa fenêtre → artefact ; "
     "WhatsApp → whatsapp ; réseaux sociaux → social ; caméra, objets, visages → camera_live, camera_look, camera_scan, "
     "scan_boxes, camera_memory, object_focus, who_is_there ; enregistrer un visage ou une voix → face_enroll, "
-    "voice_enroll ; récit, histoire → documentary D'ABORD, ambiance pour le décor ; diagrammes → diagram, project_diagrams ; en faire un "
+    "voice_enroll ; réviser, leçons, « où en est X à l'école ? » (le suivi de chaque enfant) → revision ; récit, histoire → documentary D'ABORD, ambiance pour le décor ; diagrammes → diagram, project_diagrams ; en faire un "
     "(projet, idée de projet, tout type) → project_diagram ; satellite du salon → satellite, pi ; tablette murale, appareil Android branché → android ; casque → audio_mode ; parler à une autre IA → dialogue_ia ; "
-    "applis en ligne → app_tour ; « qu'est-ce qui s'est passé ? », alertes → evenements ; tâche récurrente programmée (« tous les lundis à 8 h, fais… ») → routines ; ce qui attend son accord → accords ; bots Telegram et Discord (connectés ? dernier échange ?) → messageries ; limite d'usage, « annule la reprise » → limite_usage ; séismes, catastrophes, feux, avions au-dessus de la maison → monde ; "
+    "applis en ligne → app_tour ; « qu'est-ce qui s'est passé ? », alertes → evenements ; tâche récurrente programmée (« tous les lundis à 8 h, fais… ») → routines ; tâche faite seule sur un évènement ou à intervalle (« quand Plex tombe, préviens-moi », « toutes les heures… ») → automatisations ; travail long en fond (recherche en plusieurs étapes, synthèse, beaucoup de lecture) → mission ; projet de dev confié à plusieurs agents (backend et front) → orchestrateur ; ce qui attend son accord → accords ; bots Telegram et Discord (connectés ? dernier échange ?) → messageries ; limite d'usage, « annule la reprise » → limite_usage ; séismes, catastrophes, feux, avions au-dessus de la maison → monde ; "
     "regarder, résumer ou analyser une vidéo en ligne (un lien) → watch."
 )
 

@@ -1,0 +1,48 @@
+{
+ "cle": "ia",
+ "nom": "L'intelligence artificielle",
+ "persona": "scientifique",
+ "etapes": [
+  {
+   "titre": "Une IA, c'est quoi ?",
+   "objectif": "distinguer un programme à règles et un programme qui apprend",
+   "activite": "trier des appareils de la maison"
+  },
+  {
+   "titre": "Apprendre avec des exemples",
+   "objectif": "comprendre l'entraînement",
+   "activite": "apprendre à papa à reconnaître un animal inventé, seulement par des exemples"
+  },
+  {
+   "titre": "Elle devine le mot suivant",
+   "objectif": "comprendre comment un assistant écrit",
+   "activite": "le jeu de la phrase à compléter"
+  },
+  {
+   "titre": "Elle peut se tromper",
+   "objectif": "vérifier une réponse",
+   "activite": "chercher une erreur dans une réponse et la prouver avec un livre"
+  },
+  {
+   "titre": "Bien demander",
+   "objectif": "écrire une demande claire",
+   "activite": "la même question, mal posée puis bien posée"
+  },
+  {
+   "titre": "Vraie ou fausse image ?",
+   "objectif": "repérer les indices d'une image fabriquée",
+   "activite": "un jeu de tri"
+  },
+  {
+   "titre": "Ce qu'on ne lui dit pas",
+   "objectif": "protéger sa vie privée",
+   "activite": "la liste des choses à garder pour la famille"
+  },
+  {
+   "titre": "Pour quoi faire ?",
+   "objectif": "dire quand s'en servir et quand réfléchir seule",
+   "activite": "le code de l'IA de la maison, écrit ensemble"
+  }
+ ],
+ "regle": "dire ce que l'IA sait faire et ce qu'elle rate ; jamais la présenter comme une personne ; adapter les mots à sa classe"
+}

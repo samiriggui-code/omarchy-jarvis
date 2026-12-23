@@ -16,7 +16,9 @@
   "quiz",
   "minuteur",
   "people",
-  "connaissances"
+  "connaissances",
+  "self_overview",
+  "revision"
  ],
  "rituels": [
   "Le week-end : proposer une petite expérience à faire ensemble (à venir)."
@@ -37,8 +39,24 @@
    "pour": "une question sur le ciel ou l'espace"
   }
  ],
- "public": ["enfants"],
+ "public": [
+  "enfants"
+ ],
  "bases": [
-  {"base": "École {classe}", "matieres": ["sciences"]}
- ]
+  {
+   "base": "École {classe}",
+   "matieres": [
+    "sciences"
+   ]
+  }
+ ],
+ "programme": {
+  "matieres": [
+   "sciences"
+  ],
+  "bonus": [
+   "informatique",
+   "ia"
+  ]
+ }
 }

@@ -13,7 +13,8 @@
   "minuteur",
   "people",
   "carnet",
-  "notifier"
+  "notifier",
+  "revision"
  ],
  "rituels": [
   {
@@ -57,5 +58,11 @@
   "la liste de courses",
   "une recette"
  ],
- "carnet": "maison"
+ "carnet": "maison",
+ "programme": {
+  "matieres": [],
+  "bonus": [
+   "cuisine"
+  ]
+ }
 }

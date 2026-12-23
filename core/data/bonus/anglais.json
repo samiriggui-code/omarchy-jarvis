@@ -1,0 +1,47 @@
+{
+ "cle": "anglais",
+ "nom": "L'anglais pour parler",
+ "etapes": [
+  {
+   "titre": "Se saluer",
+   "objectif": "dire bonjour, au revoir, comment ça va",
+   "activite": "un petit jeu de rôle : on se croise dans la rue"
+  },
+  {
+   "titre": "Se présenter",
+   "objectif": "dire son prénom, son âge, ce qu'on aime",
+   "activite": "une interview, micro imaginaire à la main"
+  },
+  {
+   "titre": "La maison",
+   "objectif": "nommer les pièces et dix objets",
+   "activite": "la chasse aux objets : Ève dit le mot, on court le montrer"
+  },
+  {
+   "titre": "Manger et demander",
+   "objectif": "demander poliment quelque chose à table",
+   "activite": "on joue au restaurant"
+  },
+  {
+   "titre": "Les couleurs et les vêtements",
+   "objectif": "décrire comment quelqu'un est habillé",
+   "activite": "devine qui je décris"
+  },
+  {
+   "titre": "L'heure et la journée",
+   "objectif": "raconter sa journée en cinq phrases",
+   "activite": "une journée mimée, l'autre dit la phrase"
+  },
+  {
+   "titre": "Se repérer",
+   "objectif": "comprendre à gauche, à droite, tout droit",
+   "activite": "guider quelqu'un les yeux fermés dans la pièce"
+  },
+  {
+   "titre": "Raconter un souvenir",
+   "objectif": "dire trois phrases au passé",
+   "activite": "une photo de famille, on raconte"
+  }
+ ],
+ "persona": "friday"
+}

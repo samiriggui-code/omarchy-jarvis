@@ -11,7 +11,9 @@ fichier, un dossier ou un lien, et comment la reconnaître à l'écran.
   etat       les applis ouvertes et celles posées dans l'interface.
   liste      le catalogue, affiché dans l'interface.
 
-Et les vraies commandes, quand l'appli en a : convertir (LibreOffice, Xournal++), couper_video (Omacut), annoter
+Et les vraies commandes, quand l'appli en a : convertir (LibreOffice, Xournal++), couper_video (Omacut), pdf (qpdf :
+fusionner, garder ou retirer des pages), image (ImageMagick : taille, format, noir et blanc, WhatsApp), extraire_son
+(ffmpeg), annoter
 (Tensaku), theme (Aether / thèmes Omarchy), disque (dua), services / service (uuctl), jeu (Moonlight), enregistrer
 et capture (captures d'Omarchy).
 
@@ -385,6 +387,138 @@ async def couper_video(fichier: str, debut: str, fin: str) -> dict[str, Any]:
     return _text(f"vidéo coupée ({d:.0f} s → {'fin' if f is None else f'{f:.0f} s'}) : {out} — l'original n'a pas été touché")
 
 
+async def _pages_pdf(p: Path) -> int | None:
+    code, out = await _run("qpdf", "--show-npages", str(p), timeout=60)
+    return int(out.strip()) if code in (0, 3) and out.strip().isdigit() else None
+
+
+def _liste_pages(pages: str, total: int) -> list[int] | None:
+    """« 1-3,5 » → [1, 2, 3, 5] (bornes vérifiées) ; « z » = la dernière page. None si la liste est invalide."""
+    vus: list[int] = []
+    for morceau in re.sub(r"\s+", "", pages or "").split(","):
+        m = re.fullmatch(r"(\d+|z)(?:-(\d+|z))?", morceau)
+        if not m:
+            return None
+        a = total if m.group(1) == "z" else int(m.group(1))
+        b = a if m.group(2) is None else (total if m.group(2) == "z" else int(m.group(2)))
+        if not (1 <= a <= total and 1 <= b <= total) or b < a:
+            return None
+        vus += [n for n in range(a, b + 1) if n not in vus]
+    return vus or None
+
+
+def _plages(pages: list[int]) -> str:
+    """[1, 2, 3, 5] → « 1-3,5 » (la syntaxe de qpdf)."""
+    out, i = [], 0
+    while i < len(pages):
+        j = i
+        while j + 1 < len(pages) and pages[j + 1] == pages[j] + 1:
+            j += 1
+        out.append(str(pages[i]) if i == j else f"{pages[i]}-{pages[j]}")
+        i = j + 1
+    return ",".join(out)
+
+
+async def pdf(op: str, fichiers: list[str], cible: str, pages: str) -> dict[str, Any]:
+    """fusionner (`fichiers`, dans l'ordre) ; garder / retirer des pages de `cible`. L'original n'est jamais touché."""
+    op = (op or "").strip().lower()
+    if op == "fusionner":
+        ps = [Path(f).expanduser() for f in fichiers or []]
+        if len(ps) < 2:
+            return _text("pour fusionner, il faut au moins deux PDF (`fichiers`)", error=True)
+        for p in ps:
+            if not p.is_file() or p.suffix.lower() != ".pdf":
+                return _text(f"pas un PDF trouvé : {p}", error=True)
+        out = _sortie(ps[0], "-fusion", ".pdf")
+        code, msg = await _run("qpdf", "--empty", "--pages", *map(str, ps), "--", str(out), timeout=180)
+        quoi = f"{len(ps)} PDF fusionnés"
+    elif op in ("garder", "retirer"):
+        p = Path(cible).expanduser()
+        if not p.is_file() or p.suffix.lower() != ".pdf":
+            return _text(f"PDF introuvable : {cible}", error=True)
+        total = await _pages_pdf(p)
+        if not total:
+            return _text("ce PDF est illisible (abîmé ou protégé par un mot de passe)", error=True)
+        choisies = _liste_pages(pages, total)
+        if choisies is None:
+            return _text(f"pages invalides : « {pages} » (le PDF en a {total} ; ex. 1-3,5 ou 2-z)", error=True)
+        gardees = choisies if op == "garder" else [n for n in range(1, total + 1) if n not in choisies]
+        if not gardees:
+            return _text("il ne resterait aucune page", error=True)
+        out = _sortie(p, "-extrait" if op == "garder" else "-sans-pages", ".pdf")
+        code, msg = await _run("qpdf", str(p), "--pages", str(p), _plages(gardees), "--", str(out), timeout=180)
+        quoi = f"pages {_plages(gardees)} gardées sur {total}"
+    else:
+        return _text("op : fusionner, garder ou retirer", error=True)
+    if code not in (0, 3) or not out.exists():          # 3 : qpdf a réussi avec des avertissements
+        return _text(f"PDF impossible à écrire : {msg.strip()[-300:]}", error=True)
+    n = await _pages_pdf(out)
+    return _text(f"{quoi} : {out} ({n} page(s)) — l'original n'a pas été touché")
+
+
+FORMATS_IMAGE = ("jpg", "png", "webp")
+_IMAGES_LUES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff", ".bmp"}
+WHATSAPP_LARGEUR = 1600                  # côté le plus long d'une photo envoyée : nette sur un téléphone, légère
+
+
+def _taille(o: int) -> str:
+    return f"{o / 1e6:.1f} Mo" if o >= 1e6 else f"{o / 1e3:.0f} Ko"
+
+
+async def image(cible: str, largeur: int | None, fmt: str, noir_et_blanc: bool, whatsapp: bool) -> dict[str, Any]:
+    """Redimensionner (jamais agrandir), changer de format, noir et blanc, compresser pour WhatsApp (métadonnées, dont
+    la position GPS, retirées). Une copie à côté de l'original."""
+    p = Path(cible).expanduser()
+    if not p.is_file():
+        return _text(f"image introuvable : {cible}", error=True)
+    if p.suffix.lower() not in _IMAGES_LUES:
+        return _text(f"format non lu ici : {p.suffix or 'sans extension'} (jpg, png, webp, gif, tiff, bmp ; pas le HEIC)",
+                     error=True)
+    fmt = (fmt or "").lower().lstrip(".").replace("jpeg", "jpg")
+    if fmt and fmt not in FORMATS_IMAGE:
+        return _text(f"format de sortie : {', '.join(FORMATS_IMAGE)}", error=True)
+    source = p.suffix.lower().lstrip(".").replace("jpeg", "jpg")
+    if whatsapp:
+        largeur, fmt = largeur or WHATSAPP_LARGEUR, fmt or "jpg"
+    fmt = fmt or (source if source in FORMATS_IMAGE else "png")
+    if not (largeur or noir_et_blanc or whatsapp or fmt != source):
+        return _text("dis ce qu'il faut changer : largeur, format, noir_et_blanc ou whatsapp", error=True)
+    args = ["magick", f"{p}[0]", "-auto-orient"]
+    if largeur:
+        args += ["-resize", f"{int(largeur)}x{int(largeur)}>"]          # côté le plus long, sans jamais agrandir
+    if noir_et_blanc:
+        args += ["-colorspace", "Gray"]
+    if fmt in ("jpg", "webp"):
+        args += ["-quality", "82"]
+    if fmt == "jpg":
+        args += ["-background", "white", "-flatten"]                   # pas de transparence en JPEG : fond blanc
+    if whatsapp:
+        args += ["-strip"]
+    suffixe = "-whatsapp" if whatsapp else "-nb" if noir_et_blanc and not largeur else f"-{largeur}px" if largeur else ""
+    out = _sortie(p, suffixe, "." + fmt)
+    code, msg = await _run(*args, str(out), timeout=120)
+    if code != 0 or not out.exists():
+        return _text(f"image impossible à écrire : {msg.strip()[-300:]}", error=True)
+    _, dims = await _run("magick", "identify", "-format", "%wx%h", str(out), timeout=30)
+    return _text(f"image prête : {out} ({dims.strip()}, {_taille(out.stat().st_size)} au lieu de "
+                 f"{_taille(p.stat().st_size)}) — l'original n'a pas été touché")
+
+
+async def extraire_son(cible: str) -> dict[str, Any]:
+    p = Path(cible).expanduser()
+    if not p.is_file():
+        return _text(f"vidéo introuvable : {cible}", error=True)
+    out = _sortie(p, "", ".mp3")
+    code, msg = await _run("ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(p), "-vn", "-c:a", "libmp3lame",
+                           "-q:a", "2", str(out), timeout=900)
+    if code != 0 or not out.exists():
+        out.unlink(missing_ok=True)
+        if "does not contain any stream" in msg or "matches no streams" in msg:
+            return _text("cette vidéo n'a pas de son", error=True)
+        return _text(f"son impossible à extraire : {msg.strip()[-300:]}", error=True)
+    return _text(f"son extrait : {out} ({_taille(out.stat().st_size)}) — la vidéo n'a pas été touchée")
+
+
 def derniere_capture() -> Path | None:
     dossier = HOME / "Pictures"
     caps = sorted(dossier.glob("screenshot-*.png"), key=lambda f: f.stat().st_mtime)
@@ -549,7 +683,7 @@ async def imprimante() -> dict[str, Any]:
 
 # ── l'outil ─────────────────────────────────────────────────────────────────────
 ACTIONS = ["liste", "ouvrir", "bureau", "fermer", "etat", "convertir", "couper_video", "annoter", "theme", "disque",
-           "services", "service", "jeu", "enregistrer", "capture", "imprimer", "imprimante"]
+           "services", "service", "jeu", "enregistrer", "capture", "imprimer", "imprimante", "pdf", "image", "extraire_son"]
 
 
 @tool(
@@ -562,7 +696,9 @@ ACTIONS = ["liste", "ouvrir", "bureau", "fermer", "etat", "convertir", "couper_v
     "(`interface` false = sur le bureau). Ensuite tu la pilotes à l'écran (screen_look puis computer), guidé par la fiche "
     "renvoyée ; agrandir / réduire : affichage avec l'id md-appli-<id>. bureau : la sort de l'interface (elle reste "
     "ouverte) ; fermer ; etat ; liste (le catalogue, affiché). Commandes directes : convertir (`cible` fichier, `format` "
-    "pdf, docx, xlsx… ; .xopp → PDF), couper_video (`cible`, `debut`, `fin` en s ou mm:ss), annoter (`cible` image, sinon "
+    "pdf, docx, xlsx… ; .xopp → PDF), couper_video (`cible`, `debut`, `fin` en s ou mm:ss), pdf (`op` fusionner : `fichiers` ; "
+    "garder / retirer : `cible` + `pages` ex. 1-3,5), image (`cible` ; `largeur`, `format` jpg/png/webp, `noir_et_blanc`, "
+    "`whatsapp` true = compressée pour l'envoi), extraire_son (`cible` vidéo → MP3), annoter (`cible` image, sinon "
     "la dernière capture, dans Tensaku), theme (`cible` image → thème Aether, ou `theme` nom d'un thème Omarchy), disque "
     "(`cible` dossier : ce qui prend de la place), services (liste) / service (`service` + `op` start, stop, restart : "
     "accord du propriétaire), jeu (`hote` + `jeu` Moonlight ; sans `jeu` : la liste), enregistrer (`op` start / stop : "
@@ -574,7 +710,9 @@ ACTIONS = ["liste", "ouvrir", "bureau", "fermer", "etat", "convertir", "couper_v
         "interface": {"type": "boolean"}, "format": {"type": "string"}, "debut": {"type": "string"}, "fin": {"type": "string"},
         "theme": {"type": "string"}, "service": {"type": "string"}, "op": {"type": "string"}, "hote": {"type": "string"},
         "jeu": {"type": "string"}, "texte": {"type": "string"}, "copies": {"type": "integer", "minimum": 1, "maximum": 20},
-        "recto_verso": {"type": "boolean"}, "noir_et_blanc": {"type": "boolean"}},
+        "recto_verso": {"type": "boolean"}, "noir_et_blanc": {"type": "boolean"},
+        "fichiers": {"type": "array", "items": {"type": "string"}, "maxItems": 30}, "pages": {"type": "string"},
+        "largeur": {"type": "integer", "minimum": 16, "maximum": 8000}, "whatsapp": {"type": "boolean"}},
      "required": ["action"], "additionalProperties": False},
 )
 async def appli(a: dict[str, Any]) -> dict[str, Any]:
@@ -587,6 +725,14 @@ async def appli(a: dict[str, Any]) -> dict[str, Any]:
         return await convertir(str(a.get("cible") or ""), str(a.get("format") or "pdf"))
     if action == "couper_video":
         return await couper_video(str(a.get("cible") or ""), str(a.get("debut") or ""), str(a.get("fin") or ""))
+    if action == "pdf":
+        return await pdf(str(a.get("op") or ""), [str(f) for f in a.get("fichiers") or []], str(a.get("cible") or ""),
+                         str(a.get("pages") or ""))
+    if action == "image":
+        return await image(str(a.get("cible") or ""), a.get("largeur"), str(a.get("format") or ""),
+                           bool(a.get("noir_et_blanc")), bool(a.get("whatsapp")))
+    if action == "extraire_son":
+        return await extraire_son(str(a.get("cible") or ""))
     if action == "disque":
         return await disque(str(a.get("cible") or ""))
     if action == "services":

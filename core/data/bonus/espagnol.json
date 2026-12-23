@@ -1,0 +1,46 @@
+{
+ "cle": "espagnol",
+ "nom": "Premiers mots d'espagnol",
+ "etapes": [
+  {
+   "titre": "Saluer",
+   "objectif": "dire bonjour, au revoir, merci",
+   "activite": "une scène au marché"
+  },
+  {
+   "titre": "Se présenter",
+   "objectif": "dire son prénom et son âge",
+   "activite": "une interview"
+  },
+  {
+   "titre": "Compter",
+   "objectif": "compter jusqu'à vingt",
+   "activite": "un loto"
+  },
+  {
+   "titre": "Les couleurs",
+   "objectif": "nommer huit couleurs",
+   "activite": "un coloriage dicté"
+  },
+  {
+   "titre": "Manger",
+   "objectif": "nommer dix aliments et dire ce qu'on aime",
+   "activite": "composer son menu"
+  },
+  {
+   "titre": "Les animaux",
+   "objectif": "nommer dix animaux",
+   "activite": "devine l'animal"
+  },
+  {
+   "titre": "La météo",
+   "objectif": "dire le temps qu'il fait",
+   "activite": "présenter la météo du jour"
+  },
+  {
+   "titre": "Une chanson",
+   "objectif": "apprendre un refrain",
+   "activite": "chanter ensemble"
+  }
+ ]
+}

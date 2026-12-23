@@ -1,0 +1,27 @@
+# Module « Veille » (Monde, 21/12). Manifeste lu par socle/registre/modules.py.
+# Les menaces sur les domaines, les adresses et le réseau du propriétaire. Jarvis propose, rien n'est bloqué.
+
+[module]
+id = "veille"
+destination = "monde"
+nom = "Veille"
+ordre = 2
+mission = "Surveiller les domaines, les adresses et le réseau du propriétaire, et montrer les menaces dans la vue Veille."
+
+[[outil]]
+nom = "menaces"
+risque = "action"
+note = "écrit seulement dans veille.sqlite3 ; réservé au propriétaire, sur place ; aucune fuite envoyée tant que le réglage est coupé"
+
+[[outil.garde]]
+id = "enfant"
+appel = "refus = acces_refuse()"
+
+[[outil.garde]]
+id = "memory_guard"
+appel = "sanitize(str(v or \"\"), \"veille\")"
+portee = "textes des menaces et des signaux"
+fichier = "modules/monde/veille/stockage.py"
+
+[besoins]
+lus = ["serveurs.s304_hote", "veille.actif", "veille.adresses", "veille.domaines", "veille.fenetre_h", "veille.fuites", "veille.liste_blanche", "veille.plafond_jour", "veille.releve_min"]   # réglages lus par le code : ni requis ni signalés

@@ -66,6 +66,14 @@ SCENE = frozenset({
 ACTIONS_SANS_EFFET = frozenset({
     "note_write",       # une note Obsidian (garde mémoire appliquée) : le compte rendu détaillé d'une longue recherche
 })
+# Lectures RÉSERVÉES à un expert (priorité 1, phase 2) : outil → les experts qui y ont droit, liste FERMÉE. Une mission
+# confiée à l'un d'eux est PRIVÉE (`privee`) : jamais relayée à un autre fournisseur, sans web ni note (un mail piégé ne
+# peut rien faire sortir), et son contenu ne va ni en mémoire, ni dans les évènements, ni au téléphone.
+RESERVES: dict[str, frozenset[str]] = {
+    "mails_lire": frozenset({"assistant"}),
+    "agenda_lire": frozenset({"assistant"}),
+}
+SORTIES_INTERDITES_PRIVEE = frozenset({"WebSearch", "WebFetch", "note_write"})
 # Outils de Claude Code permis : lecture des fichiers et du web, rien d'autre.
 CLAUDE_CODE = ("Read", "Glob", "Grep", "WebSearch", "WebFetch")
 # Refusés explicitement (en plus de ne pas être chargés) : exécuter, écrire, déléguer.
@@ -84,16 +92,18 @@ def lectures_interdites() -> tuple[str, ...]:
 SERVEUR = "mission"
 
 
-def outils_mission() -> list[str]:
+def outils_mission(expert: str = "") -> list[str]:
     """Les outils de Jarvis permis à une mission, décidés par le registre (`modules.decision`, canal « mission ») :
     lecture hors scène, plus les actions sans effet extérieur listées. Jamais un outil critique, jamais `mission` (pas
-    de mission dans une mission), jamais un outil d'un module coupé dans les Paramètres."""
+    de mission dans une mission), jamais un outil d'un module coupé dans les Paramètres, jamais un outil réservé à un
+    autre expert que `expert` (`RESERVES`)."""
     from jarvis_core.socle.registre import modules as M
     from .omarchy_tools import TOOLS
 
     code = {t.name for t in TOOLS}
     ctx = {"canal": "mission", "coupes": M.coupes()}
-    return [o.nom for m in M.modules() for o in m.outils if o.nom in code and M.decision(o.nom, contexte=ctx).permis]
+    return [o.nom for m in M.modules() for o in m.outils if o.nom in code
+            and expert in RESERVES.get(o.nom, (expert,)) and M.decision(o.nom, contexte=ctx).permis]
 
 
 def _palace() -> dict[str, Any]:
@@ -138,6 +148,7 @@ class Mission:
     reprendre_a: float = 0.0          # en pause après la limite d'usage : heure de la reprise (0 = pas en pause)
     reprises_limite: int = 0          # reprises après la limite d'usage (une seule automatique)
     origine: str = ""                 # qui l'a lancée : "" (la conversation), « routine:<id> » (routines.py) ou « automatisation:<id> »
+    expert: str = ""                  # l'expert à qui elle est confiée : ses outils seulement (agents/delegation.outils_de_mission)
 
     def active(self) -> bool:
         return self.etat in ACTIFS
@@ -219,6 +230,28 @@ def _propre(texte: str) -> str:
         return texte
 
 
+def privee(m: Mission) -> bool:
+    """Confiée à un expert qui a droit à une lecture réservée (mails, agenda), qu'elle s'en serve ou non."""
+    return any(m.expert in experts for experts in RESERVES.values())
+
+
+def droits(m: Mission) -> tuple[list[str], list[str], dict[str, Any]]:
+    """(outils de Jarvis, outils intégrés de Claude, serveur de la mémoire) de CETTE mission : la seule réponse, pour
+    Claude comme pour la relève. Confiée à un expert : SES outils, en lecture seule ; expert coupé ou inconnu
+    entre-temps → aucun outil. Privée : ni web ni note."""
+    permis, integres, palais = outils_mission(m.expert), list(CLAUDE_CODE), _palace()
+    if m.expert:
+        from jarvis_core.agents import delegation
+
+        permis, integres = delegation.outils_de_mission(m.expert)
+        if "palace_query" not in permis:
+            palais = {}
+    if privee(m):
+        permis = [n for n in permis if n not in SORTIES_INTERDITES_PRIVEE]
+        integres = [n for n in integres if n not in SORTIES_INTERDITES_PRIVEE]
+    return permis, integres, palais
+
+
 class MissionRefusee(Exception):
     """Lancement refusé (dossier déjà tenu, dossier invalide, consigne vide…) : le message se dit tel quel."""
 
@@ -274,8 +307,7 @@ def options_mission(m: Mission, reprise: str | None = None) -> Any:
     from jarvis_core.socle.moteur._claude import cle_ou_compte
     from .omarchy_tools import TOOLS, garde_module
 
-    permis = set(outils_mission())
-    palais = _palace()
+    permis, integres, palais = droits(m)
     # Enveloppés : un module coupé PENDANT la mission refuse ses outils (« module coupé dans les Paramètres »).
     serveur = create_sdk_mcp_server(name=SERVEUR, version="1.0.0",
                                     tools=[garde_module(t) for t in TOOLS if t.name in permis])
@@ -301,12 +333,13 @@ def options_mission(m: Mission, reprise: str | None = None) -> Any:
         effort=(os.environ.get("JARVIS_MISSIONS_EFFORT", "medium").strip() or "medium"),  # type: ignore[arg-type]
         system_prompt=fill(SYSTEME),
         resume=reprise or None,
-        tools=list(CLAUDE_CODE),                        # seuls outils intégrés chargés : pas de Bash, pas d'écriture
+        tools=integres,                                 # seuls outils intégrés chargés : pas de Bash, pas d'écriture
         mcp_servers={SERVEUR: serveur, **palais},       # un serveur à part, avec SEULEMENT les outils permis
         strict_mcp_config=True,                         # ni les connecteurs claude.ai du compte, ni ceux des réglages
         plugins=[],
         env={"ENABLE_CLAUDEAI_MCP_SERVERS": "false", "ENABLE_TOOL_SEARCH": "false", **cle_ou_compte()},
-        allowed_tools=outils_autorises(bool(palais)),
+        allowed_tools=[*integres, *(f"mcp__{SERVEUR}__{n}" for n in permis)]
+        + (["mcp__mempalace__palace_query"] if palais else []),
         disallowed_tools=[*CLAUDE_CODE_INTERDITS, *lectures_interdites()],
         permission_mode="dontAsk",                      # tout ce qui n'est pas permis est refusé, sans question
         setting_sources=[],                             # ni hooks ni réglages d'un dépôt (ni de l'utilisateur)
@@ -334,6 +367,13 @@ def phrase(m: Mission) -> str:
     if m.etat == ECHOUEE:
         return _court(f"La mission « {m.titre} » n'a pas abouti : {m.erreur or 'erreur inconnue'}.", 220)
     return f"La mission « {m.titre} » est {m.etat}."
+
+
+def phrase_discrete(m: Mission) -> str:
+    """Ce qu'on peut écrire hors de la voix et de l'écran : `phrase`, ou la fin seule (sans contenu) si elle est privée."""
+    if not privee(m):
+        return phrase(m)
+    return _court(f"La mission « {m.titre} » : " + ("compte rendu prêt." if m.etat == TERMINEE else f"{m.etat}."), 300)
 
 
 def voix_disponible() -> bool:
@@ -364,14 +404,14 @@ def _ntfy(m: Mission) -> bool:
     from jarvis_core.modules.communication.messages import ntfy_tools
 
     if ntfy_tools.disponible():
-        ok, _raison = ntfy_tools.envoyer(f"Mission · {m.titre}", f"{m.etat} — {_court(phrase(m), 900)}",
+        ok, _raison = ntfy_tools.envoyer(f"Mission · {m.titre}", f"{m.etat} — {_court(phrase_discrete(m), 900)}",
                                          priorite=3, tags=["robot"], volet="projets")
         if ok:
             return True
     from jarvis_core.socle.util._proc import _spawn
 
     try:
-        _spawn("notify-send", "-a", "Jarvis", f"Mission · {m.titre} · {m.etat}", _court(phrase(m), 280))
+        _spawn("notify-send", "-a", "Jarvis", f"Mission · {m.titre} · {m.etat}", _court(phrase_discrete(m), 280))
         return True
     except Exception:  # noqa: BLE001
         return False
@@ -379,13 +419,14 @@ def _ntfy(m: Mission) -> bool:
 
 def tracer(m: Mission) -> bool:
     """Trace dans la mémoire partagée (aile « decisions » du palais, retrouvable par palace_query) ; garde mémoire
-    appliquée par `memory_feed` (secrets masqués). Jamais la consigne entière ni le résultat brut : un résumé."""
+    appliquée par `memory_feed` (secrets masqués). Jamais la consigne entière ni le résultat brut : un résumé. Une
+    mission privée n'y laisse que son titre, son état et sa date."""
     try:
         from . import memory_feed
 
         corps = (f"Mission « {m.titre} » ({m.etat}) le {time.strftime('%d/%m/%Y à %H:%M', time.localtime(m.fin or time.time()))}."
-                 f"\nConsigne : {_court(m.consigne, 400)}\n"
-                 + (f"Résultat : {_court(m.resultat, 1200)}" if m.etat == TERMINEE else f"Raison : {_court(m.erreur, 300)}"))
+                 + ("" if privee(m) else f"\nConsigne : {_court(m.consigne, 400)}\n"
+                 + (f"Résultat : {_court(m.resultat, 1200)}" if m.etat == TERMINEE else f"Raison : {_court(m.erreur, 300)}")))
         projet = Path(m.dossier).name if m.dossier else ""
         memory_feed.remember("fait", corps, projet)
         if os.environ.get("JARVIS_MISSIONS_INDEX", "1") != "0":
@@ -422,8 +463,8 @@ async def notifier(m: Mission) -> list[str]:
         canaux.append("mémoire")
     from .evenements import publier          # priorité 1 : noté pour « qu'est-ce qui s'est passé ? », déjà dit ci-dessus
 
-    publier("mission", m.etat, phrase(m), priorite=1, cle=f"mission|{m.id}|{m.etat}",
-            id=m.id, titre=m.titre, dossier=m.dossier, resume=_court(m.resultat or m.erreur, 400))
+    publier("mission", m.etat, phrase_discrete(m), priorite=1, cle=f"mission|{m.id}|{m.etat}",
+            id=m.id, titre=m.titre, dossier=m.dossier, resume="" if privee(m) else _court(m.resultat or m.erreur, 400))
     logger.info("mission %s · %s · rendue par %s", m.id, m.etat, ", ".join(canaux) or "rien")
     return canaux
 
@@ -476,10 +517,17 @@ class Gestionnaire:
         return sum(1 for i, t in self._taches.items() if not t.done())
 
     # ── lancer ──
-    def lancer(self, titre: str, consigne: str, dossier: str = "", tours: int | None = None, origine: str = "") -> Mission:
+    def lancer(self, titre: str, consigne: str, dossier: str = "", tours: int | None = None, origine: str = "",
+               expert: str = "") -> Mission:
         titre, consigne = " ".join(str(titre or "").split())[:120], str(consigne or "").strip()
         if not consigne:
             raise MissionRefusee("la consigne est vide : dis ce que la mission doit faire")
+        expert = str(expert or "").strip()
+        if expert:
+            from jarvis_core.agents import delegation
+
+            if refus := delegation.refus_fond(expert):
+                raise MissionRefusee(refus)
         titre = titre or _court(consigne, 60)
         d = ""
         if str(dossier or "").strip():
@@ -498,7 +546,7 @@ class Gestionnaire:
                     raise MissionRefusee(f"le dossier {Path(d).name} est déjà tenu par la mission « {autre.titre} » "
                                          f"({autre.etat}) : une seule mission par dossier")
         m = Mission(id=_nouvel_id(titre), titre=titre, consigne=consigne, dossier=d, tours_max=tours_max(tours),
-                    origine=str(origine or ""))
+                    origine=str(origine or ""), expert=expert)
         self.missions[m.id] = m
         sauver(m)
         logger.info("mission %s créée : %s", m.id, _court(consigne, 120))
@@ -616,14 +664,18 @@ class Gestionnaire:
 
     async def _relever(self, m: Mission) -> bool:
         """Claude ne peut pas faire la mission (limite, crédit, clé, CLI) : Grok puis Mistral la font, avec les outils de
-        Jarvis permis à une mission et la même garde. → True si le compte rendu est là (la mission est terminée)."""
+        Jarvis permis à CETTE mission (`droits`) et la même garde. → True si le compte rendu est là (la mission est
+        terminée). Une mission privée n'est jamais relayée : mails et agenda ne vont pas chez un autre fournisseur."""
+        if privee(m):
+            logger.info("mission %s : privée, pas de relève", m.id)
+            return False
         from jarvis_core.socle.config.foyer import fill
         from jarvis_core.socle.moteur import releve
         from jarvis_core.socle.securite import garde
 
         from .omarchy_tools import TOOLS, garde_module
 
-        permis = set(outils_mission())
+        permis = droits(m)[0]
         outils = [garde_module(t) for t in TOOLS if t.name in permis]
         system = fill(SYSTEME) + (
             "\n\nATTENTION : pour cette mission, tu n'as NI Read, Glob, Grep, WebSearch, WebFetch, NI palace_query. Sers-toi "

@@ -393,7 +393,7 @@ def agent_cases(tmp: Path) -> None:
 
     calls: list[object] = []
     real_set, real_find = personas.set_speaker, personas.find_person
-    personas.set_speaker = lambda name: calls.append(name)
+    personas.set_speaker = lambda name, **_: calls.append(name)
     personas.find_person = lambda name: "nadia" if name == "Nadia" else None
     try:
         a = fake_agent()

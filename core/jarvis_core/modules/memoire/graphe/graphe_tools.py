@@ -1,6 +1,8 @@
 """L'outil `graphe` (le cerveau dessine) et les clics de la vue graphe (`commande`, message « graphe:… » de la page).
 
-Réservé au propriétaire, sur place : ni enfant, ni invité, ni autre IA, ni tablette ou session distante. La page ne garde
+Sur place seulement : ni tablette, ni session distante. Une voix inconnue ou une autre IA dans la pièce ne le ferme plus (décision
+de samir, 22/12 : elle lui fermait son propre graphe) ; seul un enfant reconnu reste dehors. Le check, la veille et les
+illustrations gardent leur propre contrôle. La page ne garde
 rien : elle demande l'état complet en s'ouvrant, et le Core le renvoie après chaque écriture. Un clic ouvre la source,
 ou retire la carte du graphe (jamais la source) ; rien d'autre.
 """
@@ -23,18 +25,19 @@ from . import stockage
 logger = logging.getLogger("jarvis.graphe")
 ACTIONS = ("ecrire", "lire", "montrer", "retirer", "fermer")
 PROJETS = Path.home() / "Projects"
+REFUS_ENFANT = "le graphe n'est pas ouvert aux enfants"
 MAX_NOEUDS, MAX_LIENS = 15, 30  # par appel : un tour ne déverse pas quatre-vingts cartes
 
 
 def acces_refuse() -> str:
-    """Vide si le propriétaire est là, devant le PC ; sinon la raison."""
+    """Vide si la demande vient du PC, sur place, et pas d'un enfant reconnu ; sinon la raison."""
     from jarvis_core.agents import roles
     from jarvis_core.socle.securite import garde
 
-    if roles.role_courant() != roles.PROPRIETAIRE:
-        return "le graphe est réservé au propriétaire"
+    if roles.role_courant() == roles.ENFANT:
+        return REFUS_ENFANT
     if garde.origine_courante()[0] not in garde.SUR_PLACE:
-        return "le graphe ne s'affiche que sur l'écran du PC, devant le propriétaire"
+        return "le graphe ne s'affiche que sur l'écran du PC"
     return ""
 
 
@@ -133,10 +136,11 @@ async def commande(arg: str) -> list[Message]:
     montrer (l'appelant l'envoie à l'écran du PC, même si un tour de la tablette est en cours)."""
     from jarvis_core.agents import roles
 
-    if roles.role_courant() != roles.PROPRIETAIRE:
-        vide: dict[str, Any] = {"noeuds": [], "liens": [], "total": 0}
-        return [("graphe_etat", {"ouvrir": False, **vide, "refus": "le graphe est réservé au propriétaire"})]
+    if roles.role_courant() == roles.ENFANT:
+        return [("graphe_etat", {"ouvrir": False, "noeuds": [], "liens": [], "total": 0, "refus": REFUS_ENFANT})]
     ordre, _, reste = arg.strip().partition(" ")
+    if ordre in ("illustrations", "illustrer"):
+        return await _illustration(ordre, reste.strip())
     if ordre == "placer":
         try:
             ident, x, y = reste.split()
@@ -155,6 +159,24 @@ async def commande(arg: str) -> list[Message]:
     return [("graphe_etat", {"ouvrir": False, **await asyncio.to_thread(stockage.lire)})]
 
 
+async def _illustration(ordre: str, reste: str) -> list[Message]:
+    """« illustrations » : les sujets, leurs modes et leur dernière date · « illustrer <sujet> [<mode>] » : la fabriquer
+    (service dessin, Archify) et l'ouvrir. Le mode absent : celui par défaut du sujet."""
+    from jarvis_core.modules.corps.interface import dessin
+
+    if ordre == "illustrations":
+        return [("graphe_illustrations", {"sujets": dessin.liste()})]
+    sujet, _, mode = reste.partition(" ")
+    try:
+        r = await asyncio.to_thread(dessin.dessiner, sujet, mode.strip(), dessin.Demandeur.courant())
+    except Exception as exc:  # noqa: BLE001 — sujet ou mode inconnu, droits, Archify absent ou en échec : la page le dit
+        logger.warning("graphe : illustration %s impossible (%s)", sujet[:30], type(exc).__name__)
+        return [("graphe_illustration", {"nom": "", "titre": "", "erreur": str(exc)[:200]}),
+                ("graphe_illustrations", {"sujets": dessin.liste()})]
+    return [("graphe_illustration", {"nom": r["nom"], "titre": r["titre"]}),
+            ("graphe_illustrations", {"sujets": dessin.liste()})]
+
+
 async def _ouvrir(ident: str) -> list[Message]:
     """Ce qu'il y a derrière la carte, retrouvé dans NOTRE fichier (la page ne dit que l'identifiant)."""
     c = await asyncio.to_thread(stockage.carte, ident)
@@ -169,7 +191,21 @@ async def _ouvrir(ident: str) -> list[Message]:
         return await asyncio.to_thread(_ouvrir_projet, c["titre"], cle)
     if c["type"] == "evenement" and cle.startswith("mission-"):
         return await asyncio.to_thread(_ouvrir_mission, cle.removeprefix("mission-"))
+    if c["type"] == "doc" and cle.startswith("relecture-"):
+        return await asyncio.to_thread(_ouvrir_relecture, cle)
     return []
+
+
+def _ouvrir_relecture(cle: str) -> list[Message]:
+    """Le rapport d'une relecture de code dans VS Code, retrouvé dans le dossier des relectures (jamais un chemin reçu)."""
+    from jarvis_core.modules.dev.sessions import relecture
+    from jarvis_core.socle.util._proc import _spawn
+
+    rapport = relecture.rapport_de_carte(cle)
+    if rapport is None:
+        return [("notice", {"text": "Le rapport de cette relecture n'est plus là."})]
+    _spawn("code", str(rapport))
+    return [("graphe_fermer", {})]
 
 
 async def _ouvrir_mail(uid: str) -> list[Message]:

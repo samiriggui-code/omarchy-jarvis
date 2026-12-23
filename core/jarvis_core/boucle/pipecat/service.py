@@ -243,9 +243,13 @@ async def lancer() -> None:
         journal_voix.log("pipecat_arret")
 
 
+FIN_SILENCE_S = 0.5  # silence (s) après lequel le VAD juge que la personne a fini (Smart Turn tranche ensuite)
+
 def _vad() -> Any:
     """Silero avec le volume minimal du réglage ecoute.pipecat_volume_min (0,25 par défaut ; 0,6 chez Pipecat, trop haut
-    pour le micro sans écho de ce PC : la voix n'était jamais détectée)."""
+    pour le micro sans écho de ce PC : la voix n'était jamais détectée) et le silence de fin de parole
+    ecoute.pipecat_fin_silence_s (0,5 s par défaut ; 0,2 s chez Pipecat : le 19/12, 44 % des fins de parole étaient
+    suivies d'une reprise moins d'une seconde après, une respiration suffisait à clore la phrase)."""
     import os
 
     from pipecat.audio.vad.silero import SileroVADAnalyzer
@@ -255,7 +259,13 @@ def _vad() -> Any:
         volume = float(os.environ.get("JARVIS_PIPECAT_VOLUME_MIN") or 0.25)
     except ValueError:
         volume = 0.25
-    return SileroVADAnalyzer(params=VADParams(min_volume=max(0.0, min(1.0, volume))))
+    try:
+        silence = float(os.environ.get("JARVIS_PIPECAT_FIN_SILENCE_S") or FIN_SILENCE_S)
+    except ValueError:
+        silence = FIN_SILENCE_S
+    return SileroVADAnalyzer(
+        params=VADParams(min_volume=max(0.0, min(1.0, volume)), stop_secs=max(0.1, min(3.0, silence)))
+    )
 
 
 def main(argv: list[str]) -> int:

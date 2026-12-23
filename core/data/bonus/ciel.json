@@ -1,0 +1,48 @@
+{
+ "cle": "ciel",
+ "nom": "Le ciel et les astres",
+ "persona": "espace",
+ "regle": "l'astronomie est une science, l'astrologie est une croyance ancienne : on raconte les légendes des signes avec plaisir, et on dit toujours la différence",
+ "etapes": [
+  {
+   "titre": "La Lune ce soir",
+   "objectif": "reconnaître la forme de la Lune du moment",
+   "activite": "la dessiner trois soirs de suite"
+  },
+  {
+   "titre": "La Grande Ourse",
+   "objectif": "trouver la Grande Ourse et l'étoile Polaire",
+   "activite": "les relier du doigt à la fenêtre"
+  },
+  {
+   "titre": "Les planètes",
+   "objectif": "citer les huit planètes dans l'ordre",
+   "activite": "inventer une phrase pour les retenir"
+  },
+  {
+   "titre": "Orion",
+   "objectif": "trouver Orion en hiver et raconter sa légende",
+   "activite": "jouer la légende"
+  },
+  {
+   "titre": "Les douze constellations du zodiaque",
+   "objectif": "comprendre que le Soleil passe devant elles au fil de l'année",
+   "activite": "trouver celle de son anniversaire"
+  },
+  {
+   "titre": "Les légendes des signes",
+   "objectif": "raconter la légende de son signe",
+   "activite": "l'histoire du soir, racontée par l'enfant"
+  },
+  {
+   "titre": "Astronomie et astrologie",
+   "objectif": "expliquer la différence avec ses mots",
+   "activite": "vrai ou faux : ce qui se mesure, ce qui se croit"
+  },
+  {
+   "titre": "Le Soleil et les saisons",
+   "objectif": "expliquer pourquoi il fait plus froid en hiver",
+   "activite": "une lampe et une orange pour faire tourner la Terre"
+  }
+ ]
+}

@@ -38,6 +38,7 @@ def main() -> int:
         P._PERSONAS = d / "personas.json"
         P._DIR = d
         P._SESSION_FILE = d / "session.json"
+        P._state.update(persona=None, persona_t=0.0, speaker=None, speaker_t=0.0)   # jamais le personnage actif dans la maison
 
         print("1. Le carnet")
         check("vide au départ", C.resume("conteur", "lea") == "")

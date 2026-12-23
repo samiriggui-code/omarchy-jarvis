@@ -34,6 +34,31 @@ def resume_interface() -> dict[str, Any]:
     }
 
 
+_SUR_UNE_FICHE = {"devant": "devant les autres", "derriere": "en retrait, derrière les autres", "replier": "repliée sur son titre, à sa place",
+                  "deplier": "dépliée", "poser": "posée"}
+_OU = ("gauche", "droite", "haut", "bas", "centre")
+
+
+def _fiche(action: str, pid: str, ou: str) -> dict[str, Any]:
+    """Un ordre sur UNE fiche de l'interface (22/12) : devant, derrière, repliée sur son titre, posée d'un côté. « devant » ramène aussi
+    une fiche rangée dans la barre du bas, ou cachée sur une autre page : c'est « reviens sur… »."""
+    from jarvis_core.socle.util import ui_hook
+
+    e = ui_hook.etat_interface or {}
+    a_l_ecran = any(f.get("id") == pid for f in (e.get("fenetres") or []))
+    rangee = any(pid == g.get("cle") or pid in (g.get("ids") or []) for g in (e.get("rangees") or []))
+    if not pid or not (a_l_ecran or (rangee and action == "devant")):
+        return _text(f"aucune fiche « {pid} » {'à l’écran, elle est rangée' if rangee else 'à l’écran'} (affichage etat pour les voir)", error=True)
+    if action == "poser":
+        mots = [m for m in _OU if m in ou.lower()]
+        if not mots:
+            return _text("où la poser ? gauche, droite, haut, bas ou centre", error=True)
+        ui_hook.show("ui_layout", op=action, id=pid, ou=" ".join(mots))
+        return _text("fiche posée : " + ", ".join(mots))
+    ui_hook.show("ui_layout", op=action, id=pid)
+    return _text("fiche " + _SUR_UNE_FICHE[action])
+
+
 @tool(
     "affichage",
     "Ce qui est RÉELLEMENT affiché, avant de montrer quoi que ce soit, et la réorganisation de TES fenêtres. "
@@ -51,12 +76,15 @@ def resume_interface() -> dict[str, Any]:
     "(`id`, `sens` : bas, haut, page_bas, page_haut, debut, fin ; `fois` pour répéter) — la bibliothèque de films, une liste "
     "longue… ; etat donne pour chaque fenêtre son « defilement » (pct, en_haut, en_bas) : défile jusqu'à en_bas si on te "
     "demande de tout parcourir ; "
+    "action devant : une fiche passe devant les autres, ou revient si elle est rangée ou sur une autre page (« reviens sur… ») ; "
+    "derriere : en retrait ; replier / deplier : réduite à son titre, sur place ; poser : `ou` = gauche, droite, haut, bas ou "
+    "centre. etat dit pour chaque fiche si elle est visible, où, et devant ou derrière. "
     "action fermer_fenetre / deplacer_fenetre : une fenêtre d'un bureau (`address` vu dans etat, `bureau` pour déplacer) — "
     "SEULEMENT une fenêtre à toi (refusé sinon). Après une réorganisation, dis en UNE phrase ce que tu as déplacé.",
     {"type": "object", "properties": {
         "action": {"type": "string", "enum": ["etat", "ranger", "fermer", "rouvrir", "agrandir", "reduire", "defiler", "bureau", "montrer_fenetre",
-                                              "interface", "fermer_fenetre", "deplacer_fenetre"]},
-        "id": {"type": "string"}, "address": {"type": "string"}, "bureau": {"type": "integer"},
+                                              "interface", "fermer_fenetre", "deplacer_fenetre", "devant", "derriere", "replier", "deplier", "poser"]},
+        "id": {"type": "string"}, "address": {"type": "string"}, "bureau": {"type": "integer"}, "ou": {"type": "string"},
         "sens": {"type": "string", "enum": ["bas", "haut", "page_bas", "page_haut", "debut", "fin"]}, "fois": {"type": "integer"}},
      "required": ["action"], "additionalProperties": False},
 )
@@ -100,8 +128,12 @@ async def affichage(a: dict[str, Any]) -> dict[str, Any]:
         await workspaces._hypr(f'hl.dsp.focus({{ window = "address:{win.address}" }})')
         return _text(f"« {win.title[:40] or win.cls} » affichée (bureau {win.ws})")
     rangees = [str(g.get("cle")) for g in (ui_hook.etat_interface.get("rangees") or [])]
+    if action in _SUR_UNE_FICHE:
+        return _fiche(action, str(a.get("id") or ""), str(a.get("ou") or ""))
     if action == "rouvrir":
         cle = str(a.get("id") or "")
+        if any(f.get("id") == cle for f in (ui_hook.etat_interface.get("fenetres") or [])):
+            return _fiche("devant", cle, "")      # déjà à l'écran, ou sur une autre page de sa colonne : on y revient
         if cle not in rangees:
             return _text(f"aucune icône « {cle} » dans la barre (affichage etat : rangees_en_icones)", error=True)
         ui_hook.show("ui_layout", op="rouvrir", id=cle)

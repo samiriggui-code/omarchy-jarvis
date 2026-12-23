@@ -268,6 +268,18 @@ def basculer_expert(eid: str, actif: Any) -> tuple[int, dict[str, Any]]:
 
 
 def equipes() -> dict[str, Any]:
+    from jarvis_core.modules.famille.ecole import suivi
+    from jarvis_core.modules.famille.personas import personas as P
+
+    connus, fiches = P.personas(tous=True), P._fiches()
+    titres = {f.stem: str(json.loads(f.read_text(encoding="utf-8"))["nom"]).lower() for f in suivi.BONUS.glob("*.json")}
+
+    def personnage(cle: str, pilote: str) -> dict[str, Any]:
+        p = connus.get(cle, {})
+        part = p.get("programme") or {}
+        return {"id": cle, "nom": fiches.get(cle, {}).get("name") or str(p.get("name") or cle), "genre": "", "avatar": True, "persona": True, "pilote": cle == pilote,
+                "part": list(dict.fromkeys(titres.get(x, x) for x in (*part.get("matieres", []), *part.get("bonus", [])) if x not in ("toutes", "tous")))}
+
     b = _bib()
     sortie = []
     for q in b.equipes.values():
@@ -281,7 +293,8 @@ def equipes() -> dict[str, Any]:
                 "membres": [
                     {"id": e.id, "nom": e.nom, "genre": e.genre, "avatar": e.avatar_chemin() is not None}
                     for e in membres
-                ],
+                ]
+                + [personnage(p, q.pilote) for p in q.personnages],
             }
         )
     return {"general": bool(_reglage("cerveau.experts")), "equipes": sortie}

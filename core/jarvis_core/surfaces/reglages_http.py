@@ -29,6 +29,8 @@
   GET  /automatisations/apercu, /evenements/connus   créer, modifier, lancer (`reglages_automatisations.py`, 17/11)
   GET  /connaissances[/<base>/documents|/chercher], POST /connaissances/bases|/<base>/ajouter|/<base>/reindexer
                                   les bases de connaissances (`reglages_connaissances.py`, 17/11)
+  GET  /greffons[/<nom>], POST /greffons/<nom>[/installer|/connecter|/tester|/desinstaller]
+                                  les greffons, compétences et MCP choisis (`reglages_greffons.py`, 21/12)
 
 Pourquoi pas sur le relais 8767 (`uiproxy.py`) : son serveur est celui du WebSocket, dont l'analyseur HTTP refuse tout
 corps de requête (« unsupported request body ») ; un POST ne peut pas y passer. Les routes ont donc leur petit
@@ -81,7 +83,7 @@ _MAISON_PHOTO = re.compile(r"^/maison/photo/([a-z0-9_]{1,40})\.png$")
 # lecture). Ni /config/jeton, ni /micros, ni le cockpit Maison (l'appareil a ses propres routes /maison).
 ENTETE_APPAREIL = "X-Jarvis-Tablette"
 LECTURES_APPAREIL = frozenset({"/config", "/infos", "/usage", "/appareils", "/modules", "/connexions", "/experts", "/personas",
-                               "/equipes", "/mcp", "/automatisations", "/foyer", "/jarvis/avatar.png"})
+                               "/equipes", "/mcp", "/automatisations", "/foyer", "/jarvis/avatar.png", "/greffons"})
 _EXPERT_LECTURE = re.compile(r"/experts/[a-z0-9][a-z0-9-]{0,39}(?:/avatar\.png)?")
 _PERSONA_LECTURE = re.compile(r"/personas/[a-z0-9][a-z0-9-]{0,39}(?:/avatar\.png)?")
 
@@ -338,9 +340,11 @@ class _Gestion(BaseHTTPRequestHandler):
                 from jarvis_core.socle.registre import connexions
 
                 return self._envoyer(200, {"connexions": connexions.etat_connexions()})
-            from . import reglages_automatisations, reglages_connaissances, reglages_lecture
+            from . import reglages_automatisations, reglages_connaissances, reglages_greffons, reglages_lecture
 
             if (lu := reglages_automatisations.lire(chemin, self.path)) is not None:
+                return self._envoyer(*lu)
+            if (lu := reglages_greffons.lire(chemin)) is not None:
                 return self._envoyer(*lu)
             if (lu := reglages_connaissances.lire(chemin, self.path)) is not None:
                 return self._envoyer(*lu)
@@ -470,9 +474,11 @@ class _Gestion(BaseHTTPRequestHandler):
                 if connexions.connexion(m.group(1)) is None:
                     return self._envoyer(404, {"erreur": "connexion inconnue"})
                 return self._envoyer(200, {"sante": asyncio.run(connexions.tester(m.group(1)))})
-            from . import reglages_automatisations, reglages_lecture, reglages_personas
+            from . import reglages_automatisations, reglages_greffons, reglages_lecture, reglages_personas
 
             if (fait := reglages_automatisations.ecrire(chemin, corps)) is not None:   # créer, modifier, lancer…
+                return self._envoyer(*fait)
+            if (fait := reglages_greffons.ecrire(chemin, corps)) is not None:          # installer, allumer…
                 return self._envoyer(*fait)
             if (fait := reglages_connaissances.ecrire(chemin, corps)) is not None:     # bases, ajouter, réindexer
                 return self._envoyer(*fait)

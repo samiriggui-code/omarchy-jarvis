@@ -60,6 +60,18 @@ REGLES: list[tuple[re.Pattern[str], str, str]] = [(re.compile(m, re.I), t, titre
     (r"échec|échoué|échouée|impossible|introuvable|failed|indisponible|non démarré|pas envoyé|Exception|Error\b",
      "échec", "Échec"),
 ]]
+# Ce qui est CITÉ dans une ligne n'en dit pas l'issue : le texte entre « » (une phrase, une réponse) et les arguments
+# d'un appel d'outil (« agent → outil X {'text': 'sudo timeout 20 …'} » n'est pas un délai dépassé, 21/12). Les règles
+# lisent la ligne sans eux.
+_CITE = re.compile(r"«[^»]*»")
+_ARGUMENTS = re.compile(r"(→ outil \S+).*")
+
+
+def a_classer(message: str) -> str:
+    """La ligne telle que les règles la lisent : sans texte cité ni arguments d'outil."""
+    return _ARGUMENTS.sub(r"\1", _CITE.sub("«…»", message))
+
+
 _EXC = re.compile(r"^(?:[A-Za-z_][\w.]*\.)?([A-Z]\w*(?:Error|Exception|Exit|Interrupt|Timeout)\w*)\b:?\s?(.*)$")
 _CADRE = re.compile(r'^\s*File "([^"]*jarvis_core/[^"]+)", line \d+, in (\w+)')
 
@@ -170,8 +182,9 @@ def analyser_lignes(lignes: list[dict[str, Any]]) -> list[Anomalie]:
         if not msg or msg.startswith((" ", "\t")) or _ECARTER.search(msg):
             i += 1
             continue
+        lu = a_classer(msg)
         for motif, type_, titre in REGLES:
-            if motif.search(msg):
+            if motif.search(lu):
                 noter(type_, titre, signature(msg), l["t"], msg, l["service"])
                 break
         i += 1
@@ -244,4 +257,4 @@ def _note(res: dict[str, Any]) -> str:
         return ""
 
 
-__all__ = ["Anomalie", "REGLES", "analyser", "analyser_lignes", "services", "signature", "texte"]
+__all__ = ["Anomalie", "REGLES", "a_classer", "analyser", "analyser_lignes", "services", "signature", "texte"]

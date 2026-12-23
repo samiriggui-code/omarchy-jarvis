@@ -1,0 +1,66 @@
+/* La vue Veille : d'après la maquette orbe-veille.html, posée sur le fond du HUD comme la vue Graphe.
+ * En haut à droite, les boutons du HUD restent au-dessus (z-index 60) : le journal commence sous eux. */
+.ve-vue { --ve-encre: #e6f3fa; --ve-doux: #9fb2c2; --ve-cyan: #59eaff; --ve-rouge: #ff4b5c; --ve-orange: #ff9a3d; --ve-vert: #4ade9b;
+  --ve-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: absolute; inset: 0; z-index: 4; overflow: hidden; color: var(--ve-encre); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark; }
+.ve-vue * { box-sizing: border-box; min-width: 0; }
+.ve-toile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.ve-toile:active { cursor: grabbing; }
+.ve-fil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ve-fil path { transition: opacity .3s; }
+
+.ve-vue button { font: 11px/1 var(--ve-mono); letter-spacing: .14em; color: var(--ve-encre); background: rgba(6, 10, 22, .75); cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: 18px; min-height: 34px; padding: 0 16px; }
+.ve-vue button:hover { border-color: var(--ve-cyan); }
+.ve-vue button:focus-visible { outline: 2px solid var(--ve-cyan); outline-offset: 2px; }
+.ve-vue button:disabled { opacity: .45; cursor: default; }
+
+.ve-tete { position: absolute; left: 40px; top: 146px; pointer-events: none; }
+.ve-tete h1 { margin: 0; font: 600 22px/1.2 system-ui, sans-serif; }
+.ve-tete p { margin: 2px 0 0; font-size: 13px; color: var(--ve-doux); }
+.ve-demo { position: absolute; left: 50%; top: 112px; transform: translateX(-50%); padding: 7px 16px; border-radius: 18px; pointer-events: none;
+  font: 11px/1 var(--ve-mono); letter-spacing: .2em; color: var(--ve-orange); background: rgba(40, 20, 6, .7); border: 1px solid rgba(255, 154, 61, .6); }
+
+.ve-chiffres { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); margin: 0; display: grid; gap: 18px; pointer-events: none; transition: opacity .5s; }
+.ve-chiffres dt { font-size: 13px; color: var(--ve-doux); }
+.ve-chiffres dd { margin: 0; font: 300 34px/1.1 var(--ve-mono); font-variant-numeric: tabular-nums; }
+
+.ve-journal { position: absolute; right: 40px; top: 118px; width: 270px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4;
+  pointer-events: none; display: grid; gap: 8px; }
+.ve-journal li { color: var(--ve-doux); }
+.ve-journal b { color: var(--ve-encre); font-weight: 600; }
+
+.ve-vue .ve-nom { position: absolute; left: 0; top: 0; min-height: 44px; padding: 0 10px; border: 0; border-radius: 0; background: none; text-align: left;
+  font: 13px/1.3 system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 12px #000; transition: opacity .4s; }
+.ve-nom small { display: block; font: 12px var(--ve-mono); color: var(--c); }
+
+.ve-fiche { position: absolute; right: 40px; top: 50%; width: min(370px, 44%); transform: translateY(-46%); padding: 18px 20px; border-radius: 16px;
+  background: rgba(7, 11, 22, .9); border: 1px solid var(--c); box-shadow: 0 0 34px color-mix(in srgb, var(--c) 28%, transparent); animation: veEntre .4s ease-out; }
+@keyframes veEntre { from { opacity: 0; } }
+.ve-fiche h2 { margin: 4px 0 8px; font-size: 19px; line-height: 1.25; }
+.ve-fiche p { margin: 0 0 12px; font-size: 15px; color: #c9d8e3; }
+.ve-fiche .ve-etat { margin: 0; font-size: 14px; font-weight: 600; color: var(--c); }
+.ve-fiche dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin: 0 0 16px; font-size: 14px; }
+.ve-fiche dt { color: var(--ve-doux); }
+.ve-fiche dd { margin: 0; text-align: right; }
+.ve-actes { display: flex; gap: 10px; flex-wrap: wrap; }
+.ve-vue .ve-traiter { background: color-mix(in srgb, var(--ve-vert) 24%, #0a1424); border-color: var(--ve-vert); }
+
+.ve-barre { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 16px; pointer-events: none; }
+.ve-barre button { pointer-events: auto; }
+.ve-vue .ve-simuler { background: #3a1420; border-color: var(--ve-rouge); }
+.ve-rien { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; pointer-events: none; font: 13px/1 var(--ve-mono); letter-spacing: .24em;
+  text-transform: uppercase; color: var(--ve-doux); }
+.ve-panne { position: absolute; inset: 40% 20px auto; text-align: center; }
+
+@media (max-width: 860px) {
+  .ve-journal { display: none; }
+  .ve-tete { left: 16px; }
+  .ve-chiffres { left: 16px; right: 16px; top: auto; bottom: 84px; transform: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .ve-chiffres dd { font-size: 24px; }
+  .ve-fiche { left: 12px; right: 12px; top: auto; bottom: 78px; width: auto; transform: none; padding: 14px 16px; }
+  .ve-fiche p { font-size: 14px; margin-bottom: 8px; }
+  .ve-fiche dl { margin-bottom: 12px; }
+  .ve-plonge .ve-chiffres { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ve-vue *, .ve-vue *::before, .ve-vue *::after { animation: none !important; transition: none !important; } }

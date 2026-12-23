@@ -15,6 +15,10 @@ psycopg[binary]>=3.2.0
 # système, importé au premier usage. Pas de « playwright install » : aucun navigateur à télécharger.
 playwright>=1.50
 
+# Agenda (agenda, agenda_lire) : lit l'iCal de Google Agenda et déplie les évènements répétés. Importés au premier usage.
+icalendar>=7.3
+recurring-ical-events>=3.10
+
 # Documents (bureautique) : importés au premier usage seulement (_smoke_imports_differes). lire_fichier lit les PDF
 # (pypdf), les tableurs (openpyxl) et les .docx (python-docx) ; document, spreadsheet et diaporama les écrivent.
 pypdf>=5.0

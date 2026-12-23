@@ -292,7 +292,9 @@ def main() -> int:
         t = Path(tmp)
         os.environ.update({"JARVIS_ROUTINES_DIR": str(t / "routines"), "JARVIS_ROUTINES_UNITES": str(t / "unites"),
                            "JARVIS_MISSIONS_DIR": str(t / "missions"), "JARVIS_MISSIONS_INDEX": "0",
-                           "JARVIS_LIMITE_FICHIER": str(t / "limite.json")})
+                           "JARVIS_LIMITE_FICHIER": str(t / "limite.json"),
+                           "JARVIS_AUTOMATISATIONS_DIR": str(t / "automatisations")})
+        os.environ.pop("JARVIS_AUTOMATISATIONS", None)  # ici le chemin systemd ; l'autre est dans tests/automatisation
         from jarvis_core.brain import evenements, memory_feed, missions
 
         evenements.JOURNAL = t / "evenements.jsonl"

@@ -34,18 +34,19 @@ class Fournisseur:
 
 
 def fournisseurs() -> list[Fournisseur]:
-    if os.environ.get("JARVIS_BASCULE", "").strip() == "0":
-        return []
+    if os.environ.get("JARVIS_BASCULE", "").strip() == "0" or M.local_seulement():
+        return []  # local seulement : Grok et Mistral sont en ligne, la relève hors conversation se tait
     connus = {
         "grok": (M._GROK_URL, M.cle_xai(), M.MoteurGrok),
         "mistral": (M._MISTRAL_URL, M._cle_env("MISTRAL_API_KEY"), M.MoteurMistral),
+        "gpt": (M._OPENAI_URL, M._cle_env("OPENAI_API_KEY"), M.MoteurOpenAI),
     }
     chaine = [n for n in re.split(r"[\s,;]+", os.environ.get("JARVIS_CHAINE", "").lower()) if n in connus]
     rendus = []
     for nom in dict.fromkeys([*chaine, *connus]):
         url, cle, cls = connus[nom]
-        if cle:
-            modele = os.environ.get(cls.var_modele, "").strip() or cls.modele_defaut
+        modele = os.environ.get(cls.var_modele, "").strip() or cls.modele_defaut
+        if cle and modele:  # gpt n'a pas de modèle par défaut : sans réglage, il ne relaie pas
             rendus.append(Fournisseur(nom, url, cle, modele))
     return rendus
 

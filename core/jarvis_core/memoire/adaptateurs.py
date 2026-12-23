@@ -134,6 +134,8 @@ class IndexPleinTexte(_Base):
         from jarvis_core.brain import memoire_index
 
         out: list[Souvenir] = []
+        if portee.expert:  # les carnets ne sont pas dans l'index : rien ici n'est à cet expert
+            return out
         for aile in _AILES[portee.niveau]:
             try:
                 trouves = memoire_index.chercher(texte, aile=aile, limite=limite)
@@ -141,7 +143,9 @@ class IndexPleinTexte(_Base):
                 logger.debug("mémoire · index : %s", exc)
                 return out
             for t in trouves:
-                if portee.cle and not correspond(mots(portee.cle), t.get("texte", ""), t.get("source", "")):
+                # Un proche : les fichiers À SON NOM (sa fiche, ses séances), pas tout ce qui parle de lui.
+                textes = () if portee.niveau == PERSONNE else (t.get("texte", ""),)
+                if portee.cle and not correspond(mots(portee.cle), *textes, t.get("source", "")):
                     continue
                 niveau = _NIVEAU_DE_L_AILE.get(t.get("aile", ""), FOYER_N)
                 p = Portee(niveau, portee.cle if niveau == portee.niveau else "")
@@ -186,14 +190,18 @@ class Proches(_Base):
         )
 
     def _tous(self, portee: Portee) -> Iterator[Souvenir]:
+        from jarvis_core.memoire import acces
         from jarvis_core.modules.famille.personas import personas as P
 
-        gens = P.people()
+        gens, d = P.people(), acces.demandeur()
         cles = [P.find_person(portee.cle)] if portee.cle else list(gens)
         for k in cles:
             if not k or k not in gens:
                 continue
+            permis = {id(m) for m in acces.visibles(k, gens[k].get("memories", []), d)}
             for i, m in enumerate(gens[k].get("memories", [])):
+                if id(m) not in permis:
+                    continue
                 yield Souvenir(
                     f"{self.nom}:{k}#{i}",
                     str(m.get("fact", "")),
@@ -238,12 +246,16 @@ class Carnets(_Base):
         )
 
     def rappeler(self, portee: Portee, limite: int) -> list[Souvenir]:
+        from jarvis_core.memoire import acces
         from jarvis_core.modules.famille.personas import carnets
 
         out: list[Souvenir] = []
+        d = acces.demandeur()
         for f in sorted(carnets.DOSSIER.glob("*/*.json")) if carnets.DOSSIER.is_dir() else []:
             p = Portee.personne(f.stem, expert=f.parent.name)
             if not portee.contient(p) and portee.niveau != FOYER_N:
+                continue
+            if not acces.peut_lire_carnet(f.parent.name, f.stem, d):
                 continue
             for i, h in enumerate(carnets.lire(f.parent.name, f.stem)["historique"]):
                 out.append(

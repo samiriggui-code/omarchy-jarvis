@@ -1,0 +1,9 @@
+# L'équipe Éducation (22/12, samir) : des PERSONNAGES (core/data/personas), pas des experts. Jarvis coordonne, Ève mène le suivi des enfants
+# (modules/famille/ecole/suivi.py). La part de chacun (matières, bonus) est dans le champ `programme` de sa fiche.
+[equipe]
+id = "education"
+nom = "Éducation"
+description = "Le suivi des enfants toute l'année : le programme de leur classe, ce qui coince, et tout ce qu'on apprend hors programme (informatique, intelligence artificielle, langues, ciel, énigmes)."
+coordinateur = "jarvis"
+pilote = "eve"
+personnages = ["eve", "prof", "mathematicien", "historien", "scientifique", "friday", "espace", "conteur", "chef", "coach", "kabyle"]

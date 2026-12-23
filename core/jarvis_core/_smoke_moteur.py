@@ -338,7 +338,9 @@ async def main_async(tmp: Path) -> None:
             return {"role": "assistant", "content": "", "tool_calls": [
                 {"id": "appel-1", "type": "function", "function": {"name": "heure", "arguments": "{}"}},
             ]}
-        texte_msgs = " ".join(str(m.get("content") or "") for m in messages if isinstance(m, dict))
+        # Les messages seulement, pas la consigne système (sa carte des outils peut dire « toutes les heures »).
+        texte_msgs = " ".join(str(m.get("content") or "") for m in messages
+                              if isinstance(m, dict) and m.get("role") != "system")
         if "ToolSearch" in noms and "heure" in texte_msgs:
             return {"role": "assistant", "content": "", "tool_calls": [
                 {"id": "appel-cherche", "type": "function",

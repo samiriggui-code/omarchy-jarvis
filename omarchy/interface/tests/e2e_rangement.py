@@ -30,9 +30,16 @@ async def sc(page, envoyer):
     async def media(kind, **d):
         await envoyer({"t": "media", "kind": kind, **d})
 
-    async def controle(nom, attente=2.2):
+    async def controle(nom, attente=2.2, attendu=""):
+        """Attend au moins `attente` s, puis que l'écran ne bouge plus pendant 1 s et montre `attendu` (au plus 20 s de plus).
+        Un délai fixe seul échouait sur une machine chargée (19/12) ; un vrai chevauchement, lui, reste et échoue."""
         await asyncio.sleep(attente)
         v = await page.js(VIS)
+        for _ in range(20):
+            await asyncio.sleep(1)
+            avant, v = v, await page.js(VIS)
+            if v == avant and (not attendu or any(attendu in x[0] for x in v)):
+                break
         await page.image(nom)
         dims = await page.js("return [innerWidth,innerHeight]")
         ch = [(a[0], b[0]) for i, a in enumerate(v) for b in v[i + 1 :] if a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4]]
@@ -169,7 +176,7 @@ async def sc(page, envoyer):
             panels=[{"type": "text", "title": f"Persona {j}", "text": "le sport et le bien-être", "zone": "LR"[j % 2]} for j in range(i)],
         )
         await asyncio.sleep(0.2)
-    v = await controle("8-personas", 4)
+    v = await controle("8-personas", 4, "Persona 10")
     e.check("les derniers personnages sont à l'écran", any("Persona 10" in x[0] for x in v), v)
     g = await page.js("return document.querySelectorAll('[data-icone]').length")
     e.check("la présentation ne laisse aucune icône de plus", g <= 5, g)
@@ -179,7 +186,7 @@ async def sc(page, envoyer):
     ui_hook.show("visite", op="suite")
     await vide()
     await media("display", mode="replace", title="Demande", panels=[{"type": "text", "title": "Demandée en pause", "text": "x", "zone": "L"}])
-    await controle("8b-pause", 4)
+    await controle("8b-pause", 4, "Demandée en pause")
     await chap(8, "Suite")
     await asyncio.sleep(0.6)
     e.check(

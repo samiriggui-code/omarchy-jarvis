@@ -393,10 +393,10 @@ class ChatHandlerMixin:
         a_dire = speech
         from ....boucle import parole_anticipee as phrases
 
-        if phrases.courante is not None:
-            a_dire = await phrases.courante.terminer(speech)
+        if (parole := phrases.du_tour()) is not None:
+            a_dire = await parole.terminer(speech)
             if not a_dire.strip():
-                a_dire = speech if not phrases.courante.a_parle else ""
+                a_dire = speech if not parole.a_parle else ""
         if not a_dire.strip():
             await ws.send(json.dumps({"type": "tts_skipped", "reason": "deja_dit", "text": speech}))
             await ws.send(json.dumps(self.cmd("set_orb_state", state="idle")))

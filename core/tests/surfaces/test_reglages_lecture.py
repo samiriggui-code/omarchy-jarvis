@@ -132,7 +132,9 @@ def test_equipes(serveur: int) -> None:
     assert {q["id"] for q in v["equipes"]} == set(b.equipes)
     for q in v["equipes"]:
         assert q["coordinateur"] == C.COORDINATEUR
-        assert [m["id"] for m in q["membres"]] == list(b.equipes[q["id"]].membres)
+        assert [m["id"] for m in q["membres"]] == [*b.equipes[q["id"]].membres, *b.equipes[q["id"]].personnages]
+    education = next(q for q in v["equipes"] if q["id"] == "education")
+    assert [m["id"] for m in education["membres"] if m["pilote"]] == ["eve"] and all(m["persona"] for m in education["membres"])
 
 
 def test_basculer_un_expert(serveur: int, tmp_path: Path) -> None:

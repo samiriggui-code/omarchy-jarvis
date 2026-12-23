@@ -3,7 +3,8 @@
 Jarvis reste le chef : la conversation garde la parole et confie une tâche par l'outil `Agent` du SDK. Rien de neuf
 au-delà de ce que le SDK donne (pas d'orchestrateur maison) ; une équipe ne fait que choisir quels experts sont offerts.
 
-Coupé par défaut : réglage `cerveau.experts` (JARVIS_EXPERTS, faux). Coupé, `options_sdk()` rend (None, []) et désinscrit
+Coupé par défaut : réglage `cerveau.experts` (JARVIS_EXPERTS, faux). `cerveau.experts_fond` (JARVIS_EXPERTS_FOND) les
+permet EN FOND seulement (automatisations, « lancer maintenant ») sans les offrir à la conversation (`fond_actif`). Coupé, `options_sdk()` rend (None, []) et désinscrit
 tous les experts de la garde : les options du cerveau sont exactement celles d'avant. Allumé, un expert coupé dans les
 Paramètres (`[experts] <id> = false` de jarvis.toml) n'est pas offert.
 
@@ -28,6 +29,7 @@ from jarvis_core.agents import chargeur as C
 from jarvis_core.socle.util.env import lire_bool
 
 REGLAGE = "JARVIS_EXPERTS"
+REGLAGE_FOND = "JARVIS_EXPERTS_FOND"  # en fond seulement (missions, automatisations), jamais dans la conversation
 
 # Texte NEUF lu par le modèle, seulement quand Jarvis délègue à un expert (JARVIS_EXPERTS allumé).
 PREAMBULE = (
@@ -44,6 +46,35 @@ def actif() -> bool:
     return lire_bool(REGLAGE, False)
 
 
+def _reglage(cle: str, env: str) -> bool:
+    """Le réglage tel qu'il est dans jarvis.toml en ce moment (la page Paramètres le change sans redémarrage) ; à
+    défaut, l'environnement du Core."""
+    try:
+        from jarvis_core.socle.config import config
+
+        return bool(config.get(cle))
+    except Exception:  # noqa: BLE001 — un fichier illisible : l'environnement
+        return lire_bool(env, False)
+
+
+def fond_actif() -> bool:
+    """Les experts peuvent travailler EN FOND (missions des automatisations, « lancer maintenant » de la page) :
+    `cerveau.experts` (fond ET conversation) ou `cerveau.experts_fond` (fond seulement, jamais dans le tour vocal)."""
+    return _reglage("cerveau.experts", REGLAGE) or _reglage("cerveau.experts_fond", REGLAGE_FOND)
+
+
+def refus_fond(eid: str) -> str:
+    """« » si l'expert peut recevoir une mission en fond ; sinon la raison, claire (rendue au propriétaire)."""
+    e = C.charger().experts.get(eid)
+    if e is None:
+        return f"expert inconnu « {eid} »"
+    if not fond_actif():
+        return "les experts sont coupés : allumez-les d'abord (Pilotage › Experts, interrupteur général)"
+    if not expert_actif(eid):
+        return f"l'expert {e.nom} est coupé (son interrupteur, rubrique Experts)"
+    return ""
+
+
 def expert_actif(eid: str) -> bool:
     """L'interrupteur de l'expert (`[experts]` de jarvis.toml, page Paramètres) ; actif par défaut, et si le fichier
     est illisible."""
@@ -53,6 +84,20 @@ def expert_actif(eid: str) -> bool:
         return config.expert_actif(eid)
     except Exception:  # noqa: BLE001 — un fichier illisible ne coupe personne
         return True
+
+
+def outils_de_mission(eid: str) -> tuple[list[str], list[str]]:
+    """(outils de Jarvis, outils intégrés de Claude) d'une mission confiée à l'expert : l'INTERSECTION de son
+    agent.toml et de ce qu'une mission permet (lecture hors scène, actions sans effet de la liste fermée, jamais
+    critique, jamais une autre mission ni une délégation). Le même expert a donc en fond ses propres outils, pas tous
+    ceux de Jarvis. Expert inconnu ou coupé : ([], []), la mission ne peut rien faire."""
+    from jarvis_core.brain.missions import CLAUDE_CODE, outils_mission
+
+    if refus_fond(eid):
+        return [], []
+    e = C.charger().experts[eid]
+    permis = set(outils_mission(eid))  # avec les lectures réservées à CET expert (`missions.RESERVES`)
+    return [o for o in e.outils if o in permis], [o for o in e.outils if o in CLAUDE_CODE]
 
 
 def _interdits(outils: Iterable[str]) -> list[str]:

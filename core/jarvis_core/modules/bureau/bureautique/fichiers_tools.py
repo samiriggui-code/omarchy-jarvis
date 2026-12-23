@@ -4,8 +4,8 @@ Avant, il savait cloner un dépôt (dev_run) et afficher un dossier (display tre
 cloné jarvis-gateway, il a dû chercher docs/architecture.md sur le web. Maintenant : `lire_fichier`.
 
 Depuis le 2/11 (repris de Cindy, `cindy-docs/inspect_pdf.ts` et `read_sheet.ts`), le même outil lit aussi les
-documents : PDF (texte page par page, avec le nombre de pages ; un PDF scanné sans texte est dit tel quel, jamais
-d'OCR inventé), tableurs .xlsx / .xlsm / .ods / .csv / .tsv (feuilles, en-têtes, lignes par tranches) et .docx (texte et
+documents : PDF (texte page par page, avec le nombre de pages ; depuis le 21/12, un PDF scanné est lu par OCR local,
+tesseract sur cette machine, cinq pages par appel, jamais un service payant ; ce qu'il ne lit pas est dit tel quel), tableurs .xlsx / .xlsm / .ods / .csv / .tsv (feuilles, en-têtes, lignes par tranches) et .docx (texte et
 tableaux, paragraphe par paragraphe). Un seul outil plutôt qu'un voisin : le modèle n'a pas à choisir selon l'extension,
 et les règles de sécurité restent écrites une fois.
 
@@ -36,6 +36,7 @@ DOC_MAX = 50 * 1024 * 1024           # PDF, tableurs, Word
 DEPLIE_MAX = 300 * 1024 * 1024       # une archive (.xlsx, .docx, .ods) qui se décompresse au-delà est refusée
 LIGNES_DEFAUT = 400
 PAGES_DEFAUT = 20
+OCR_PAGES_MAX = 5                    # pages scannées lues par OCR en un appel (quelques secondes chacune)
 LIGNES_TABLEUR = 200
 PDF = (".pdf",)
 TABLEURS = (".xlsx", ".xlsm", ".ods", ".csv", ".tsv")
@@ -181,22 +182,43 @@ def _pdf(p: Path, debut: int, pages: int | None) -> tuple[str, bool]:
     if debut > total:
         return f"le PDF n'a que {total} page(s)", True
     n = max(1, min(int(pages or PAGES_DEFAUT), 50))
-    blocs, vides = [], 0
+    blocs, vides, lues_ocr, panne_ocr = [], 0, 0, ""
     for i in range(debut - 1, min(total, debut - 1 + n)):
-        texte = (lecteur.pages[i].extract_text() or "").strip()
+        texte, ocr = (lecteur.pages[i].extract_text() or "").strip(), False
+        if not texte and not panne_ocr:
+            if lues_ocr >= OCR_PAGES_MAX and blocs:
+                break                       # assez d'OCR pour un appel : la suite au prochain
+            texte, panne_ocr = _ocr_page(p, i + 1)
+            lues_ocr, ocr = lues_ocr + 1, bool(texte)
         if not texte:
             vides += 1
-        blocs.append(f"=== page {i + 1} ===\n" + (texte or "(page sans texte : une image ou un scan)"))
+        titre = f"=== page {i + 1}" + (" (scan lu par OCR : des mots peuvent être mal lus) ===" if ocr else " ===")
+        blocs.append(titre + "\n" + (texte or "(page sans texte : une image ou un scan)"))
         if len("\n".join(blocs)) > CAR_MAX:
             break
     tranche = _tranche(blocs, 1, len(blocs))
     fin = debut + len(tranche) - 1
     if vides == len(blocs):
+        pourquoi = (f"l'OCR local n'a pas pu le lire ({panne_ocr})" if panne_ocr
+                    else "l'OCR local (tesseract) n'y trouve aucun mot non plus")
         return (f"PDF de {total} page(s) : AUCUN texte dans les pages {debut} à {fin}. C'est sans doute un PDF scanné "
-                "(des images de pages) : je n'en invente pas le texte et je ne fais pas de reconnaissance de caractères. "
-                "Dis-le tel quel ; pour le voir, display (image) ou appli."), False
+                f"(des images de pages) et {pourquoi} : je n'en invente pas le texte. "
+                "Dis-le tel quel ; pour le voir, display (image) ou appli."
+                + (f" La suite : rappelle lire_fichier avec debut={fin + 1}." if fin < total else "")), False
     suite = f" La suite : rappelle lire_fichier avec debut={fin + 1}." if fin < total else ""
     return _rendu(p, f"PDF de {total} page(s), pages {debut} à {fin}.{suite}", "\n\n".join(tranche))
+
+
+def _ocr_page(p: Path, page: int) -> tuple[str, str]:
+    """(texte, panne) d'une page scannée, par tesseract sur cette machine : jamais un service payant ni distant."""
+    from jarvis_core.memoire.connaissances.lecture import Refus, ocr_local
+
+    try:
+        return "\n".join(t for _, t in ocr_local(p, page, page)).strip(), ""
+    except Refus as exc:
+        return "", str(exc)
+    except Exception as exc:  # noqa: BLE001 — l'OCR qui échoue laisse la page dite sans texte
+        return "", type(exc).__name__
 
 
 def _word(p: Path, debut: int, n: int | None) -> tuple[str, bool]:
@@ -362,8 +384,8 @@ def _tableur(p: Path, debut: int, n: int | None, feuille: str) -> tuple[str, boo
     "lire_fichier",
     "Lit un fichier du disque et te rend son contenu pour que tu l'analyses toi-même : un README ou un .md d'un dépôt "
     "cloné (« lis docs/architecture.md de jarvis-gateway »), un code source, un journal, un JSON, un fichier "
-    "téléchargé, et aussi les DOCUMENTS : PDF (texte page par page, nombre de pages ; un PDF scanné sans texte est "
-    "signalé tel quel : n'en invente jamais le contenu), tableurs .xlsx, .ods, .csv (feuilles, en-têtes, lignes ; "
+    "téléchargé, et aussi les DOCUMENTS : PDF (texte page par page, nombre de pages ; un PDF scanné est lu par OCR "
+    "local (tesseract) : n'en invente jamais le contenu), tableurs .xlsx, .ods, .csv (feuilles, en-têtes, lignes ; "
     "`feuille` = nom ou numéro, la première par défaut) et Word .docx. LECTURE SEULE. Seulement sous ~/Projects "
     "(chemin relatif = depuis ~/Projects, ex. « jarvis-gateway/docs/architecture.md »), ~/Documents et ~/Downloads ; "
     "jamais les fichiers de secrets (.env, clés). Longs fichiers : par tranches, debut = première ligne (texte, "

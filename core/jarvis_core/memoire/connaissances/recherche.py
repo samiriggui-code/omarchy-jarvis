@@ -10,9 +10,10 @@ Chaque résultat garde sa citation : base, document, page, passage.
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import vecteurs
 from .index import Index, chemin
@@ -101,7 +102,18 @@ def _candidats(ix: Index, question: str) -> dict[int, float]:
     return scores
 
 
-def chercher(question: str, bases: Sequence[str], k: int = 6) -> list[Trouve]:
+CLASSES = ("CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e")
+
+
+def _pour_la_classe(t: Trouve, classe: str) -> float:
+    """1 pour sa classe ; un document d'une autre classe est écarté ; un passage qui ne parle que d'une autre classe recule."""
+    if any(e in CLASSES for e in t.etiquettes) and classe not in t.etiquettes:
+        return 0.0
+    citees = {c for c in CLASSES if re.search(rf"\b{c}\b", t.texte)}
+    return 1.35 if classe in citees else 0.55 if citees else 1.0
+
+
+def chercher(question: str, bases: Sequence[str], k: int = 6, classe: str = "") -> list[Trouve]:
     question = " ".join(str(question or "").split())
     if not question or k <= 0:
         return []
@@ -118,6 +130,8 @@ def chercher(question: str, bases: Sequence[str], k: int = 6) -> list[Trouve]:
                     base, p["doc_id"], p["titre"], p["chemin"], int(p["page"]), p["texte"], note, tuple(p["etiquettes"])
                 )
             )
+    if classe in CLASSES:
+        tous = [replace(t, score=t.score * poids) for t in tous if (poids := _pour_la_classe(t, classe))]
     tous.sort(key=lambda t: t.score, reverse=True)
     garde: list[Trouve] = []
     par_doc: dict[tuple[str, str], int] = {}

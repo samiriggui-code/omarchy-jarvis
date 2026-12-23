@@ -1,0 +1,47 @@
+{
+ "cle": "presenter",
+ "nom": "Écrire et présenter",
+ "persona": "prof",
+ "etapes": [
+  {
+   "titre": "Trouver ses idées",
+   "objectif": "faire une carte d'idées",
+   "activite": "un sujet au hasard"
+  },
+  {
+   "titre": "Un plan",
+   "objectif": "ranger ses idées en trois parties",
+   "activite": "des papiers à déplacer"
+  },
+  {
+   "titre": "Une phrase claire",
+   "objectif": "couper une phrase trop longue",
+   "activite": "le concours de la phrase la plus simple"
+  },
+  {
+   "titre": "Dire à l'oral",
+   "objectif": "regarder, respirer, articuler",
+   "activite": "deux minutes devant la famille"
+  },
+  {
+   "titre": "Une affiche",
+   "objectif": "choisir un titre et une image",
+   "activite": "l'affiche de son exposé"
+  },
+  {
+   "titre": "Répondre aux questions",
+   "objectif": "dire « je ne sais pas, je vais chercher »",
+   "activite": "les parents posent trois questions"
+  },
+  {
+   "titre": "Écrire une lettre",
+   "objectif": "saluer, expliquer, remercier",
+   "activite": "une vraie lettre, à poster"
+  },
+  {
+   "titre": "Se relire",
+   "objectif": "trouver ses erreurs",
+   "activite": "la relecture à l'envers"
+  }
+ ]
+}

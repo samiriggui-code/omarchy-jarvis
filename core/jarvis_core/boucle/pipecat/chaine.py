@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from pipecat.frames.frames import (
     BotStartedSpeakingFrame,
     BotStoppedSpeakingFrame,
@@ -34,6 +35,7 @@ from pipecat.frames.frames import (
     LLMContextFrame,
     LLMFullResponseEndFrame,
     LLMFullResponseStartFrame,
+    OutputAudioRawFrame,
     TTSAudioRawFrame,
     TTSSpeakFrame,
     TTSUpdateSettingsFrame,
@@ -51,7 +53,7 @@ from pipecat.services.settings import LLMSettings, TTSSettings
 from pipecat.transcriptions.language import Language
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 
-from jarvis_core.boucle import journal_voix
+from jarvis_core.boucle import bouche, journal_voix
 from jarvis_core.boucle.ecoute import retirer_reveil
 
 from . import locuteur as loc
@@ -64,6 +66,9 @@ FIN_DE_TOUR_S = 3.0  # Smart Turn : phrase jugée inachevée, close après ce si
 RAPPEL_S = 2.0  # son gardé avant le réveil : « Jarvis, quelle heure est-il ? » dit d'une traite n'est pas coupé
 ATTENTE_CERVEAU_S = 180.0  # une réponse du cerveau au plus (outils lents compris)
 PAROLE_MAX_S = 180.0  # quelqu'un parle : la porte reste ouverte jusqu'à la fin de sa phrase, ce temps au plus
+GARDE_ECHO_S = 1.0  # 19/12 : il se coupait lui-même dans la 1re seconde de sa réponse (son écho) ; personne d'autre n'y reprend
+RELEVE_S = 60.0  # 19/12 : un relevé du micro par minute (des nombres, jamais de son)
+SATURATION = 32000  # crête au-delà de laquelle un morceau de son est compté saturé
 SOUFFLE_S = 1.5  # entre la fin du cerveau et le premier son : il répond encore
 MMH = "Mm-hmm."  # dialogue : glissé dans une pause de l'autre IA, il la laisse continuer (samir, 14/12)
 MMH_PAROLE_S = 4.0  # elle parle depuis au moins ce temps
@@ -94,6 +99,48 @@ def niveau_audio(pcm: bytes) -> float:
         return 0.0
     rms = math.sqrt(sum(x * x for x in echantillons) / len(echantillons)) / 32768
     return min(1.0, rms * 4)
+
+
+class ReleveMicro:
+    """Le micro minute par minute, sans rien garder du son : combien de secondes reçues pour combien de secondes
+    passées (un écart = des trous dans le flux), niveau moyen et crête (0 à 1), morceaux saturés."""
+
+    def __init__(self, horloge: Any = time.monotonic) -> None:
+        self._horloge = horloge
+        self._raz()
+
+    def _raz(self) -> None:
+        self._debut = self._horloge()
+        self._audio_s = 0.0
+        self._carres = 0.0
+        self._n = 0
+        self._pic = 0
+        self._sature = 0
+
+    def ajouter(self, pcm: bytes, taux: int) -> dict[str, Any] | None:
+        """Compte un morceau de son ; rend le relevé quand la minute est passée, sinon None."""
+        n = len(pcm) // 2
+        if n and taux:
+            e = array("h", pcm[: n * 2])
+            self._audio_s += n / taux
+            pic = max(max(e), -min(e))
+            self._pic = max(self._pic, pic)
+            self._sature += pic >= SATURATION
+            sous = e[::4]
+            self._carres += sum(x * x for x in sous)
+            self._n += len(sous)
+        mur = self._horloge() - self._debut
+        if mur < RELEVE_S:
+            return None
+        releve = {
+            "audio_s": round(self._audio_s, 1),
+            "mur_s": round(mur, 1),
+            "rms": round(math.sqrt(self._carres / self._n) / 32768, 4) if self._n else 0.0,
+            "pic": round(self._pic / 32768, 3),
+            "sature": self._sature,
+        }
+        self._raz()
+        return releve
 
 
 def derniere_phrase(messages: list[Any]) -> str:
@@ -219,11 +266,41 @@ class Niveaux(FrameProcessor):
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
-        if isinstance(frame, InputAudioRawFrame | TTSAudioRawFrame):
+        sa_voix = isinstance(frame, OutputAudioRawFrame) and direction == FrameDirection.DOWNSTREAM
+        if sa_voix or isinstance(frame, InputAudioRawFrame):
             maintenant = time.monotonic()
-            if maintenant - self.dernier >= 1 / 30 and (isinstance(frame, TTSAudioRawFrame) or self.voix.porte.eveille):
+            # pendant qu'il parle, l'orbe suit sa voix ; celle de samir s'y ajoute si elle est plus forte
+            if maintenant - self.dernier >= 1 / 30 and (sa_voix or self.voix.porte.eveille):
                 self.dernier = maintenant
-                await self.voix.lien.signaler({"type": "niveau", "v": round(niveau_audio(frame.audio), 3)})
+                v = niveau_audio(frame.audio)
+                if sa_voix:
+                    self.voix.niveau_voix = v
+                elif self.voix.porte.parle and v <= self.voix.niveau_voix:
+                    v = -1.0
+                if v >= 0:
+                    await self.voix.lien.signaler({"type": "niveau", "v": round(v, 3)})
+        await self.push_frame(frame, direction)
+
+
+class Bouche(FrameProcessor):
+    """Après la sortie : la forme de la bouche au moment où le son se joue vraiment, pour le visage de l'interface (boucle/bouche.py)."""
+
+    def __init__(self, voix: Voix) -> None:
+        super().__init__()
+        self.voix = voix
+        self.fort = 0.05
+        self.ouverte = False
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
+        await super().process_frame(frame, direction)
+        if isinstance(frame, OutputAudioRawFrame) and direction == FrameDirection.DOWNSTREAM:
+            x = np.frombuffer(frame.audio[: len(frame.audio) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768
+            niveau = float(np.sqrt(np.mean(x * x))) if len(x) else 0.0
+            self.fort = max(niveau, self.fort * 0.998, 0.02)      # une voix douce ouvre la bouche autant qu'une voix forte
+            f = bouche.forme(x, frame.sample_rate, self.fort * 0.8)
+            if any(f) or self.ouverte:
+                self.ouverte = any(f)
+                await self.voix.lien.signaler({"type": "bouche", "f": list(f)})
         await self.push_frame(frame, direction)
 
 
@@ -235,9 +312,12 @@ class Porte(FrameProcessor):
         self.voix = voix
         self.jusqua = 0.0
         self.parle = False
+        self.coupee = False  # sa phrase a été interrompue : jarvis-core le sait (un brief se met en pause)
+        self.parle_debut = 0.0  # quand Jarvis a commencé à parler (garde contre son propre écho)
         self.parole_jusqua = 0.0  # quelqu'un est en train de parler
         self._rappel: deque[InputAudioRawFrame] = deque()
         self._rappel_s = 0.0
+        self.releve = ReleveMicro()
 
     def eveiller(self, duree: float = EVEIL_S) -> None:
         self.jusqua = max(self.jusqua, time.monotonic() + duree)
@@ -251,13 +331,20 @@ class Porte(FrameProcessor):
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
+        if isinstance(frame, InputAudioRawFrame) and (releve := self.releve.ajouter(frame.audio, frame.sample_rate)):
+            reveil = self.voix.reveil
+            quasi = getattr(reveil, "quasi", 0)
+            if reveil is not None:
+                reveil.quasi = 0
+            journal_voix.log("pipecat_micro", quasi_reveils=quasi, **releve)
         if self.voix.dialogue_jusqua and time.monotonic() > self.voix.dialogue_jusqua:
             self.voix.regler_dialogue(None)  # le face-à-face s'est éteint sans le dire
         if isinstance(frame, InputAudioRawFrame) and not self.eveille:
             await self._guetter(frame, direction)
             return  # Jarvis dort : rien ne part
         if isinstance(frame, BotStartedSpeakingFrame):
-            self.parle = True
+            self.parle, self.coupee = True, False
+            self.parle_debut = time.monotonic()
             await self.voix.signaler("speaking")
         elif isinstance(frame, BotStoppedSpeakingFrame):
             self.parle = False
@@ -361,6 +448,7 @@ class Instruments(FrameProcessor):
             self.voix.interruptions += 1
             if self.voix.porte.parle:  # samir parle pendant que Jarvis parle : une vraie coupure de parole
                 self.voix.coupures += 1
+                self.voix.porte.coupee = True
             journal_voix.log("pipecat_interruption", coupure=self.voix.porte.parle)
         await self.push_frame(frame, direction)
 
@@ -534,6 +622,7 @@ class Voix:
         self.tache: Any = None  # la PipelineTask (annonces, phrases tapées, interruptions)
         self.etat_courant = "idle"
         self.media_en_cours = False
+        self.niveau_voix = 0.0  # le niveau de sa propre voix, à l'instant où elle sort
         self.identifiant = identifiant  # qui parle (locuteur.charger()), None : fonction inactive
         self.reveil = reveil  # son nom, écouté quand il dort (reveil.charger()), None : raccourci et orbe seulement
         self.enonce = loc.Enonce()
@@ -578,16 +667,18 @@ class Voix:
                 self.cerveau,
                 self.timbre,
                 tts,
-                Niveaux(self),
                 sortie,
+                Niveaux(self),
+                Bouche(self),
                 agregats.assistant(),
             ]
         )
 
     async def signaler(self, etat: str) -> None:
         """État de Jarvis pour l'orbe et l'interface (servies par jarvis-core) : idle, listening, thinking, speaking."""
+        coupe = self.etat_courant == "speaking" and etat != "speaking" and (self.porte.parle or self.porte.coupee)
         self.etat_courant = etat
-        await self.lien.signaler({"type": "etat", "etat": etat})
+        await self.lien.signaler({"type": "etat", "etat": etat} | ({"coupe": True} if coupe else {}))
 
     def repond(self) -> bool:
         """Il réfléchit ou il parle : seuls son nom ou « stop » le coupent (coupure.py)."""
@@ -599,6 +690,8 @@ class Voix:
         dialogue, où l'autre IA finit sa phrase. Jamais pendant qu'un outil cherche la réponse de ce dialogue."""
         if self.recherche:
             return False
+        if self.porte.parle and time.monotonic() - self.porte.parle_debut < GARDE_ECHO_S:
+            return False  # sa 1re seconde : ce qu'on entend est son écho ; son nom et « stop » coupent toujours
         return self.porte.parle or bool(self.dialogue_jusqua and self.sans_reponse)
 
     def peut_approuver(self) -> bool:

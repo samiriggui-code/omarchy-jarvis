@@ -44,6 +44,25 @@ def artifact_csp(shell_origins: list[str]) -> str:
     ])
 
 
+# Les artefacts écrits par Jarvis lui-même (outil afficher_artefact, 22/12) : la règle de Samir, au mot près. Ni site extérieur, ni eval, ni SDK.
+CSP_STRICTE = ("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+               "img-src data:; connect-src 'none'")
+
+
+def cadre_csp(origine: str, artifact_id: str, version: int, interface: list[str]) -> str:
+    """Le cadre posé dans l'interface : aucun script, et une seule page permise à l'intérieur. Un artefact qui voudrait
+    partir vers un autre site (location = …) est arrêté ici : sa propre CSP ne saurait pas l'empêcher."""
+    return "; ".join(["default-src 'none'", "style-src 'unsafe-inline'", f"frame-src {origine}/raw/{artifact_id}/v{int(version)}",
+                      "base-uri 'none'", "form-action 'none'", f"frame-ancestors {' '.join(interface)}"])
+
+
+def render_cadre(meta: dict[str, Any], version: int) -> str:
+    t = html_lib.escape(meta.get("title") or "Artefact", quote=True)
+    return (f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>{t}</title><style>html,body{{margin:0;height:100%;background:#0b0d10}}'
+            f'iframe{{border:0;width:100%;height:100%;display:block}}</style></head><body>'
+            f'<iframe sandbox="allow-scripts" src="/raw/{meta["id"]}/v{int(version)}" title="{t}" referrerpolicy="no-referrer"></iframe></body></html>')
+
+
 def shell_csp(nonce: str) -> str:
     return "; ".join([
         "default-src 'none'",

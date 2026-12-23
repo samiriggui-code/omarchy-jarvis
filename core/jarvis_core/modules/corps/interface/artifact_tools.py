@@ -2,6 +2,8 @@
 
 Un artefact est une page autonome (tableau de bord, mini-application, outil, jeu, rapport) servie en bac à sable par le
 serveur local `jarvis-artifacts` (127.0.0.1:8769), avec des capacités contrôlées (voir `jarvis_core/artifacts/`). La
+`afficher_artefact` (22/12) : la page est écrite par Jarvis lui-même et s'ouvre DANS l'interface, à côté de l'orbe ; ni réseau, ni bibliothèque
+extérieure, ni accès à quoi que ce soit (shell.CSP_STRICTE). L'outil `artefact` garde les pages qui ont des capacités, dans leur fenêtre : sa
 génération passe par `python -m jarvis_core.artifacts` (Agent SDK, compte du propriétaire, aucune clé supplémentaire) et
 prend de 15 à 60 secondes. Jamais de secret dans la demande : elle est envoyée au modèle.
 """
@@ -67,6 +69,33 @@ async def artefact(a: dict[str, Any]) -> dict[str, Any]:
     return _text(out or "terminé", error=code != 0)
 
 
-ARTIFACT_TOOLS = [artefact]
+@tool(
+    "afficher_artefact",
+    "Affiche dans l'interface, à côté de l'orbe, une page que TU écris : tableau de bord, graphique, schéma, mini-outil. `titre` : court. `html` : le document "
+    "complet et autonome (CSS et JS dans la page, dessins en SVG ou canvas, images en data: seulement) ; aucun fichier ni site extérieur, la page n'a pas "
+    "de réseau. Fond sombre #0b1424 (color-scheme: dark), texte clair, de 360 px au plein écran. Seulement des chiffres que tu as lus : jamais inventés, jamais de secret. Rend l'id.",
+    {"type": "object", "properties": {"titre": {"type": "string"}, "html": {"type": "string"}}, "required": ["titre", "html"], "additionalProperties": False},
+)
+async def afficher_artefact(a: dict[str, Any]) -> dict[str, Any]:
+    from jarvis_core.artifacts import server, store
+    from jarvis_core.socle.securite import privacy
+    from jarvis_core.socle.util import ui_hook
+
+    if _child():
+        return _text("c'est un enfant qui parle : la création d'artefacts attendra papa ou maman.", error=True)
+    titre, html = str(a["titre"]).strip() or "Sans titre", str(a["html"])
+    if privacy.scrub_text(titre + html, hide_family=False) != titre + html:
+        return _text("la page contient une clé ou un mot de passe : retire-le, puis recommence.", error=True)
+    if privacy.confidential():      # brief ou tournage : les prénoms et les adresses sont masqués, comme partout à l'écran
+        titre, html = privacy.scrub_text(titre), privacy.scrub_text(html)
+    try:
+        meta = await asyncio.to_thread(lambda: store.create(title=titre, description="", capabilities=[], html=html, profil="strict"))
+    except (store.StoreError, OSError) as exc:
+        return _text(f"artefact refusé : {exc}", error=True)
+    vu = ui_hook.show("artefact", id=meta["id"], titre=meta["title"], version=1, url=server.cadre_url(meta["id"], 1), scene_cle=f"artefact-{meta['id']}")
+    return _text(f"artefact {meta['id']} (version 1) " + ("affiché à côté de l'orbe" if vu else "gardé, mais l'interface n'est pas là pour le montrer"))
+
+
+ARTIFACT_TOOLS = [artefact, afficher_artefact]
 
 __all__ = ["ARTIFACT_TOOLS"]

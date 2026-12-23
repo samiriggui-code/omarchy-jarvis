@@ -123,11 +123,14 @@ def test_scene_coupee_rien_n_est_retenu(monkeypatch: pytest.MonkeyPatch, _scene_
 
 
 def test_reglages_par_defaut_et_valeurs_hors_bornes(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert scene.reglages() == {"actif": True, "couleurs": "hud", "ecart": "lisible", "max": 6, "repli_s": 30}
+    assert scene.reglages() == {"actif": True, "couleurs": "hud", "ecart": "lisible", "max": 6, "repli_s": 30,
+                                "orbe": "nouvelle"}
     monkeypatch.setenv("JARVIS_SCENE_COULEURS", "hyprland")
     monkeypatch.setenv("JARVIS_SCENE_ECART", "aucun")
     monkeypatch.setenv("JARVIS_SCENE_MAX", "99")
-    assert scene.reglages() == {"actif": True, "couleurs": "hyprland", "ecart": "aucun", "max": 12, "repli_s": 30}
+    monkeypatch.setenv("JARVIS_ORBE", "ancienne")
+    assert scene.reglages() == {"actif": True, "couleurs": "hyprland", "ecart": "aucun", "max": 12, "repli_s": 30,
+                                "orbe": "ancienne"}
 
 
 def test_le_module_est_allume_par_defaut_et_coupe_avec_le_reglage(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -421,6 +421,20 @@ async def actus(a: dict[str, Any]) -> dict[str, Any]:
     return _text(texte(d, partie) + "\n\n[Une phrase par rubrique, l'essentiel seulement ; ne lis pas tout.]")
 
 
-ACTUS_TOOLS = [actus]
+@tool(
+    "actus_lire",
+    "Lire les actualités des dernières 24 heures en travail de fond, sans fenêtre : partie monde = les titres en France, "
+    "en Europe et dans le monde ; partie tech = la tech et l'IA, la une de Hacker News, les nouveaux projets GitHub et les "
+    "dépôts des sujets du propriétaire. Sources publiques seulement, lecture seule.",
+    {"type": "object", "properties": {"partie": {"type": "string", "enum": ["monde", "tech"]}},
+     "additionalProperties": False},
+)
+async def actus_lire(a: dict[str, Any]) -> dict[str, Any]:
+    # La collecte du web seule : ni les notifications personnelles (navigateur de Jarvis), ni le cache du brief.
+    d = await asyncio.to_thread(_collecter_web, datetime.now(timezone.utc) - timedelta(hours=24))
+    return _text(texte({**d, "videos": []}, str(a.get("partie") or "monde")))
+
+
+ACTUS_TOOLS = [actus, actus_lire]
 
 __all__ = ["ACTUS_TOOLS", "collecter", "panneaux", "texte"]

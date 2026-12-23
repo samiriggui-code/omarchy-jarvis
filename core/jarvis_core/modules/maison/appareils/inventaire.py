@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from pathlib import Path
 from typing import Any
 
 from jarvis_core.modules.maison.appareils import bibliotheque as B
@@ -179,6 +180,33 @@ def _preuves(a: dict[str, Any]) -> dict[str, Any]:
             "type_reseau": m.get("type_box", ""), "paquets": set(a["paquets"])}
 
 
+def _camera_usb(motif: str) -> bool:
+    """Une caméra de ce nom est-elle branchée au PC ? (noms que Linux donne aux caméras, sans rien ouvrir)"""
+    try:
+        return any(motif.lower() in p.name.lower() for p in Path("/dev/v4l/by-id").iterdir())
+    except OSError:
+        return False
+
+
+def _declarer(appareils: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Les appareils que le propriétaire a déclarés (`B.les_miens`) : celui qu'on voit déjà prend son nom, sa pièce et sa fiche ; les autres
+    sont rendus à part, présents ou absents. Reconnus par un nom EXACT, jamais par ressemblance."""
+    absents = []
+    for i, m in enumerate(B.les_miens()):
+        f = B.fiches().get(str(m.get("fiche") or ""))
+        ident = {"fiche": f, "points": 100, "preuves": ["référence donnée par le propriétaire"], "certitude": "exacte"} if f else None
+        noms = {_plier(str(x)) for x in (m.get("reseau") if isinstance(m.get("reseau"), list) else [])} - {""}
+        a = next((a for a in appareils if noms & {_plier(a["nom"]), _plier(str((a.get("machine") or {}).get("nom") or ""))}), None)
+        if a is None:
+            a = _nouveau(f"mien:{i}", "", "", "")
+            a["present"] = bool(m.get("usb")) and _camera_usb(str(m["usb"]))
+            absents.append(a)
+        a["nom"], a["_id"] = str(m["nom"]).strip(), ident or a.get("_id")
+        if m.get("piece"):
+            a["piece"] = str(m["piece"])
+    return absents
+
+
 async def inventaire() -> dict[str, Any]:
     from jarvis_core.modules.maison.home_assistant.homeassistant import HomeAssistantAdapter
 
@@ -295,6 +323,7 @@ async def inventaire() -> dict[str, Any]:
         return B.identifier(_preuves(a), FAMILLES_DU_TYPE.get(t, (t,)))
     for a in appareils:
         a["_id"] = ident(a)
+    miens = _declarer(appareils)
 
     def precise(a: dict[str, Any]) -> str:
         i = a["_id"]
@@ -325,6 +354,7 @@ async def inventaire() -> dict[str, Any]:
             appareils.remove(r)
             a["_id"] = ident(a)
 
+    appareils += miens
     ordre = {d: i for i, d in enumerate(VUS)}
     sortie = []
     for a in appareils:
@@ -346,6 +376,8 @@ async def inventaire() -> dict[str, Any]:
                 a["etat"], a["en_marche"] = "en ligne", True          # ce que dit le balayage prime sur un ping qui échoue
         elif connu and (a["etat"] in ("off", "unknown", "—") or all(c["classe"] == "connectivity" for c in a["composants"])):
             a["etat"], a["en_marche"] = "déconnecté", False
+        if "present" in a:                                       # déclaré par le propriétaire, que rien d'autre ne montre
+            a["etat"], a["en_marche"] = ("branché", True) if a.pop("present") else ("absent en ce moment", False)
         a["critique"] = any(c["critique"] for c in a["composants"])
         # la technologie qui contrôle l'appareil : ses intégrations Home Assistant, et celle de chaque entité seule
         techno = sorted(a["integrations"] | {c["integration"] for c in a["composants"] if c.get("integration")})

@@ -196,18 +196,10 @@ def _reglage(id_: str) -> bool:
 
 
 def refus_expert(eid: str) -> str:
-    """« » si l'expert peut recevoir une mission ; sinon la raison, claire."""
-    from jarvis_core.agents import chargeur
-    from jarvis_core.socle.config import config
+    """« » si l'expert peut recevoir une mission ; sinon la raison, claire (`delegation.refus_fond`)."""
+    from jarvis_core.agents import delegation
 
-    e = chargeur.charger().experts.get(eid)
-    if e is None:
-        return f"expert inconnu « {eid} »"
-    if not _reglage("cerveau.experts"):
-        return "les experts sont coupés : allumez-les d'abord (Pilotage › Experts, interrupteur général)"
-    if not config.expert_actif(eid):
-        return f"l'expert {e.nom} est coupé (son interrupteur, rubrique Experts)"
-    return ""
+    return delegation.refus_fond(eid)
 
 
 def etat_planificateur() -> str:

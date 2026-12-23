@@ -4,7 +4,7 @@
  * (connexions/mcp/catalogue.toml, jamais actif), avec l'offre gratuite, sa limite et comment le brancher.
  * 17/11 : les lignes que la connexion donne d'elle-même (`details().lignes` : Ollama, ses modèles et leur taille). */
 import { useEffect, useState } from "react";
-import { lireConnexions, lireMcp, testerConnexion, type Connexion, type VueMcp } from "@/lib/api";
+import { lireConnexions, lireGreffons, lireMcp, testerConnexion, type Connexion, type VueMcp } from "@/lib/api";
 import { Bandeau, Bouton, C, Intertitre, Ligne, MONO, Pastille, SANTE, ilya } from "./commun";
 import { COULEUR_MCP } from "./Experts";
 
@@ -56,10 +56,12 @@ function CarteEtatConnexions() {
   );
 }
 
-function CarteMcp() {
+function CarteMcp({ allerGreffons }: { allerGreffons?: () => void }) {
   const [v, setV] = useState<VueMcp | null>(null);
   const [panne, setPanne] = useState(false);
+  const [greffes, setGreffes] = useState<Set<string>>(new Set());   // les fiches qu'un greffon installe (21/12)
   useEffect(() => { lireMcp().then(setV, () => setPanne(true)); }, []);
+  useEffect(() => { lireGreffons().then((x) => setGreffes(new Set(x.greffons.map((g) => g.mcp).filter(Boolean))), () => undefined); }, []);
   if (panne) return <div style={{ color: C.rouge, marginBottom: 16 }}>Les serveurs MCP ne répondent pas (127.0.0.1:8772).</div>;
   if (!v) return null;
   const paliers = [...new Set(v.catalogue.map((f) => f.palier))];
@@ -95,6 +97,11 @@ function CarteMcp() {
                     {f.nom}{f.experts.length ? ` · pour ${f.experts.join(", ")}` : f.pour.length ? ` · pour ${f.pour.join(", ")}` : ""} · {f.outils.length ? `${f.outils.length} outils de lecture permis` : "aucun outil permis tant que les noms ne sont pas vérifiés"}
                   </div>
                 </div>
+                {allerGreffons && greffes.has(f.nom) ? (
+                <div style={{ padding: "2px 16px 10px" }}>
+                  <span onClick={allerGreffons} style={{ cursor: "pointer", fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: C.accent }}>Voir dans Greffons</span>
+                </div>
+                ) : (
                 <details style={{ padding: "2px 16px 10px" }}>
                   <summary style={{ cursor: "pointer", fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: C.accent }}>Comment le brancher</summary>
                   <ol style={{ fontSize: 12.5, lineHeight: 1.6, margin: "8px 0", paddingLeft: 20, overflowWrap: "anywhere" }}>
@@ -103,6 +110,7 @@ function CarteMcp() {
                   <pre style={{ fontFamily: MONO, fontSize: 11.5, color: C.texte, background: C.fond, border: `1px solid ${C.bord}`, padding: "8px 10px",
                     margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", userSelect: "text" }}>{f.bloc}</pre>
                 </details>
+                )}
               </div>))}
           </div>))}
         {v.a_creer.length > 0 && <div style={{ padding: "10px 16px 14px", fontSize: 12.5, color: C.aide, borderTop: `1px solid ${C.bord}` }}>
@@ -112,6 +120,6 @@ function CarteMcp() {
   );
 }
 
-export function CarteConnexions() {
-  return <><CarteEtatConnexions /><CarteMcp /></>;
+export function CarteConnexions({ allerGreffons }: { allerGreffons?: () => void }) {
+  return <><CarteEtatConnexions /><CarteMcp allerGreffons={allerGreffons} /></>;
 }

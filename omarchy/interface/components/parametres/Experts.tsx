@@ -206,7 +206,7 @@ export function CarteEquipes({ ouvrirExpert }: { ouvrirExpert: (id: string) => v
   if (!equipes) return <div style={{ color: C.aide }}>Chargement…</div>;
   return (
     <section style={{ background: C.carte, border: `1px solid ${C.bord}`, marginBottom: 18 }}>
-      <Bandeau titre="Équipes" aide="Des experts réunis sous Jarvis : il coordonne, choisit qui travaille et garde la parole. Un clic sur un membre ouvre sa fiche." />
+      <Bandeau titre="Équipes" aide="Des experts, ou des personnages, réunis sous Jarvis : il coordonne, choisit qui travaille et garde la parole. Un clic sur un membre ouvre sa fiche." />
       {equipes.map((q) => (
         <div key={q.id} style={{ padding: "14px 16px", borderTop: `1px solid ${C.bord}` }}>
           <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
@@ -222,9 +222,10 @@ export function CarteEquipes({ ouvrirExpert }: { ouvrirExpert: (id: string) => v
             </div>
             <span style={{ color: `${C.accent}66`, fontSize: 18 }}>›</span>
             {q.membres.map((m) => (
-              <div key={m.id} onClick={() => ouvrirExpert(m.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, cursor: "pointer", minWidth: 64 }}>
-                <Avatar id={m.id} nom={m.nom} avatar={m.avatar} taille={40} />
-                <span style={{ fontSize: 11, color: C.texte, textAlign: "center", maxWidth: 90 }}>{m.nom}</span>
+              <div key={m.id} onClick={m.persona ? undefined : () => ouvrirExpert(m.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, cursor: m.persona ? "default" : "pointer", minWidth: 64, alignSelf: m.persona ? "flex-start" : undefined }}>
+                <Avatar id={m.id} nom={m.nom} avatar={m.avatar} taille={m.pilote ? 52 : 40} {...(m.persona ? { src: `/personas/${m.id}.png` } : {})} />
+                <span style={{ fontSize: 11, color: m.pilote ? C.accent : C.texte, textAlign: "center", maxWidth: 110 }}>{m.nom}{m.pilote ? ", mène l'équipe" : ""}</span>
+                {!!m.part?.length && <span style={{ fontSize: 11, color: C.aide, textAlign: "center", maxWidth: 110 }}>{m.part.join(", ")}</span>}
               </div>))}
           </div>
         </div>))}

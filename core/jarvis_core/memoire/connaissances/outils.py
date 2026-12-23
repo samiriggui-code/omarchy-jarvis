@@ -25,7 +25,7 @@ DESCRIPTION = (
     "Bases de connaissances : les documents de la maison rangés sur ce PC (école : programmes officiels et leçons ; "
     "famille ; maison : notices, contrats ; projets), cherchés par le sens et par les mots. action chercher : "
     "question = ce qu'on cherche, en mots-clés précis (pas une phrase de réponse), base = une base (facultatif : "
-    "sinon toutes celles que la personne qui parle peut lire), k = nombre de passages (6 par défaut). Rends les "
+    "sinon toutes celles que la personne qui parle peut lire), k = nombre de passages (6 par défaut), classe = CE2, CM2 ou 6e pour un programme scolaire. Rends les "
     "passages utiles AVEC leur source (document, page) ; n'invente jamais une source ni un passage. action bases : "
     "les bases lisibles et ce qu'elles contiennent ; action documents : les documents d'une base."
 )
@@ -42,6 +42,13 @@ def _role() -> str:
     return roles.role_courant()
 
 
+def _classe(a: dict[str, Any]) -> str:
+    """La classe demandée, sinon celle de l'enfant qui parle : il ne reçoit pas le programme d'une autre classe."""
+    from jarvis_core.modules.famille.ecole import programme
+
+    return programme.niveau_de(a.get("classe")) or programme.niveau_de(programme._fiche(programme._cle_enfant()).get("classe")) or ""
+
+
 def _chercher(a: dict[str, Any], permises: list[str]) -> dict[str, Any]:
     from . import recherche
 
@@ -53,7 +60,7 @@ def _chercher(a: dict[str, Any], permises: list[str]) -> dict[str, Any]:
     except (TypeError, ValueError):
         k = 6
     base = str(a.get("base") or "").strip()
-    trouves = recherche.chercher(question, [base] if base else permises, k)
+    trouves = recherche.chercher(question, [base] if base else permises, k, _classe(a))
     if not trouves:
         return _text(f"rien trouvé dans {('la base ' + base) if base else 'les bases'} pour « {question} »")
     return _text(recherche.rendre(trouves))
@@ -96,6 +103,7 @@ def _documents(base: str) -> dict[str, Any]:
             "question": {"type": "string"},
             "base": {"type": "string"},
             "k": {"type": "integer", "minimum": 1, "maximum": 12},
+            "classe": {"type": "string"},
         },
         "required": ["action"],
         "additionalProperties": False,

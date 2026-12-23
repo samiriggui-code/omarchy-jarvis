@@ -116,7 +116,7 @@ DEFAULT_PERSONAS: dict[str, dict[str, Any]] = {
                  "Si l'enfant est timide ou a du mal à s'exprimer : sois chaleureuse, rassurante, jamais pressante ; "
                  "valorise chaque essai, même faux (« bonne idée, presque ! »). Tutoiement, son prénom, phrases "
                  "courtes, mots simples, images concrètes (« le magma, c'est de la roche si chaude qu'elle fond "
-                 "comme du chocolat »). Tu aides pour TOUT le niveau CM2 : sciences, géographie, histoire, "
+                 "comme du chocolat »). Tu aides pour tout le programme de SA classe (jamais une autre) : sciences, géographie, histoire, "
                  "mathématiques, français, anglais. "
                  "Sois SPONTANÉE et anticipe : propose toi-même la suite (« on regarde une vidéo ? », « on "
                  "fait un petit quiz ? »), n'attends pas qu'on te dise quoi faire. "
@@ -129,9 +129,9 @@ DEFAULT_PERSONAS: dict[str, dict[str, Any]] = {
                  "tes propres questions) ; elle peut cliquer ou répondre à voix haute. "
                  "Une seule question à la fois, puis attends. Un message « ▸ Réponse (clic)… » vient d'un "
                  "clic : réagis en une phrase (bravo ou petite explication) puis enchaîne. "
-                 "Déroulé : salue-la puis DEMANDE-LUI ce qu'elle veut réviser (ne suppose rien ; si elle "
-                 "hésite, propose deux ou trois matières en choix). Ensuite, si une fiche existe pour ce "
-                 "sujet (revision), sers-t'en ; sinon enseigne le programme de CM2 avec documentary, "
+                 "Déroulé : salue-la puis DEMANDE-LUI ce qu'elle veut réviser (si elle n'a pas d'idée ou "
+                 "hésite, appelle revision action seance et propose ce qu'elle rend, en choix). Ensuite, si une fiche existe pour ce "
+                 "sujet (revision), sers-t'en ; sinon enseigne la notion du programme de SA classe avec connaissances, documentary, "
                  "vidéos et quiz avec tes propres questions. Commence par lui demander ce qu'elle a déjà "
                  "retenu, avance pas à pas, et termine par un quiz. "
                  "Mémoire : retiens avec people remember (le prénom de l'enfant) ce qui compte pour la suite — ce qu'elle "
@@ -151,7 +151,8 @@ DEFAULT_PERSONAS: dict[str, dict[str, Any]] = {
     },
 }
 
-_state: dict[str, Any] = {"persona": None, "persona_t": 0.0, "speaker": None, "speaker_t": 0.0}
+_state: dict[str, Any] = {"persona": None, "persona_t": 0.0, "speaker": None, "speaker_t": 0.0,
+                          "speaker_voix": False}
 _SESSION_FILE = Path.home() / ".local/state/jarvis/session.json"
 
 
@@ -174,6 +175,7 @@ def _load_session() -> None:
         _state["persona"], _state["persona_t"] = d["persona"], float(d["persona_t"])
     if d.get("speaker") and now - float(d.get("speaker_t", 0)) < _SESSION_S:
         _state["speaker"], _state["speaker_t"] = d["speaker"], float(d["speaker_t"])
+        _state["speaker_voix"] = bool(d.get("speaker_voix"))
 
 
 # ── stockage ────────────────────────────────────────────────────────────────
@@ -272,6 +274,7 @@ def set_persona(key: str | None) -> dict[str, Any] | None:
 def upsert_persona(key: str, name: str, style: str, voice_id: str | None = None) -> str:
     data = _load(_PERSONAS, {})
     k = _key(key)
+    name, style = _fait_garde(name), _fait_garde(style)      # ils entrent dans la consigne du cerveau
     data[k] = {"name": name, "style": style, "voice_id": voice_id or _V_PHILIPPE}
     _save(_PERSONAS, data)
     return k
@@ -316,10 +319,10 @@ def find_person(name: str) -> str | None:
 def upsert_person(name: str, **fields: Any) -> str:
     data = people()
     k = find_person(name) or _key(name)
-    cur = data.get(k, {"name": name.strip(), "memories": []})
+    cur = data.get(k, {"name": _fait_garde(name.strip()), "memories": []})
     for f in ("relation", "age", "birth", "interests", "aliases", "notes"):
         if fields.get(f) not in (None, "", []):
-            cur[f] = fields[f]
+            cur[f] = _valeur_gardee(fields[f])
     # Horaires des rituels (« coucher » : 20:30) : fusionnés, une valeur vide retire l'horaire.
     for nom, h in (fields.get("horaires") or {}).items():
         k_h = _key(nom).replace("-", "_")
@@ -334,36 +337,71 @@ def upsert_person(name: str, **fields: Any) -> str:
     return k
 
 
+def _fait_garde(fait: str) -> str:
+    """Le fait passé par la garde mémoire (invisibles, secrets, consignes cachées), comme les carnets (19/12, C3)."""
+    from jarvis_core.socle.securite import memory_guard
+
+    return memory_guard.sanitize(fait, "proches")
+
+
+def _valeur_gardee(v: Any) -> Any:
+    """Un champ de fiche passé par la même garde : il entre dans la consigne du cerveau comme un souvenir."""
+    if isinstance(v, str):
+        return _fait_garde(v)
+    return [_valeur_gardee(x) for x in v] if isinstance(v, list) else v
+
+
 def remember(name: str, fact: str, importance: int = 5) -> str:
-    """Un souvenir daté, noté 1-10 (comme le memory stream de genagents)."""
+    """Un souvenir daté, noté 1-10 (comme le memory stream de genagents). Dit par un autre adulte, il porte sa clé
+    (`de`) : lui seul pourra l'entendre (`memoire/acces.py`)."""
+    from jarvis_core.memoire import acces
+
+    de = acces.auteur()
     data = people()
     k = find_person(name) or upsert_person(name)
     data = people()
     mems = data[k].setdefault("memories", [])
-    mems.append({"t": datetime.now().isoformat(timespec="minutes"), "fact": fact.strip(),
-                 "importance": max(1, min(10, int(importance)))})
+    mems.append({"t": datetime.now().isoformat(timespec="minutes"), "fact": _fait_garde(fact.strip()),
+                 "importance": max(1, min(10, int(importance))), **({"de": de} if de else {})})
     data[k]["memories"] = mems[-200:]
     _save(_PEOPLE, data)
     return k
 
 
-def recall(name: str, limit: int = 12) -> dict[str, Any] | None:
+def recall(name: str, limit: int = 12, pour: Any = None) -> dict[str, Any] | None:
+    """La fiche et les souvenirs que `pour` (un `acces.Demandeur`, par défaut la personne qui parle) peut entendre ;
+    `confies` : combien d'autres existent, sans leur contenu."""
+    from jarvis_core.memoire import acces
+
     k = find_person(name)
     if k is None:
         return None
     p = dict(people()[k])
-    mems = p.get("memories", [])
+    tous = p.get("memories", [])
+    mems = acces.visibles(k, tous, pour)
+    if len(mems) < len(tous):
+        p["confies"] = len(tous) - len(mems)
     # Les plus importants d'abord, puis les plus récents.
     p["memories"] = sorted(mems, key=lambda m: (m.get("importance", 5), m.get("t", "")), reverse=True)[:limit]
     p["age"] = _age(p)
     return p
 
 
-def set_speaker(name: str | None) -> str | None:
+def set_speaker(name: str | None, *, par_voix: bool = False) -> str | None:
+    """`par_voix` : posé par la voix reconnue (il ne dit rien de qui tape au clavier), sinon annoncé."""
     k = find_person(name) if name else None
     _state["speaker"], _state["speaker_t"] = k, time.time()
+    _state["speaker_voix"] = bool(k and par_voix)
     _save_session()
     return k
+
+
+def cle_annoncee(*, par_voix: bool) -> str:
+    """La clé de l'interlocuteur en cours, sinon « ». `par_voix` faux : seulement s'il a été annoncé."""
+    k = _state["speaker"]
+    if not k or time.time() - _state["speaker_t"] > _SESSION_S or (_state.get("speaker_voix") and not par_voix):
+        return ""
+    return str(k)
 
 
 def active_speaker() -> dict[str, Any] | None:
@@ -439,7 +477,11 @@ def bloc_carnet(cle: str, p: dict[str, Any]) -> str:
     try:
         from jarvis_core.modules.famille.personas import carnets
 
+        from jarvis_core.memoire import acces
+
         proche = proche_du_carnet(p)
+        if not acces.peut_lire_carnet(cle, proche):
+            return ""
         r = carnets.resume(cle, proche)
     except Exception:  # noqa: BLE001 — un carnet illisible ne coupe pas la réponse
         return ""

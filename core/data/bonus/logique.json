@@ -1,0 +1,47 @@
+{
+ "cle": "logique",
+ "nom": "Énigmes et stratégie",
+ "persona": "mathematicien",
+ "etapes": [
+  {
+   "titre": "Les suites",
+   "objectif": "trouver la suite logique",
+   "activite": "chacun en invente une"
+  },
+  {
+   "titre": "Le menteur",
+   "objectif": "résoudre une énigme vrai ou faux",
+   "activite": "deux gardiens, une seule question"
+  },
+  {
+   "titre": "Les échecs : les pièces",
+   "objectif": "savoir comment bouge chaque pièce",
+   "activite": "une partie avec seulement les pions"
+  },
+  {
+   "titre": "Les échecs : le mat",
+   "objectif": "reconnaître un échec et mat",
+   "activite": "trouver le coup gagnant"
+  },
+  {
+   "titre": "Le chemin le plus court",
+   "objectif": "comparer deux chemins",
+   "activite": "dessiner le plan de l'école à la maison"
+  },
+  {
+   "titre": "Coder un message",
+   "objectif": "chiffrer et déchiffrer un mot",
+   "activite": "un mot secret caché dans la maison"
+  },
+  {
+   "titre": "Estimer",
+   "objectif": "deviner un ordre de grandeur",
+   "activite": "combien de pâtes dans le bocal ?"
+  },
+  {
+   "titre": "Gagner à coup sûr",
+   "objectif": "trouver une stratégie gagnante",
+   "activite": "le jeu des bâtonnets"
+  }
+ ]
+}

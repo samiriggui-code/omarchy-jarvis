@@ -385,6 +385,23 @@ def _valider_personas(contenu: object) -> list[str]:
     return erreurs
 
 
+def _valider_greffons(contenu: object) -> list[str]:
+    """`[greffons]` : un booléen par greffon (présent = installé, valeur = allumé), au nom bien formé."""
+    import re
+
+    from jarvis_core.socle.config import config
+
+    if not isinstance(contenu, dict):
+        return ["[greffons] : une table attendue (un booléen par greffon)"]
+    erreurs = []
+    for cle, v in contenu.items():
+        if not isinstance(v, bool):
+            erreurs.append(f"greffons.{cle} : true ou false attendu")
+        elif not re.fullmatch(config._ID_GREFFON, str(cle)):
+            erreurs.append(f"greffons.{cle} : nom invalide (minuscules, chiffres et tirets)")
+    return erreurs
+
+
 def _valider_reseaux_mcp(contenu: Any) -> list[str]:
     from jarvis_core.connexions.mcp import adresses
 
@@ -415,6 +432,8 @@ def valider_fichier(chemin: Path) -> list[str]:
             erreurs += _valider_experts(contenu)
         elif sec == config.PERSONAS:
             erreurs += _valider_personas(contenu)
+        elif sec == config.GREFFONS:
+            erreurs += _valider_greffons(contenu)
         elif sec == config.MCP:
             tables = contenu.get("serveur", []) if isinstance(contenu, dict) else []
             erreurs += [f"mcp : {e}" for e in mcp.declares([t for t in tables if isinstance(t, dict)])[1]]
@@ -573,6 +592,7 @@ def analyseur() -> argparse.ArgumentParser:
     i.add_argument("--creer", action="store_true", help="les créer vraiment")
     sub.add_parser("installer", help="unités, raccourcis, commandes (à blanc par défaut)", add_help=False)
     sub.add_parser("banc", help="enregistrer les prises du mot de réveil et le bruit (Jarvis arrêté)", add_help=False)
+    sub.add_parser("examen", help="de vraies questions à Jarvis, outils remplacés par des doublures (avant de changer ses consignes)", add_help=False)
     sub.add_parser("mesures", help="durée, coût et réussite des tours (lecture des journaux)", add_help=False)
     m = sub.add_parser("mcp", help="serveurs MCP extérieurs : connecter <nom> (OAuth, le navigateur s'ouvre)")
     m.add_argument("action", choices=("connecter",))
@@ -591,6 +611,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from jarvis_core import installation
 
         return installation.main(argv[1:])
+    if argv[:1] == ["examen"]:
+        from jarvis_core.mesure import examen
+
+        return examen.main(argv[1:])
     if argv[:1] == ["mesures"]:
         from jarvis_core.mesure import rapport
 

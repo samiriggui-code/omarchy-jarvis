@@ -16,7 +16,8 @@
   "weather",
   "remind",
   "quiz",
-  "people"
+  "people",
+  "revision"
  ],
  "rituels": [
   "Un soir de ciel dégagé : « ce soir, on cherche Orion ? » (à venir, avec la carte du ciel).",
@@ -37,5 +38,11 @@
    "vers": "eve",
    "pour": "un petit quiz sur le ciel"
   }
- ]
+ ],
+ "programme": {
+  "matieres": [],
+  "bonus": [
+   "ciel"
+  ]
+ }
 }

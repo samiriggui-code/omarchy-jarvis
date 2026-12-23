@@ -7,6 +7,7 @@ où il s'est arrêté. Le carnet le garde, HORS du dépôt :
       programme   : {nom, etape, total, detail, depuis}   où on en est (« saga du dragon », 3 sur 5, la dernière scène)
       historique  : [{t, texte}]                          ce qui a été fait (les 100 derniers)
       preferences : {cle: valeur}                         goûts, niveau, ce qui fait peur, allergies
+      prive       : sa clé, dès qu'un autre adulte que le propriétaire y a écrit lui-même (`memoire/acces.py`)
 
 `proche` est la clé d'un proche de people.json, `maison` pour le foyer (le menu de Gaston), `proprietaire` quand
 personne d'autre n'est annoncé. Le texte passe par la garde mémoire (secrets masqués, injections retirées) avant
@@ -64,7 +65,11 @@ def lire(persona: str, proche: str) -> dict[str, Any]:
 
 
 def _ecrire(persona: str, proche: str, d: dict[str, Any]) -> None:
+    from jarvis_core.memoire import acces
+
     f = chemin(persona, proche)
+    if acces.auteur() == f.stem:      # un autre adulte écrit dans SON carnet : il devient le sien seul (memoire/acces.py)
+        d["prive"] = f.stem
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")

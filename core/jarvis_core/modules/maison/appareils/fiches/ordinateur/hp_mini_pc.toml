@@ -4,6 +4,7 @@ fabricant = "HP"
 famille = "ordinateur"
 categorie = "informatique"
 generique = true
+photo = "hp_elitedesk_800g3"
 resume = "Mini-PC professionnel HP (format Desktop Mini)."
 
 [identifier]

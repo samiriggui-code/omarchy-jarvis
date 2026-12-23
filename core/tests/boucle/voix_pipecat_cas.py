@@ -10,8 +10,10 @@ aucune enceinte, aucun appel extérieur, aucun modèle téléchargé (VAD à l'�
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 import time
+from array import array
 from pathlib import Path
 from typing import Any
 
@@ -237,6 +239,8 @@ def test_seuls_son_nom_et_stop_le_coupent(texte: str, dit: str, attendu: str) ->
 
 def test_il_se_tait_des_qu_on_intervient_pendant_qu_il_parle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(banc, "TRANSCRIPTIONS", [*banc.TRANSCRIPTIONS[:2], "Non, parle-moi plutôt de Lyon."])
+    # le banc intervient parfois dans sa 1re seconde, que la garde d'écho ignore exprès (test_garde_contre_son_propre_echo)
+    monkeypatch.setattr(chaine, "GARDE_ECHO_S", 0.0)
     r = _mesurer(tmp_path, _scenario())
     assert r["coupures"] >= 1
     assert r["recues_par_le_cerveau"] == banc.TRANSCRIPTIONS  # et ce qu'on lui a dit devient la nouvelle demande
@@ -384,3 +388,109 @@ def test_un_mm_hmm_dans_une_pause_de_l_autre_ia_et_seulement_la(tmp_path: Path) 
     assert asyncio.run(jouer(voix(inachevee=False))) == []  # phrase finie : il répond
     assert asyncio.run(jouer(voix(dialogue=False))) == []  # jamais avec samir
     assert asyncio.run(jouer(voix(), reprend=True)) == []  # elle a déjà repris
+
+
+def test_silence_de_fin_de_parole_reglable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """19/12 : 0,2 s (défaut Pipecat) coupait la phrase sur une respiration ; 0,5 s par défaut, réglable, borné."""
+    from jarvis_core.boucle.pipecat import service
+
+    monkeypatch.delenv("JARVIS_PIPECAT_FIN_SILENCE_S", raising=False)
+    assert service._vad().params.stop_secs == 0.5
+    monkeypatch.setenv("JARVIS_PIPECAT_FIN_SILENCE_S", "0.8")
+    assert service._vad().params.stop_secs == 0.8
+    monkeypatch.setenv("JARVIS_PIPECAT_FIN_SILENCE_S", "pas un nombre")
+    assert service._vad().params.stop_secs == 0.5
+    monkeypatch.setenv("JARVIS_PIPECAT_FIN_SILENCE_S", "9")
+    assert service._vad().params.stop_secs == 3.0
+
+
+def test_garde_contre_son_propre_echo(tmp_path: Path) -> None:
+    """19/12 : 13 reprises moins d'une seconde après le début de sa réponse, signature de son écho. Pendant sa
+    1re seconde, deux mots ne le coupent plus ; ensuite oui. Son nom et « stop » ne passent pas par là."""
+    params = banc.TransportParams(audio_in_enabled=True, audio_out_enabled=True)
+    sc = _scenario()
+
+    async def rien() -> None:
+        return None
+
+    voix = chaine.Voix(
+        banc.EntreeFichiers(params, sc, rien),
+        banc.SortieFichier(params, sc),
+        stt=banc.SttSimule([]),
+        tts=banc.TtsSimule(),
+        vad=banc._vad("energie"),
+        chemin_prise=tmp_path / "p.sock",
+    )
+    voix.porte.parle = True
+    voix.porte.parle_debut = time.monotonic()
+    assert not voix.reprend()  # sa 1re seconde : son écho
+    voix.porte.parle_debut = time.monotonic() - chaine.GARDE_ECHO_S - 0.1
+    assert voix.reprend()  # ensuite, on peut lui couper la parole
+
+
+def test_releve_du_micro_par_minute_sans_le_son() -> None:
+    """19/12 : de quoi trancher le micro (trous dans le flux, niveau, saturation) avec des nombres seulement."""
+    t = [0.0]
+    releve = chaine.ReleveMicro(horloge=lambda: t[0])
+    calme = array("h", [1000, -1000] * 160).tobytes()  # 20 ms à 16 kHz
+    fort = array("h", [32767, -32768] * 160).tobytes()
+    for _ in range(40):
+        assert releve.ajouter(calme, 16000) is None
+    assert releve.ajouter(fort, 16000) is None
+    t[0] = chaine.RELEVE_S + 0.5
+    r = releve.ajouter(calme, 16000)
+    assert r is not None
+    assert set(r) == {"audio_s", "mur_s", "rms", "pic", "sature"}
+    assert r["audio_s"] == 0.8 and r["mur_s"] == 60.5  # 42 morceaux de 20 ms pour une minute : des trous
+    assert r["pic"] == 1.0 and r["sature"] == 1
+    assert 0.03 < r["rms"] < 0.3
+    t[0] += 1.0
+    assert releve.ajouter(calme, 16000) is None  # nouvelle minute, compteurs remis à zéro
+
+
+def test_quasi_reveils_comptes() -> None:
+    """Son nom entrevu puis perdu : compté (un « Jarvis » raté ou une fausse alerte), sans réveiller."""
+    from jarvis_core.boucle.pipecat import reveil as rv
+
+    class Rec:
+        def __init__(self, suite: list[str]) -> None:
+            self.suite = suite
+
+        def AcceptWaveform(self, _b: bytes) -> bool:
+            return False
+
+        def PartialResult(self) -> str:
+            return json.dumps({"partial": self.suite.pop(0)})
+
+        def Reset(self) -> None:
+            pass
+
+    mot = rv.MotDeReveil(Rec(["bonjour", "jarvis", "rien", "jarvis", "jarvis"]))
+    bloc = b"\0" * rv.BLOC
+    assert not mot.entendre(bloc * 3)
+    assert mot.quasi == 1
+    assert mot.entendre(bloc * 2)  # confirmé sur deux blocs : réveil, pas un quasi
+    assert mot.quasi == 1
+
+
+def test_part_d_echo_chiffree() -> None:
+    from jarvis_core.boucle.pipecat import coupure
+
+    assert coupure.part_echo("il fait beau", "Il fait beau aujourd'hui.") == 1.0
+    assert coupure.part_echo("quelle heure", "Il fait beau.") == 0.0
+    assert coupure.part_echo("", "x") == 0.0
+    assert coupure.est_echo("il fait froid", "Il fait beau.")  # 2 mots sur 3
+
+
+def test_l_orbe_suit_la_voix_au_moment_ou_elle_sort(tmp_path: Path) -> None:
+    """Avant le 22/12, le niveau était lu à la synthèse (toute la phrase en une demi-seconde) : l'orbe ne bougeait pas."""
+    voix = chaine.Voix.__init__.__globals__["Niveaux"]
+    params = banc.TransportParams(audio_in_enabled=True, audio_out_enabled=True)
+    sc = _scenario()
+
+    async def rien() -> None:
+        return None
+
+    v = chaine.Voix(banc.EntreeFichiers(params, sc, rien), s := banc.SortieFichier(params, sc), stt=banc.SttSimule([]), tts=banc.TtsSimule(), vad=banc.VadEnergie(), chemin_prise=tmp_path / "p.sock")
+    m = list(v.pipeline.processors)
+    assert m.index(s) < max(i for i, x in enumerate(m) if isinstance(x, voix))

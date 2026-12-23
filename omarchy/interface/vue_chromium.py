@@ -58,16 +58,16 @@ DRAPEAUX = (
 )
 
 
+# Lot 2 (19/12) : par le socket de Hyprland (hypr_ipc, ~0,1 ms) au lieu d'un hyprctl par commande (~7 ms) ; afficher
+# l'interface en enchaînait une dizaine dans le fil principal de la surcouche. Repli sur hyprctl si le socket ne répond pas.
 def _hypr(*commandes: str) -> None:
-    for c in commandes:
-        subprocess.run(["hyprctl", "dispatch", c], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+    import hypr_ipc
+    hypr_ipc.dispatch(*commandes)
 
 
 def _hypr_json(quoi: str) -> object:
-    try:
-        return json.loads(subprocess.run(["hyprctl", quoi, "-j"], capture_output=True, text=True, timeout=3).stdout or "null")
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return None
+    import hypr_ipc
+    return hypr_ipc.json_(quoi)
 
 
 def _http_json(chemin: str, methode: str = "GET") -> object:
@@ -260,16 +260,15 @@ class _Fenetre:
 
     @staticmethod
     def _ecran() -> dict:
-        mons = _hypr_json("monitors") or []
-        return next((m for m in mons if m.get("focused")), mons[0] if mons else {})   # type: ignore[union-attr]
+        """L'écran de la fenêtre de l'interface (Lot 1, 19/12 : avant, l'écran actif), en px logiques."""
+        import espace_ecrans
+        return espace_ecrans.ecran_de(VueChromium._adresse()) or {}
 
     def get_allocated_width(self) -> int:
-        m = self._ecran()
-        return round(int(m.get("width", 1920)) / float(m.get("scale", 1) or 1))
+        return int(self._ecran().get("l", 1920))
 
     def get_allocated_height(self) -> int:
-        m = self._ecran()
-        return round(int(m.get("height", 1080)) / float(m.get("scale", 1) or 1))
+        return int(self._ecran().get("h", 1080))
 
     def input_shape_combine_region(self, _region: object) -> None:
         pass          # une vraie fenêtre : les applis posées dans l'interface passent DEVANT elle (overlay._placer)
@@ -335,13 +334,29 @@ class VueChromium:
             self.cdp = cdp
             self._permissions()
             print("[chromium] page reliée (CDP)", file=sys.stderr, flush=True)
+            GLib.idle_add(self._ranger_au_demarrage)
         except (OSError, ValueError, KeyError) as exc:
+            if not cdp_repond():
+                # Chromium s'est fermé pendant qu'on s'y reliait (son port répondait encore à la perte de liaison) :
+                # rien d'anormal, l'essai suivant le relance aussitôt.
+                print("[chromium] fermé pendant la reconnexion : relance", file=sys.stderr, flush=True)
+                self._connexion = False
+                threading.Thread(target=self._connecter, daemon=True).start()
+                return
             print(f"[chromium] connexion impossible ({exc}) : nouvel essai dans 5 s", file=sys.stderr, flush=True)
             time.sleep(5)
             self._connexion = False
             threading.Thread(target=self._connecter, daemon=True).start()
             return
         self._connexion = False
+
+    def _ranger_au_demarrage(self) -> bool:
+        """Surcouche (re)démarrée alors que Chromium tournait encore, HUD affiché : la fenêtre restait en plein écran sur
+        le bureau de travail, page invisible (écran blanc, 19/12). Pas encore affichée : on la range sur le bureau caché."""
+        if not self.affichee:
+            self.fenetre.hide()
+            print("[chromium] fenêtre rangée sur " + ESPACE + " au démarrage", file=sys.stderr, flush=True)
+        return False
 
     def _permissions(self) -> None:
         """Seule la caméra (fenêtre caméra) est accordée à l'interface, jamais le micro — comme sous WebKit."""

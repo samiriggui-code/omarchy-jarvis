@@ -1,0 +1,53 @@
+id = "samsung_galaxy_s21_fe_5g"
+nom = "Samsung Galaxy S21 FE 5G"
+fabricant = "Samsung"
+famille = "telephone"
+categorie = "mobiles"
+photo = "galaxy_s21_fe"
+generique = false
+annee = 2022
+resume = "Smartphone Android 5G de Samsung."
+
+[identifier]
+mdns_modele = ["SM-G990B"]
+fabricant_reseau = ["Samsung"]
+nom_reseau = ["galaxys21fe", "s21fe"]
+type_reseau = ["smartphone"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)", "Home Assistant — application compagnon (si installée)"]
+note = "Jarvis voit s'il est à la maison (connecté au Wi-Fi). Avec l'application Home Assistant, il lit la batterie et peut lui envoyer une notification."
+raccorder = "Installer l'application Home Assistant (compagnon) sur le téléphone et la relier à Home Assistant."
+
+[[action]]
+cle = "present"
+libelle = "Est-il à la maison ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connecté au réseau ?"
+
+[[action]]
+cle = "batterie"
+libelle = "Batterie"
+groupe = "Maintenance"
+icone = "info"
+voie = "jarvis"
+demande = "quelle est la batterie de {nom} ?"
+
+[[action]]
+cle = "localiser"
+libelle = "Localiser (SmartThings Find)"
+groupe = "Sécurité"
+icone = "search"
+voie = "appareil"
+
+[[parametre]]
+libelle = "Adresse MAC aléatoire"
+voie = "appareil"
+description = "Wi-Fi › réseau › Type d'adresse MAC : « MAC du téléphone » pour être reconnu."
+
+[caracteristiques]
+"Modèle" = "SM-G990B"
+"Réseau" = "Wi-Fi, Bluetooth, NFC"

@@ -28,6 +28,7 @@ class MotDeReveil:
         self.rec = reconnaisseur
         self._reste = b""
         self._vus = 0
+        self.quasi = 0  # son nom entrevu puis perdu avant confirmation (compteur, relevé chaque minute)
 
     def entendre(self, pcm: bytes) -> bool:
         """Vrai dès que son nom est entendu dans le flux (PCM 16 bits mono, 16 kHz)."""
@@ -38,6 +39,8 @@ class MotDeReveil:
             texte = json.loads(self.rec.Result() if fini else self.rec.PartialResult())
             mots = (texte.get("text") or texte.get("partial") or "").lower().split()
             present = any(m in mots for m in ("jarvis", "friday", "frayday", "fraiday"))
+            if self._vus and not present:
+                self.quasi += 1  # entrevu, pas confirmé : un « Jarvis » raté ou une fausse alerte écartée
             self._vus = self._vus + 1 if present else 0
             if present and (fini or self._vus >= CONFIRMATIONS):
                 self.raz()

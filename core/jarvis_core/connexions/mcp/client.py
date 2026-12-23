@@ -246,10 +246,27 @@ def config_sdk(s: Serveur, *, rafraichir: bool = True) -> tuple[dict[str, Any] |
     return cfg, ""
 
 
+_ECARTES_SIGNALES: set[str] = set()
+
+
+def _greffon(nom: str) -> str:
+    """« allumé », « coupé », ou « » si aucun greffon ne porte ce nom (bloc écrit à la main : utilisé comme avant)."""
+    from jarvis_core.socle.config import config
+
+    v = config.greffons_ecrits().get(nom)
+    return "" if v is None else ("allumé" if v else "coupé")
+
+
 def _choisis(noms: list[str] | None) -> list[Serveur]:
     serveurs, erreurs = declares()
     for e in erreurs:
         logger.warning("jarvis.toml : %s, écarté", e)
+    coupes = {s.nom for s in serveurs if _greffon(s.nom) == "coupé"}
+    for n in coupes - _ECARTES_SIGNALES:
+        logger.debug("serveur MCP « %s » écarté : son greffon est coupé", n)
+    _ECARTES_SIGNALES.clear()
+    _ECARTES_SIGNALES.update(coupes)
+    serveurs = [s for s in serveurs if s.nom not in coupes]
     if noms is None:
         return serveurs
     connus = {s.nom: s for s in serveurs}
@@ -384,6 +401,7 @@ def etat() -> dict[str, Any]:
                 "auth": "oauth" if connecte else s.auth,
                 "utilisable": cfg is not None or connecte,
                 "raison": "" if connecte else raison,
+                "greffon": _greffon(s.nom),
             }
         )
     return {"serveurs": liste, "erreurs": erreurs}

@@ -1,0 +1,48 @@
+{
+ "cle": "kabyle",
+ "nom": "Le kabyle de la famille",
+ "persona": "kabyle",
+ "regle": "aucun mot inventé : seulement le lexique de la famille ; au moindre doute, demander à papa la bonne forme et la noter",
+ "etapes": [
+  {
+   "titre": "Saluer",
+   "objectif": "saluer et répondre",
+   "activite": "saluer chaque personne de la maison"
+  },
+  {
+   "titre": "La politesse",
+   "objectif": "dire merci et s'il te plaît",
+   "activite": "une journée où l'on remercie en kabyle"
+  },
+  {
+   "titre": "La famille",
+   "objectif": "nommer les membres de la famille",
+   "activite": "l'arbre de la famille, un mot par personne"
+  },
+  {
+   "titre": "À table",
+   "objectif": "nommer ce qu'on mange",
+   "activite": "mettre la table en nommant chaque chose"
+  },
+  {
+   "titre": "Compter",
+   "objectif": "compter jusqu'à dix",
+   "activite": "compter les marches, les fourchettes, les étoiles"
+  },
+  {
+   "titre": "La maison",
+   "objectif": "nommer cinq objets du quotidien",
+   "activite": "des étiquettes à coller sur les objets"
+  },
+  {
+   "titre": "Une chanson",
+   "objectif": "apprendre un refrain choisi par la famille",
+   "activite": "chanter ensemble, une ligne à la fois"
+  },
+  {
+   "titre": "Un proverbe",
+   "objectif": "apprendre un proverbe transmis par la famille et ce qu'il veut dire",
+   "activite": "demander un proverbe à un grand-parent"
+  }
+ ]
+}

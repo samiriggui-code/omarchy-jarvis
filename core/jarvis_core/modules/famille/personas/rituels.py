@@ -12,7 +12,8 @@ Le veilleur (`desktop/proactive.py`) demande chaque minute `dus()` et, pour chaq
 Chaque rituel ne sort qu'une fois par jour (et par enfant), même après un redémarrage du Core.
 
 Heures : `heure` fixe, ou `heure_profil` lue dans les horaires du proche (people.json, `horaires`, hors du dépôt :
-« coucher » : « 20:30 »). « pour » : `enfants` = un rituel par enfant qui a cet horaire (ou un seul à l'heure fixe) ;
+« coucher » : « 20:30 »). `periode` : « ecole » ou « vacances ». `par_enfant` : un par enfant à l'heure fixe, ou à celle de son profil (`horaires`, sous
+le nom du rituel). « pour » : `enfants` = un rituel par enfant qui a cet horaire (ou un seul à l'heure fixe) ;
 `proprietaire` ; `maison` (le foyer). JARVIS_RITUELS=0 coupe tout.
 """
 from __future__ import annotations
@@ -61,6 +62,14 @@ def _enfants(proches: dict[str, dict[str, Any]]) -> list[tuple[str, dict[str, An
     return [(k, p) for k, p in proches.items() if (a := _age(p)) is not None and a < ADULT_AGE]
 
 
+def _periode(voulue: str, jour: date) -> bool:
+    """« ecole » ou « vacances » : lu dans le calendrier officiel rangé ici (ecole/suivi.py). Sans calendrier : on ne propose rien."""
+    from jarvis_core.modules.famille.ecole import suivi
+
+    v = suivi.en_vacances(jour)
+    return v is not None and v == (voulue == "vacances")
+
+
 def occurrences(personas: dict[str, dict[str, Any]], proches: dict[str, dict[str, Any]], jour: date) -> list[Rituel]:
     """Tous les rituels planifiés du jour, avec leur heure."""
     out: list[Rituel] = []
@@ -72,13 +81,15 @@ def occurrences(personas: dict[str, dict[str, Any]], proches: dict[str, dict[str
             jours = q.get("jours", "tous")
             if jours != "tous" and _JOURS[jour.weekday()] not in jours:
                 continue
+            if q.get("periode") and not _periode(q["periode"], jour):
+                continue
             pour = r.get("pour", "proprietaire")
             commun = dict(persona=cle, nom=str(p.get("name") or cle), pour=pour, propose=str(r["propose"]),
                           ensuite=str(r.get("ensuite") or ""), telephone=bool(r.get("telephone")))
             profil = q.get("heure_profil")
-            if pour == "enfants" and profil:
+            if pour == "enfants" and (profil or q.get("par_enfant")):
                 for k, e in _enfants(proches):
-                    h = _hm((e.get("horaires") or {}).get(profil, ""), jour) or (
+                    h = _hm((e.get("horaires") or {}).get(profil or r["id"], ""), jour) or (
                         _hm(q["heure"], jour) if q.get("heure") else None)
                     if h:
                         out.append(Rituel(uid=f"{cle}|{r['id']}|{k}", prenom=str(e.get("name") or k), heure=h, **commun))

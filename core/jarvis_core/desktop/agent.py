@@ -283,7 +283,8 @@ def _repond_deja() -> bool:
     """La vraie réponse a commencé à se dire (parole anticipée) : plus de commentaire d'attente par-dessus."""
     from ..boucle import parole_anticipee as phrases
 
-    return phrases.courante is not None and phrases.courante.a_parle
+    p = phrases.du_tour()
+    return p is not None and p.a_parle
 
 
 def _tour_on() -> bool:
@@ -345,6 +346,8 @@ class DesktopAgent:
     _etat: ecoute.Etat = ecoute.Etat()
     _verrou_ecoute = threading.Lock()
     loop: asyncio.AbstractEventLoop | None = None
+    _tour_interne = False       # le tour en cours vient de Jarvis lui-même (brief, rituel) : il attend un blanc pour parler
+    _dit_par_la_voix = False    # la phrase du Core est dite en ce moment par la voix à part
     _voix_pipecat: Any = None   # la prise de la voix Pipecat (boucle/pipecat/prise.py) quand JARVIS_VOIX=pipecat
 
     def __init__(self, orch: Any) -> None:
@@ -618,6 +621,9 @@ class DesktopAgent:
         from jarvis_core.modules.memoire.graphe import sources as sources_graphe
 
         asyncio.ensure_future(sources_graphe.demarrer())   # mails, appels et missions dans le graphe
+        from jarvis_core.modules.monde.veille import sources as sources_veille
+
+        asyncio.ensure_future(sources_veille.demarrer())   # menaces : réseau, journaux, certificats, failles
         from ..surfaces import mcp_acces
 
         asyncio.ensure_future(mcp_acces.demarrer())       # accès MCP des autres sessions Claude (fermé sans JARVIS_MCP_TOKEN)
@@ -645,6 +651,9 @@ class DesktopAgent:
         from ..brain import palace
 
         asyncio.ensure_future(palace.notes_keeper())  # notes Obsidian → palais en ~3 min, remplacées et pas empilées
+        from jarvis_core.memoire import sauvegarde
+
+        asyncio.ensure_future(sauvegarde.gardien())   # copie vérifiée de la mémoire, une fois par jour, hors du Core
         from . import awake
 
         asyncio.ensure_future(awake.run(self))   # pas de verrouillage au milieu d'un brief
@@ -655,6 +664,11 @@ class DesktopAgent:
     def _busy(self) -> bool:
         return (self._thinking() or self._player is not None or self._capturing or self._dictate_next
                 or self._pipecat_occupee())
+
+    def _parle(self) -> bool:
+        """Une voix de Jarvis est en route : le lecteur du Core, ou la voix à part (qui parle ou s'apprête à répondre)."""
+        prise = self._voix_pipecat
+        return self._player is not None or (prise is not None and prise.connectee and prise.etat_voix in ("thinking", "speaking"))
 
     def _pipecat_occupee(self) -> bool:
         """JARVIS_VOIX=pipecat : un tour de la voix Pipecat en cours, ou elle écoute, réfléchit, parle (sa prise)."""
@@ -704,14 +718,14 @@ class DesktopAgent:
         if cache is None:
             return False
         refus = voix.REGLES.refus(event, t_demande,
-                                  voix_occupee=(self._capturing and not repere) or self._player is not None)
+                                  voix_occupee=(self._capturing and not repere) or self._parle())
         if refus:
             logger.debug("réplique %s sautée : %s", event, refus)
             return False
         attente = voix.REGLES.attente_avant()
         if attente > 0:
             await asyncio.sleep(attente)
-            if voix.REGLES.refus(event, t_demande, voix_occupee=(self._capturing and not repere) or self._player is not None):
+            if voix.REGLES.refus(event, t_demande, voix_occupee=(self._capturing and not repere) or self._parle()):
                 return False
         if english():
             # Friday : le cache vocal est en français → la même réplique, traduite (traduction gardée), dite en direct en anglais.
@@ -817,6 +831,17 @@ class DesktopAgent:
         self.bridge.emit({"t": "mic", "ok": True})
         self._lancer_gestes()
         logger.info("Jarvis bureau prêt · voix Pipecat (service à part)")
+
+    async def _au_pc(self, flux: Any) -> None:
+        """Des messages qui arrivent au fil de l'eau, montrés à l'écran du PC sans détourner un tour de la tablette."""
+        from jarvis_core.socle.util import ui_hook as _uh
+
+        async for genre, donnees in flux:
+            avant, self.bridge.cible = self.bridge.cible, ""
+            try:
+                _uh.show(genre, **donnees)
+            finally:
+                self.bridge.cible = avant
 
     async def on_command(self, cmd: str) -> None:
         if self._voix_pipecat is not None and await self._voix_pipecat.commande_orbe(cmd):
@@ -926,12 +951,34 @@ class DesktopAgent:
             for f in parties:
                 logger.info("interface · fenêtre disparue : %s « %s » (affichée %s s)", f.get("type"), str(f.get("titre"))[:40], f.get("age_s"))
         elif verb == "graphe":                   # la vue graphe du PC : son état, une carte déplacée ou ouverte
+            if arg.split(" ")[0] == "controle":  # le check système : la roue de cette vue, au fil de l'eau
+                from jarvis_core.modules.corps.soi import controle
+
+                asyncio.ensure_future(self._au_pc(controle.flux(arg.partition(" ")[2])))
+                return
+            if arg.split(" ")[0] == "monde":     # la constellation : ce qu'une source contient (lecture seule)
+                from jarvis_core.modules.corps.interface import mondes
+
+                asyncio.ensure_future(self._au_pc(mondes.flux(arg.partition(" ")[2])))
+                return
             from jarvis_core.modules.memoire.graphe import graphe_tools
 
             from jarvis_core.socle.util import ui_hook as _uh
 
             messages = await graphe_tools.commande(arg)
             avant, self.bridge.cible = self.bridge.cible, ""   # au PC, sans détourner un tour de la tablette
+            try:
+                for genre, donnees in messages:
+                    _uh.show(genre, **donnees)
+            finally:
+                self.bridge.cible = avant
+        elif verb == "veille":                  # la vue Veille du PC : son état, ou une menace marquée traitée
+            from jarvis_core.modules.monde.veille import veille_tools
+
+            from jarvis_core.socle.util import ui_hook as _uh
+
+            messages = await veille_tools.commande(arg)
+            avant, self.bridge.cible = self.bridge.cible, ""
             try:
                 for genre, donnees in messages:
                     _uh.show(genre, **donnees)
@@ -1174,6 +1221,7 @@ class DesktopAgent:
             coupe = self._consigne_coupure()
             if coupe:
                 hint = f"{hint} {coupe}".strip()
+        self._tour_interne = silent
         self._turn = asyncio.ensure_future(self._chat(text, silent, hint))
 
     # ── ce qui a été entendu avant une coupure (doc Voice : conversation.item.truncate) ─────────────────────
@@ -1258,7 +1306,7 @@ class DesktopAgent:
 
         if not BRIEF_FIXES or self.loop is None or not presentation.tour_running():
             return
-        if self._thinking() or self._player is not None or self._capturing or self._media_playing:
+        if self._thinking() or self._parle() or self._capturing or self._media_playing:
             return                                    # il parle ou réfléchit déjà : la boucle normale reprendra
         logger.info("brief · réveil sans demande : l'étape reprend")
         presentation.tour_pause()
@@ -1274,7 +1322,7 @@ class DesktopAgent:
             if self.loop is not None:
                 self.loop.call_later(1.0, self._tour_step)    # on attend le signe de la main
             return
-        if self._capturing or self._thinking() or self._player is not None:
+        if self._capturing or self._thinking() or self._parle():
             # occupé (il écoute encore après « reprends », il finit une phrase) : on réessaie, une seule relance à la fois
             if self.loop is not None and not getattr(self, "_tour_retry", False):
                 self._tour_retry = True
@@ -1299,7 +1347,7 @@ class DesktopAgent:
 
         if not recette_tools.en_cours():
             return
-        if self._capturing or self._thinking() or self._player is not None:
+        if self._capturing or self._thinking() or self._parle():
             if self.loop is not None and not getattr(self, "_recette_retry", False):
                 self._recette_retry = True
 
@@ -1324,7 +1372,7 @@ class DesktopAgent:
             if self.loop is not None:
                 self.loop.call_later(reste + 0.3, self._seance_step)
             return
-        if self._capturing or self._thinking() or self._player is not None:
+        if self._capturing or self._thinking() or self._parle():
             if self.loop is not None and not getattr(self, "_seance_retry", False):
                 self._seance_retry = True
 
@@ -1357,7 +1405,7 @@ class DesktopAgent:
 
     def _nudge(self) -> None:
         self._nudge_h = None
-        if self._capturing or self._thinking() or self._player is not None or self._media_playing:
+        if self._capturing or self._thinking() or self._parle() or self._media_playing:
             return
         self._nudges = getattr(self, "_nudges", 0) + 1
         logger.info("relance n°%d (pas de réponse)", self._nudges)
@@ -1426,12 +1474,13 @@ class DesktopAgent:
         watchdog = asyncio.ensure_future(self._still_working(silent))
         from ..boucle import parole_anticipee as phrases
 
-        phrases.courante = self._parole_anticipee(silent)
+        parole = self._parole_anticipee(silent)
+        phrases.poser(parole)
         try:
             await self.orch.handle_user_chat(self.sink, f"{hint} {text}" if hint else text)
         except asyncio.CancelledError:
-            if phrases.courante is not None:
-                phrases.courante.arreter()
+            if parole is not None:
+                parole.arreter()
             self._fin_telephone("Interrompu : quelqu'un vient de parler à Jarvis à la maison. Réessaie dans un instant.")
             raise
         except Exception:  # noqa: BLE001
@@ -1443,9 +1492,9 @@ class DesktopAgent:
                 await self.say_cached("error_generic")      # « Une erreur est survenue. » plutôt qu'un silence
         finally:
             watchdog.cancel()
-            if phrases.courante is not None:
-                phrases.courante.arreter()
-            phrases.courante = None
+            if parole is not None:
+                parole.arreter()
+            phrases.retirer(parole)
             self._turn_t0 = 0.0
             self._protected.clear()
             if self._telephone is None:
@@ -1742,6 +1791,8 @@ class DesktopAgent:
 
     # ── sortie son ──────────────────────────────────────────────────────
     async def stop_speaking(self) -> None:
+        if self._dit_par_la_voix and not self._narrating:   # un commentaire d'attente finit : la réponse le suit
+            await self._voix_pipecat.se_taire()
         lec = getattr(self, "_lecteur", None)
         if lec is not None:
             lec.arreter()
@@ -1888,6 +1939,56 @@ class DesktopAgent:
             logger.info("voix en flux · premier son %.2f s · %s", lecteur.premier_son_s, flux.get("modele"))
         return lecteur.premier_son_s is not None or lecteur.arrete
 
+    async def _play_par_la_voix(self, ev: dict[str, Any], *, narration: bool) -> None:
+        """JARVIS_VOIX=pipecat : UNE SEULE bouche (22/12). Une réponse tapée, un brief, un commentaire sont dits par la voix à part, à la
+        suite de ce qu'elle dit déjà. Avant, le Core avait son propre lecteur : deux ou trois Jarvis parlaient ensemble, et le micro
+        prenait la voix du Core pour une demande (la voix à part ne connaît que l'écho de ce qu'ELLE a dit)."""
+        texte = str(ev.get("text") or (ev.get("flux") or {}).get("texte") or "").strip()
+        prise, gen = self._voix_pipecat, self._speech_gen
+        if not texte or (narration and not self._thinking()):
+            return
+        async with self._play_lock:
+            interne = self._tour_interne and not narration
+            for _ in range(1200 if interne else 200):   # un brief attend la fin de la conversation (2 min), une réponse tapée celle de la phrase
+                if gen != self._speech_gen or (narration and not self._thinking()):
+                    return
+                if not (prise.occupee if interne else prise.etat_voix in ("thinking", "speaking")):
+                    break
+                await asyncio.sleep(0.1)
+            else:
+                if interne:
+                    await self._notify(texte)
+                    return
+            self._ecoute(ecoute.VoixDebut(time.monotonic(), texte, narration))
+            if gen != self._speech_gen:
+                return
+            self._speaking_text, self._narrating, self._dit_par_la_voix = texte, narration, True
+            self._recent_said.append((time.monotonic(), texte))
+            voixlog.log("speak_start", gen=gen, chars=len(texte), voix="pipecat", narration=narration, brief=_tour_on())
+            entier = False
+            try:
+                entier = await prise.dire_jusqu_au_bout(texte)
+            finally:
+                self._narrating = self._dit_par_la_voix = False
+                voixlog.log("speak_end", gen=gen, voix="pipecat", cut=not entier)
+                self._ecoute(ecoute.VoixFin(time.monotonic(), narration, tour_en_cours=self._thinking()))
+            if narration:
+                if self._thinking() and prise.etat_voix != "speaking":
+                    self.bridge.state("thinking")
+            elif self._dictate_next:
+                await self._activer("dictee")
+            elif entier and gen == self._speech_gen:
+                self._arm_nudge()
+                self._arm_tour()                     # la fenêtre de suite, c'est la voix à part qui la tient
+            elif _tour_on():
+                asyncio.ensure_future(self._reprendre_le_brief())
+
+    async def _reprendre_le_brief(self) -> None:
+        """Coupé pendant le brief : on répond d'abord ; la conversation finie, l'étape reprend (sauf « stop », qui l'a mis en pause)."""
+        while self._busy():
+            await asyncio.sleep(1)
+        self._tour_rescue()
+
     async def _play(self, ev: dict[str, Any], *, narration: bool = False, repere: bool = False) -> None:
         """Joue une phrase. `repere` : l'accusé du réveil (« Oui ? ») pendant l'écoute — hors machine à états (ni
         `speaking`, ni fenêtre de suite à la fin), comme le carillon de Cindy."""
@@ -1898,6 +1999,9 @@ class DesktopAgent:
             return
         if not repere and getattr(self, "_origine", "") == "tablette" and await self._jouer_sur_tablette(ev):
             return                                   # tour de la tablette : la voix est sortie là-bas
+        if self._voix_pipecat is not None and self._voix_pipecat.connectee:
+            await self._play_par_la_voix(ev, narration=narration)
+            return
         flux = ev.get("flux") if not ev.get("audio_b64") else None      # voix en flux continu (boucle/synthese_flux.py)
         wav = base64.b64decode(ev["audio_b64"]) if not flux else b""
         uid = ev.get("utterance_id")
@@ -2775,7 +2879,7 @@ class DesktopAgent:
             self._voice_speaker = False
             return ""
         if who.status == "connu" and personas.find_person(who.name):
-            personas.set_speaker(who.name)
+            personas.set_speaker(who.name, par_voix=True)
             self._voice_speaker = True                 # posé par la voix : il ne vaut que tant que la voix le confirme
         elif getattr(self, "_voice_speaker", False):
             personas.set_speaker(None)                 # voix incertaine : on n'hérite pas du locuteur reconnu avant

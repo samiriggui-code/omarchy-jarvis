@@ -1,0 +1,58 @@
+{
+ "cle": "informatique",
+ "nom": "L'informatique, comment ça marche",
+ "persona": "scientifique",
+ "etapes": [
+  {
+   "titre": "Dans l'ordinateur",
+   "objectif": "nommer le processeur, la mémoire, le disque et dire à quoi ils servent",
+   "activite": "regarder le ProDesk démonté dans l'interface de Jarvis"
+  },
+  {
+   "titre": "Zéro et un",
+   "objectif": "comprendre qu'un ordinateur compte avec deux chiffres",
+   "activite": "écrire son âge avec des cartes 0 et 1"
+  },
+  {
+   "titre": "Un algorithme",
+   "objectif": "donner des ordres précis, dans l'ordre",
+   "activite": "guider papa pour faire une tartine, mot à mot"
+  },
+  {
+   "titre": "Une boucle",
+   "objectif": "répéter sans réécrire",
+   "activite": "une danse écrite comme un programme"
+  },
+  {
+   "titre": "Si… alors…",
+   "objectif": "faire un choix dans un programme",
+   "activite": "inventer les règles d'un jeu"
+  },
+  {
+   "titre": "Mon premier programme",
+   "objectif": "assembler des blocs pour animer un personnage",
+   "activite": "un petit projet avec Scratch, à deux"
+  },
+  {
+   "titre": "Une variable",
+   "objectif": "garder un score",
+   "activite": "ajouter un score à son jeu"
+  },
+  {
+   "titre": "Internet",
+   "objectif": "expliquer comment un message voyage",
+   "activite": "jouer les paquets qui se croisent dans la maison"
+  },
+  {
+   "titre": "Mots de passe et prudence",
+   "objectif": "fabriquer une phrase secrète solide, savoir quoi ne pas donner",
+   "activite": "trouver la faille dans trois mots de passe inventés"
+  },
+  {
+   "titre": "Ma première page web",
+   "objectif": "changer un titre et une couleur",
+   "activite": "une page sur son animal préféré, avec Jarvis"
+  }
+ ],
+ "regle": "manipuler avant d'expliquer ; un vrai essai à chaque étape ; adapter les mots à sa classe"
+}

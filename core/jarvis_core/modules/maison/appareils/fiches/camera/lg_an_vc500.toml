@@ -1,0 +1,27 @@
+id = "lg_an_vc500"
+nom = "LG AN-VC500"
+fabricant = "LG"
+famille = "camera"
+categorie = "securite"
+generique = false
+annee = 2013
+photo = "lg_an_vc500"
+resume = "Caméra de visioconférence LG en USB : les yeux et l'un des micros de Jarvis."
+
+[pilotage]
+niveau = "pilotable"
+voies = ["USB, branchée au PC de Jarvis"]
+note = "Jarvis s'en sert pour regarder quand on le lui demande et pour reconnaître les visages."
+
+[[action]]
+cle = "regarder"
+libelle = "Que vois-tu ?"
+groupe = "Caméra"
+icone = "camera"
+voie = "jarvis"
+demande = "qu'est-ce que tu vois avec ta caméra ?"
+
+[caracteristiques]
+"Image" = "1080p"
+"Son" = "micros intégrés"
+"Branchement" = "USB"

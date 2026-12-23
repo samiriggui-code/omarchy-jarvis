@@ -1,11 +1,12 @@
 """Côté voix : qui parle ? Le son de l'énoncé en cours, et l'identification par voice/speaker_id.py.
 
 La même interface que la boucle classique (`SpeakerIdentifier.identify(pcm) → Verdict`, profils de
-JARVIS_SPEAKER_DIR), avec un seul moteur : ECAPA-TDNN de SpeechBrain (speechbrain/spkrec-ecapa-voxceleb, Apache 2.0,
-décision du plan « Jarvis structuré »). Le moteur ONNX (exports WeSpeaker / 3D-Speaker) n'est jamais chargé ici.
+JARVIS_SPEAKER_DIR), et le même moteur : celui de JARVIS_SPEAKER_BACKEND (défaut « auto » : le modèle ONNX local
+d'abord, puis SpeechBrain). Le plan « Jarvis structuré » imposait ECAPA de SpeechBrain, absent de l'environnement de la
+voix (torch) : la fonction est restée inactive jusqu'au 20/12, alors que les profils du foyer sont enrôlés en ONNX.
 
-Désactivé par défaut (JARVIS_SPEAKER_ID=1 pour l'activer). Sans SpeechBrain installé, ou sans profil humain enrôlé
-avec ce moteur, la fonction reste inactive : chaque phrase passe, verdict « inactif », comme aujourd'hui.
+Désactivé par défaut (JARVIS_SPEAKER_ID=1 pour l'activer). Sans moteur, ou sans profil humain enrôlé avec ce moteur,
+la fonction reste inactive : chaque phrase passe, verdict « inactif », comme avant.
 """
 
 from __future__ import annotations
@@ -16,7 +17,6 @@ from typing import Any
 logger = logging.getLogger("jarvis.boucle.pipecat")
 
 TAUX = 16000
-MOTEUR = "speechbrain"
 
 
 class Enonce:
@@ -66,18 +66,18 @@ def actif() -> bool:
 
 
 def charger() -> Any | None:
-    """L'identifiant prêt (ECAPA de SpeechBrain), ou None : fonction coupée, SpeechBrain absent, aucun humain enrôlé."""
+    """L'identifiant prêt, ou None : fonction coupée, aucun moteur, aucun humain enrôlé avec ce moteur."""
     from jarvis_core.voice import speaker_id
 
     if not speaker_id.enabled():
         return None
-    moteur = speaker_id.load_embedder(MOTEUR)
+    moteur = speaker_id.load_embedder()
     if moteur is None:
-        logger.warning("qui parle : SpeechBrain indisponible dans l'environnement de la voix, fonction inactive")
+        logger.warning("qui parle : aucun moteur d'empreinte dans l'environnement de la voix, fonction inactive")
         return None
     ident = speaker_id.SpeakerIdentifier(moteur, speaker_id.ProfileStore().load())
     if not ident.active:
-        logger.warning("qui parle : aucun membre du foyer enrôlé avec ECAPA (à réenrôler), fonction inactive")
+        logger.warning("qui parle : aucun membre du foyer enrôlé avec ce moteur (à réenrôler), fonction inactive")
         return None
     return ident
 

@@ -100,8 +100,16 @@ def test_avatar_absent_tolere(tmp_path: Path) -> None:
 
 def test_equipes() -> None:
     b = C.charger()
-    assert {k: set(v.membres) for k, v in b.equipes.items()} == EQUIPES
+    assert {k: set(v.membres) for k, v in b.equipes.items() if v.membres} == EQUIPES
     assert all(eq.coordinateur == C.COORDINATEUR for eq in b.equipes.values())
+
+
+def test_equipe_education() -> None:
+    """Des personnages, pas des experts : Ève mène, Jarvis coordonne."""
+    b = C.charger()
+    q = b.equipes["education"]
+    assert b.erreurs == [] and q.membres == () and q.pilote == "eve" and q.coordinateur == C.COORDINATEUR
+    assert len(q.personnages) == 11 and all((C.PERSONNAGES / p / "fiche.json").is_file() for p in q.personnages)
 
 
 def test_routines_d_exemple_desactivees() -> None:

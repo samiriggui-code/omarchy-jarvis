@@ -35,6 +35,10 @@ gi.require_version("GtkLayerShell", "0.1")
 gi.require_version("WebKit2", "4.1")
 from gi.repository import GLib, Gtk, GtkLayerShell, WebKit2  # noqa: E402
 
+import espace_dispositions  # noqa: E402
+import espace_ecrans  # noqa: E402
+import hypr_ipc  # noqa: E402
+
 OUT = Path(__file__).resolve().parent / "out"
 # Sentinelle 3D de l'écran de démarrage : usage privé, hors dépôt (voir SentinelleGLB.tsx).
 ASSETS_PRIVES = Path(os.environ.get("JARVIS_ASSETS_PRIVES", Path.home() / "Projects/jarvis-assets/sentinelle"))
@@ -46,6 +50,9 @@ FADE_MS = 450
 CHIEN_PAS_S = 5      # chien de garde : un aller-retour JS toutes les 5 s
 CHIEN_S = 15         # sans réponse depuis 15 s (interface affichée) : la page est figée, on la relance
 CHIEN_IMAGES_S = 10  # page vivante mais AUCUNE image dessinée depuis 10 s (interface affichée) : affichage figé, on relance
+# Plafond (19/12) : le 18/12, 2 113 rechargements « affichage figé » en 13 h (un toutes les ~17 s). Au-delà de
+# CHIEN_PLAFOND rechargements pour un affichage figé en 10 min, on n'en refait plus : on l'écrit une fois et on attend.
+CHIEN_PLAFOND = 6
 
 
 PONT_PORT = int(os.environ.get("JARVIS_UI_WS_PORT", "8767"))
@@ -150,10 +157,9 @@ def nom_appli(cls: str) -> str:
 def bureaux(n: int = 5) -> dict:
     """Bureaux 1..n d'Omarchy et les applis qui y tournent (NOMS d'applis seulement : jamais de titre de fenêtre,
     qui peut contenir un nom de fichier ou une adresse — mode tournage)."""
-    try:
-        clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=2).stdout or "[]")
-        actif = json.loads(subprocess.run(["hyprctl", "activeworkspace", "-j"], capture_output=True, text=True, timeout=2).stdout or "{}")
-    except Exception:  # noqa: BLE001
+    # Lot 2 (19/12) : par le socket de Hyprland (0,1 ms) au lieu de deux hyprctl (~7 ms chacun), toutes les 3 s.
+    clients, actif = hypr_ipc.json_("clients", None, 2), hypr_ipc.json_("activeworkspace", None, 2)
+    if not isinstance(clients, list) or not isinstance(actif, dict):
         return {"actif": 0, "bureaux": []}
     out = []
     for i in range(1, n + 1):
@@ -358,18 +364,29 @@ class Overlay:
                 self.chien_envoi = None
             self._pouls(images)
 
-        self.web.evaluate_javascript("window.__jarvisImages|0", -1, None, None, None, retour)
+        # -1 : le moteur dit la page cachée (fenêtre recouverte, autre bureau) — il ne dessine plus, ce n'est pas figé.
+        self.web.evaluate_javascript("document.visibilityState==='hidden'?-1:(window.__jarvisImages|0)",
+                                     -1, None, None, None, retour)
         return True
 
     def _pouls(self, images: int | None) -> None:
         """Page vivante : ses images avancent-elles ? Affichée depuis assez longtemps et compteur immobile → relance."""
         now = time.monotonic()
-        if images is None or not self.visible or images != self.images_vu:
+        if images is None or images < 0 or not self.visible or images != self.images_vu:
             self.images_vu, self.images_t = images, now
             return
         if now - max(self.images_t, self.affichee_t) >= CHIEN_IMAGES_S:
             self.images_vu, self.images_t = None, now
-            self._relancer(f"affichage figé (aucune image depuis {CHIEN_IMAGES_S} s, page vivante)")
+            self.figes = [t for t in getattr(self, "figes", []) if now - t < 600]
+            if len(self.figes) >= CHIEN_PLAFOND:
+                if not getattr(self, "plafond_dit", False):
+                    self.plafond_dit = True
+                    print(f"[chien] affichage figé (compteur {images}) : plafond de {CHIEN_PLAFOND} rechargements en "
+                          "10 min atteint, plus de rechargement pour ce motif", file=sys.stderr, flush=True)
+                return
+            self.plafond_dit = False
+            self.figes.append(now)
+            self._relancer(f"affichage figé (aucune image depuis {CHIEN_IMAGES_S} s, page vivante, compteur {images})")
 
     def _on_page_msg(self, _ucm, res) -> None:
         # WebKit2 4.1 : JavascriptResult ; versions récentes : JSCValue direct.
@@ -396,8 +413,10 @@ class Overlay:
             # Icône d'un bureau : l'interface s'efface et on arrive directement sur ce bureau (sans passer par Jarvis).
             n = int(msg[3:])
             self.close()
-            subprocess.Popen(["hyprctl", "dispatch", f'hl.dsp.focus({{ workspace = "{n}" }})'],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            hypr_ipc.dispatch(f'hl.dsp.focus({{ workspace = "{n}" }})')
+        elif msg.startswith("espace:"):   # espaces de travail (Lot 3) : lister, enregistrer, rappeler, supprimer
+            self.last_touch = time.monotonic()
+            self._espace_message(msg[7:])
         elif msg.startswith("etat:"):     # état de l'interface (fenêtres affichées), tenu par la page : relayé au Core
             self._tell("uistate " + msg[5:].replace("\n", " ")[:20000])
         elif msg.startswith("tvretry:"):   # fenêtre de vérification télé : « Réessayer » (le Core relance et revérifie)
@@ -409,6 +428,9 @@ class Overlay:
         elif msg.startswith("graphe:"):   # la vue graphe : demander l'état, une carte déplacée ou ouverte
             self.last_touch = time.monotonic()
             self._tell("graphe " + " ".join(msg[7:].split())[:300])
+        elif msg.startswith("veille:"):   # la vue Veille : demander l'état, ou marquer une menace traitée
+            self.last_touch = time.monotonic()
+            self._tell("veille " + " ".join(msg[7:].split())[:300])
         elif msg == "kbd:off":
             self._kbd(False)
         elif msg.startswith("pw:"):   # « pw:<id> <base64> » : transmis tel quel au Core (jamais journalisé ici)
@@ -451,6 +473,7 @@ class Overlay:
                  "requestAnimationFrame(()=>document.body.style.opacity=1)")
         self.win.show_all()
         self._trous_placer()
+        self._ecrans_publier(force=True)
         self._tell("ui on")  # l'orbe flottante s'efface
 
     def _kbd(self, on: bool, ttl: int = 180) -> None:
@@ -482,11 +505,7 @@ class Overlay:
     # y passent (région d'entrée de la surcouche percée au même endroit).
     @staticmethod
     def _stream_fenetre() -> str | None:
-        try:
-            clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=3).stdout)
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            return None
-        for c in clients:
+        for c in hypr_ipc.json_("clients", []) or []:
             try:
                 cmd = Path(f"/proc/{int(c.get('pid') or 0)}/cmdline").read_bytes()
             except OSError:
@@ -548,12 +567,10 @@ class Overlay:
         if not a:
             return
         if trou:
-            try:
-                mon = next(m for m in json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True,
-                                                                text=True, timeout=3).stdout) if m.get("focused"))
-                ox, oy = int(mon["x"]), int(mon["y"])
-            except (OSError, ValueError, StopIteration, subprocess.TimeoutExpired):
-                ox = oy = 0
+            # Lot 1 (19/12) : l'écran OÙ EST l'interface (sous Chromium, celui de sa fenêtre), pas l'écran actif — avec
+            # deux écrans, l'appli partait sur l'autre si la souris y était.
+            ecran = espace_ecrans.ecran_de(self._adresse_hud())
+            ox, oy = (ecran["x"], ecran["y"]) if ecran else (0, 0)
             x, y, l, h = trou
             cmds = [f'hl.dsp.window.float({{ window = "address:{a}", action = "enable" }})',
                     *([] if self._epinglee(a) else [f'hl.dsp.window.pin({{ window = "address:{a}" }})']),   # sur tous les bureaux
@@ -562,12 +579,102 @@ class Overlay:
         else:   # pas de place visible : hors de l'écran (elle continue, invisible, le temps d'y revenir)
             cmds = [f'hl.dsp.window.move({{ window = "address:{a}", x = -6000, y = 0, exact = true }})']
         print(f"fenêtre {cle} posée : {trou}", file=sys.stderr, flush=True)
-        for c in cmds:
-            subprocess.run(["hyprctl", "dispatch", c], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        hypr_ipc.dispatch(*cmds)
         if trou and self.chromium:
             self.vue.placer_devant(a)          # sous Chromium, l'appli passe DEVANT l'interface (pas de trou percé)
         if trou and cle != "streaming":
             GLib.timeout_add(450, lambda: (self._verifier_taille(cle, a), False)[1])
+
+    # ── Écrans (Lot 1, 19/12) ────────────────────────────────────────────────────────────────────────────────────────
+    def _adresse_hud(self) -> str | None:
+        """La fenêtre Hyprland de l'interface (Chromium) ; None sous WebKit (couche Wayland, sur l'écran actif)."""
+        return self.vue._adresse() if self.chromium else None
+
+    def _ecrans_publier(self, force: bool = False) -> bool:
+        """La page reçoit les écrans (`jarvis-ecrans`) à l'affichage et à chaque changement d'écran ; rien si identique."""
+        liste = espace_ecrans.ecrans()
+        hud = espace_ecrans.ecran_de(self._adresse_hud(), liste)
+        detail = json.dumps({"ecrans": liste, "hud": hud["nom"] if hud else None}, ensure_ascii=False)
+        if force or detail != getattr(self, "_ecrans_dit", None):
+            self._ecrans_dit = detail
+            self._js("window.dispatchEvent(new CustomEvent('jarvis-ecrans',{detail:" + detail + "}))")
+            print(f"[ecrans] {len(liste)} écran(s), interface sur {hud['nom'] if hud else '?'}", file=sys.stderr, flush=True)
+        return False
+
+    # ── Espaces de travail (Lot 3, 19/12) ────────────────────────────────────────────────────────────────────────────
+    # « espace:liste », « espace:enregistrer:<nom> », « espace:rappeler:<id> », « espace:supprimer:<id> » ; la page reçoit
+    # `jarvis-espaces` {espaces:[{id,nom,applis:[{nom,bureau,ouverte}]}], message}. Rien ne se lance : une appli fermée reste fermée.
+    espaces = espace_dispositions.Magasin()
+
+    def _espace_ignorer(self) -> set[str]:
+        """L'interface elle-même et les applis posées dans ses panneaux ne font pas partie du bureau."""
+        return {a for a in (self._adresse_hud(), *getattr(self, "trous", {})) if a}
+
+    def _espace_message(self, corps: str) -> None:
+        op, _, valeur = corps.partition(":")
+        message = ""
+        if op == "enregistrer":
+            pe = getattr(self.vue, "plein_ecran", None) if self.chromium else None
+            try:
+                self.espaces.enregistrer(valeur, espace_dispositions.relever(
+                    hypr_ipc.json_("clients", []) or [], espace_ecrans.ecrans(), self._espace_ignorer(), {pe[0]: pe[1]} if pe else None))
+                message = "Espace enregistré"
+            except ValueError as exc:
+                message = str(exc)
+            except OSError as exc:
+                print(f"[espaces] écriture impossible : {exc!r}", file=sys.stderr, flush=True)
+                message = "Enregistrement impossible"
+        elif op == "rappeler":
+            if d := self.espaces.lire(valeur):
+                # L'interface s'efface d'abord (elle tient le plein écran du bureau), puis les applis se replacent.
+                self.close()
+                GLib.timeout_add(FADE_MS + 150, self._espace_rappeler, d["fenetres"])
+                return
+            message = "Espace introuvable"
+        elif op == "supprimer":
+            message = "Espace supprimé" if self.espaces.supprimer(valeur) else "Espace introuvable"
+        elif op != "liste":
+            return
+        self._espaces_publier(message)
+
+    def _espace_commandes(self, fenetres: list[dict], clients: list[dict], ecrans: list[dict]) -> tuple[list[str], int, list[str]]:
+        bureaux_ = {int(b.get("id") or 0): b.get("monitorID") for b in hypr_ipc.json_("workspaces", []) or []}
+        return espace_dispositions.commandes(fenetres, clients, ecrans, bureaux_, self._espace_ignorer())
+
+    def _espace_rappeler(self, fenetres: list[dict]) -> bool:
+        if self.visible:                      # rouverte entre-temps : on ne bouge rien sous elle
+            return False
+        cmds, n, absentes = self._espace_commandes(fenetres, hypr_ipc.json_("clients", []) or [], espace_ecrans.ecrans())
+        hypr_ipc.dispatch(*cmds)
+        print(f"[espaces] rappel : {n} appli(s) en place, {len(absentes)} fermée(s), {len(cmds)} commande(s)", file=sys.stderr, flush=True)
+        return False
+
+    def _espaces_publier(self, message: str = "") -> None:
+        clients = hypr_ipc.json_("clients", []) or []
+        detail = {"message": message, "espaces": [
+            {"id": d["id"], "nom": d["nom"], "applis": [
+                {"nom": nom_appli(f["classe"]), "bureau": f["bureau"], "ouverte": ouverte}
+                for f, ouverte in espace_dispositions.ouvertes(d["fenetres"], clients, self._espace_ignorer())]}
+            for d in self.espaces.liste()]}
+        self._js("window.dispatchEvent(new CustomEvent('jarvis-espaces',{detail:" + json.dumps(detail, ensure_ascii=False) + "}))")
+
+    def _hypr_evenement(self, nom: str, donnees: str) -> None:
+        """Fil d'écoute Hyprland → fil GTK."""
+        if nom in espace_ecrans.EVENEMENTS:
+            GLib.idle_add(self._ecrans_publier)
+        elif nom == "closewindow":            # Lot 2 : « closewindow>>55d1f0a2b3c0 » (adresse sans 0x)
+            GLib.idle_add(self._appli_fermee, "0x" + donnees.strip().lower().removeprefix("0x"))
+
+    def _appli_fermee(self, a: str) -> bool:
+        """Une appli posée dans un panneau s'est fermée d'elle-même (Lot 2, 19/12) : on retire sa place et la page ferme
+        le panneau (avant, le cadre restait vide). Le streaming garde son chemin (_stream_fermer)."""
+        if a in getattr(self, "trous", {}):
+            self.trous.pop(a, None)
+            self._region()
+            print(f"fenêtre {a} fermée par l'appli : panneau retiré", file=sys.stderr, flush=True)
+            self._js("window.dispatchEvent(new CustomEvent('jarvis-fenetre-native',{detail:"
+                     + json.dumps({"adresse": a, "evt": "fermee"}) + "}))")
+        return False
 
     def _verifier_taille(self, cle: str, a: str) -> None:
         """Une appli qui refuse d'être plus petite (taille minimale) déborderait du panneau : la page reçoit ses
@@ -575,10 +682,8 @@ class Overlay:
         trou = getattr(self, "trous", {}).get(cle)
         if not trou:
             return
-        try:
-            w = next(c for c in json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True,
-                                                          timeout=3).stdout) if c.get("address") == a)
-        except (OSError, ValueError, StopIteration, subprocess.TimeoutExpired):
+        w = next((c for c in hypr_ipc.json_("clients", []) or [] if c.get("address") == a), None)
+        if w is None:
             return
         lw, lh = w.get("size", [0, 0])
         if lw > trou[2] + 4 or lh > trou[3] + 4:
@@ -602,26 +707,19 @@ class Overlay:
 
     def _appli_rendre(self, a: str) -> None:
         """Panneau fermé : l'appli n'est pas tuée, elle retourne sur le bureau (décrochée, rangée dans la mosaïque)."""
-        for c in (f'hl.dsp.window.pin({{ window = "address:{a}" }})' if self._epinglee(a) else "",
-                  f'hl.dsp.window.float({{ window = "address:{a}", action = "disable" }})'):
-            if c:
-                subprocess.run(["hyprctl", "dispatch", c], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        hypr_ipc.dispatch(*[c for c in (f'hl.dsp.window.pin({{ window = "address:{a}" }})' if self._epinglee(a) else "",
+                                         f'hl.dsp.window.float({{ window = "address:{a}", action = "disable" }})') if c])
 
     @staticmethod
     def _epinglee(a: str) -> bool:
-        try:
-            clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=3).stdout)
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            return False
-        return any(c.get("address") == a and c.get("pinned") for c in clients)
+        return any(c.get("address") == a and c.get("pinned") for c in hypr_ipc.json_("clients", []) or [])
 
     def _stream_fermer(self) -> None:
         if hasattr(self, "trous"):
             self.trous.pop("streaming", None)
         self._region()
         if a := self._stream_fenetre():
-            subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.close({{ window = "address:{a}" }})'],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+            hypr_ipc.dispatch(f'hl.dsp.window.close({{ window = "address:{a}" }})')
 
     def close(self) -> None:
         """Sortie demandée (mot, raccourci, bouton) : vidéos coupées, retour au bureau."""
@@ -738,6 +836,7 @@ def main() -> None:
         vue_chromium.fermer_si_ouvert()       # retour à WebKit : le Chromium du prototype ne reste pas ouvert
     ov = Overlay()
     threading.Thread(target=listen, args=(ov,), daemon=True).start()
+    hypr_ipc.Ecoute(ov._hypr_evenement).start()     # écrans branchés, retirés (Lot 1)
     if os.environ.get("JARVIS_UI_SHOW") == "1":  # test : affichage immédiat
         GLib.idle_add(ov.show)
     Gtk.main()

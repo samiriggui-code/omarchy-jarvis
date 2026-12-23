@@ -18,7 +18,7 @@ Le Core (`core/jarvis_core/`) est rangé en couches. Une couche n'importe que le
 ```
 socle                                         rien au-dessus (config, garde, registre, moteur, langue, util, erreurs)
   ← connexions                                un client par système extérieur, sans métier
-    ← modules · agents · automatisation · memoire · canaux     les capacités (se servent entre elles)
+    ← modules · agents · automatisation · memoire · canaux · greffons     les capacités (se servent entre elles)
       ← boucle · surfaces                     la voix, et ce que le Core expose (ports, routes, MCP)
 ```
 
@@ -61,6 +61,7 @@ Avant chaque commit : `make verifier`, `phase0` et `--lies` verts. Commits atomi
 | un nouvel outil pour le cerveau | `modules/<destination>/<module>/` : le code, `module.toml` (outil, risque, niveau), `setup(ctx)` dans `__init__.py` |
 | parler à un système extérieur | `connexions/<système>/` (`connexion.toml`, client sans métier) |
 | un serveur MCP d'ailleurs | `[[mcp.serveur]]` dans `~/.config/jarvis/jarvis.toml` (fiche : `connexions/mcp/catalogue.toml`) |
+| un greffon tiers (compétence ou MCP installable depuis Paramètres) | `greffons/catalogue.toml` |
 | un réglage | le schéma de `socle/config/config.py` (section, clé, variable `JARVIS_*`, défaut) ; jamais lire une variable non déclarée |
 | un secret | le trousseau (`socle/config/secrets.py`), par son NOM ; jamais dans jarvis.toml |
 | un expert, une personnalité, une équipe | `agents/experts/<id>/` (agent.toml, SOUL.md, skills/), `agents/personnalites/`, `agents/equipes/` |

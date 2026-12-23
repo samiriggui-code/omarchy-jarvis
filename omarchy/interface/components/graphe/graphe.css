@@ -1,29 +1,51 @@
 /* La vue graphe : verre sombre, comme le reste de l'interface. */
-.gr-carte { width: 250px; box-sizing: border-box; padding: 11px 14px 12px; border-radius: 14px; color: #e6f3fa; cursor: pointer;
+.gr-carte { box-sizing: border-box; padding: 13px 14px; border-radius: 16px; color: #e6f3fa; cursor: pointer;
   font-family: system-ui, sans-serif; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 13%, transparent), rgba(8, 14, 28, .74) 46%);
   border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
   box-shadow: 0 14px 38px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .07); transition: box-shadow .2s, border-color .2s; }
 .gr-flou .gr-carte { backdrop-filter: blur(14px) saturate(150%); }
-.gr-carte:hover, .selected .gr-carte { border-color: var(--c);
+.gr-carte:hover, .gr-choisie .gr-carte { border-color: var(--c);
   box-shadow: 0 0 26px color-mix(in srgb, var(--c) 36%, transparent), 0 14px 38px rgba(0, 0, 0, .5); }
-.gr-neuve { animation: grEntre .55s cubic-bezier(.2, .85, .25, 1) both; }
-@keyframes grEntre { from { opacity: 0; transform: scale(.88); } }
-.gr-entete { display: flex; align-items: center; gap: 8px; font: 10px ui-monospace, monospace; letter-spacing: .14em; color: rgba(230, 243, 250, .6); }
+/* Opacité seule : React Flow mesure les attaches des liens pendant l'entrée, une échelle les décalerait pour de bon. */
+.gr-neuve { animation: grEntre .55s ease-out both; }
+@keyframes grEntre { from { opacity: 0; } }
+.gr-entete { display: flex; align-items: center; gap: 8px; height: 26px; white-space: nowrap; font: 10px ui-monospace, monospace; letter-spacing: .14em; color: rgba(230, 243, 250, .6); }
 .gr-pastille { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: #fff;
   background: color-mix(in srgb, var(--c) 72%, #04070d); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 45%, transparent); }
 .gr-quand { margin-left: auto; letter-spacing: .04em; }
-.gr-titre { margin-top: 8px; font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2;
+.gr-entete + .gr-titre { margin-top: 8px; }
+.gr-titre { font-size: 14px; font-weight: 600; line-height: 19px; display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; }
-.gr-sous { margin-top: 3px; font-size: 12px; color: rgba(230, 243, 250, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gr-extrait { margin-top: 7px; font-size: 12px; line-height: 1.4; color: rgba(230, 243, 250, .74); display: -webkit-box; -webkit-line-clamp: 2;
+.gr-sous { margin-top: 3px; font-size: 12px; line-height: 17px; color: rgba(230, 243, 250, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-extrait { margin-top: 7px; font-size: 12px; line-height: 17px; color: rgba(230, 243, 250, .74); display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; }
 .gr-personne { display: flex; align-items: center; gap: 12px; }
-.gr-avatar { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; font: 600 15px system-ui, sans-serif; color: var(--c);
+.gr-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 600 14px system-ui, sans-serif; color: var(--c);
   background: color-mix(in srgb, var(--c) 16%, #04070d); border: 1.5px solid color-mix(in srgb, var(--c) 70%, transparent); }
 .gr-nom { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gr-contact { border-radius: 38px; }
-.gr-tache { border-left: 3px solid var(--c); }
-.gr-case { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 1.5px solid var(--c); border-radius: 4px; }
+.gr-projet .gr-avatar { border-radius: 11px; color: #fff; background: color-mix(in srgb, var(--c) 62%, #04070d); }
+.gr-avatar.gr-petit { width: 24px; height: 24px; border-width: 1px; font-size: 9.5px; }
+.gr-de { overflow: hidden; text-overflow: ellipsis; font: 600 12px system-ui, sans-serif; letter-spacing: 0; color: rgba(230, 243, 250, .86); }
+.gr-pied { display: flex; gap: 14px; margin-top: 10px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .08); font: 11.5px/16px system-ui, sans-serif; color: rgba(230, 243, 250, .78); }
+.gr-pied span { display: flex; align-items: center; gap: 5px; }
+.gr-ligne { display: flex; align-items: flex-start; gap: 11px; }
+.gr-fichier { display: grid; place-items: center; flex: none; width: 34px; height: 36px; border-radius: 8px; font: 700 10px system-ui, sans-serif; color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, #04070d); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+.gr-etat { padding: 2px 8px; border-radius: 10px; font: 11px system-ui, sans-serif; letter-spacing: 0; color: #f7d154; background: rgba(247, 209, 84, .14); }
+.gr-etat.gr-bien { color: #4ade9b; background: rgba(74, 222, 155, .14); }
+.gr-etat.gr-mal { color: #ff8f8f; background: rgba(255, 143, 143, .15); }
+.gr-espace-etat { margin-left: auto; color: rgba(230, 243, 250, .7); background: rgba(255, 255, 255, .08); }
+.gr-espace-ouvert { color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.gr-espace .gr-pied { align-items: center; }
+.gr-rappeler { margin-left: auto; padding: 4px 13px; border-radius: 14px; cursor: pointer; font: 600 11.5px/17px system-ui, sans-serif; color: #f2f5ff;
+  background: color-mix(in srgb, var(--c) 30%, #0a1424); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+.gr-rappeler:hover { background: color-mix(in srgb, var(--c) 50%, #0a1424); }
+.gr-fermee { border-style: dashed; }
+.gr-fermee .gr-sous { color: #ffb066; }
+.gr-nommer { display: flex; gap: 8px; }
+.gr-nommer input { width: 190px; box-sizing: border-box; padding: 6px 13px; border-radius: 18px; outline: none; font: 12.5px system-ui, sans-serif; color: #f2faff;
+  background: rgba(6, 10, 22, .85); border: 1px solid rgba(139, 155, 255, .6); }
+.gr-case { flex: none; width: 15px; height: 15px; margin-top: 2px; box-sizing: border-box; border: 1.5px solid var(--c); border-radius: 50%; }
 .gr-pile { box-shadow: 7px 7px 0 -1px rgba(14, 24, 44, .95), 7px 7px 0 0 color-mix(in srgb, var(--c) 40%, transparent), 0 14px 38px rgba(0, 0, 0, .5); }
 .gr-plier { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); min-width: 26px; height: 24px; padding: 0 7px; border-radius: 12px; cursor: pointer;
   font: 600 12px ui-monospace, monospace; color: var(--c); background: #0a1424; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
@@ -36,7 +58,12 @@
 .gr-voisine svg { flex: none; }
 .gr-voisine span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gr-voisine em { font-style: normal; font-size: 11px; color: rgba(230, 243, 250, .5); }
-.gr-vue .react-flow__handle { width: 7px; height: 7px; border: 0; background: var(--c); }
-.gr-vue .react-flow__edge-text { fill: #cfe6f2; font: 11px system-ui, sans-serif; }
-.gr-vue .react-flow__edge-textbg { fill: #0a1424; }
+.gr-vue .react-flow__handle { width: 6px; height: 6px; border: 0; opacity: 0; }
+.gr-lien .react-flow__edge-path { stroke: color-mix(in srgb, var(--c) 42%, #71869a); stroke-width: 1.3; opacity: .72; transition: opacity .2s; }
+.gr-lien circle { fill: var(--c); transition: opacity .2s; }
+.gr-lien-vif .react-flow__edge-path { stroke: var(--c); stroke-width: 1.8; opacity: 1; }
+.gr-lien-loin .react-flow__edge-path, .gr-lien-loin circle { opacity: .1; }
+.gr-relation { position: absolute; max-width: 96px; padding: 1px 6px; border-radius: 6px; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 11px/16px system-ui, sans-serif; color: rgba(207, 230, 242, .78); background: #0a1424; }
+.gr-relation-vive { color: #f2faff; }
 @media (prefers-reduced-motion: reduce) { .gr-neuve { animation: none; } }

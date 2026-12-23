@@ -305,6 +305,30 @@ async def monde(a: dict[str, Any]) -> dict[str, Any]:
     return _text(json.dumps(sortie, ensure_ascii=False))
 
 
-MONDE_TOOLS = [monde]
+@tool(
+    "monde_lire",
+    "Lire la situation du monde depuis hier en travail de fond, sans fenêtre : séismes forts (USGS), catastrophes orange "
+    "et rouges (GDACS), feux près de la maison (NASA FIRMS), chacun avec sa source et son heure. Une source dont `maj` est "
+    "vide n'a pas répondu : le dire au lieu de deviner. Lecture seule.",
+    {"type": "object", "properties": {}, "additionalProperties": False},
+)
+async def monde_lire(_: dict[str, Any]) -> dict[str, Any]:
+    from jarvis_core import osint
+
+    if not actif():
+        return _text("le module monde est coupé (JARVIS_MONDE=0)", error=True)
+    centre = osint.lieux.maison()
+    out, _panneaux = await asyncio.to_thread(resume, centre)
+    sortie: dict[str, Any] = {}
+    for nom, r in out.items():
+        c = _compact(r)                     # sans coordonnées : un feu « à 12 km » avec sa position situerait la maison
+        c["elements"] = [{k: v for k, v in e.items() if k not in ("lat", "lon")} for e in c["elements"]]
+        sortie[nom] = c
+    if centre is None:
+        sortie["note"] = "feux près de la maison non cherchés : position de la maison non réglée"
+    return _text(json.dumps(sortie, ensure_ascii=False))
+
+
+MONDE_TOOLS = [monde, monde_lire]
 
 __all__ = ["COUCHES", "MONDE_TOOLS", "actif", "pour_le_brief", "resume", "resume_salle", "situation"]

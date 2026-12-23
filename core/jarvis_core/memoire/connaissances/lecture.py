@@ -215,7 +215,15 @@ def _langues() -> str:
     return "+".join(x for x in ("fra", "eng") if x in dispo) or "eng"
 
 
-def _tesseract(chemin: Path) -> list[tuple[int, str]]:
+def ocr_local(chemin: Path, premiere: int, derniere: int) -> list[tuple[int, str]]:
+    """Les pages `premiere` à `derniere` d'un PDF scanné, lues par tesseract sur cette machine seulement : jamais
+    Mistral (payant, et le document ne quitte pas la maison). `Refus` si tesseract ou pdftoppm manque."""
+    if not shutil.which("tesseract"):
+        raise Refus("tesseract n'est pas installé : pas d'OCR local")
+    return _tesseract(chemin, premiere, derniere)
+
+
+def _tesseract(chemin: Path, premiere: int | None = None, derniere: int | None = None) -> list[tuple[int, str]]:
     langues = _langues()
 
     def lire(image: Path) -> str:
@@ -236,7 +244,9 @@ def _tesseract(chemin: Path) -> list[tuple[int, str]]:
         raise Refus("PDF scanné : pdftoppm (poppler) manque pour le lire avec tesseract")
     with tempfile.TemporaryDirectory(prefix="jarvis-ocr-") as d:
         r = subprocess.run(
-            ["pdftoppm", "-r", "200", "-png", str(chemin), f"{d}/p"],
+            ["pdftoppm", "-r", "200", "-png",
+             *(["-f", str(premiere)] if premiere else []), *(["-l", str(derniere)] if derniere else []),
+             str(chemin), f"{d}/p"],
             capture_output=True,
             timeout=_OCR_DELAI_S * 4,
             check=False,
@@ -244,4 +254,4 @@ def _tesseract(chemin: Path) -> list[tuple[int, str]]:
         if r.returncode != 0:
             raise Refus("PDF scanné illisible par pdftoppm")
         images = sorted(Path(d).glob("p-*.png"), key=lambda p: int(p.stem.rsplit("-", 1)[1]))
-        return [(i + 1, lire(img)) for i, img in enumerate(images)]
+        return [(int(img.stem.rsplit("-", 1)[1]), lire(img)) for img in images]     # le numéro vient de pdftoppm

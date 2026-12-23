@@ -1,0 +1,10 @@
+/* Jarvis au travail : la toile de lumière et les mots sous chaque forme. */
+.dp { position: absolute; inset: 0; z-index: 11; pointer-events: none; } .dp > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dp-mots { position: absolute; left: 0; top: 0; width: 0; color: #e6f3fa; } .dp-mots > * { position: relative; left: -160px; width: 320px; margin: 0; text-align: center; text-shadow: 0 0 8px #060b18, 0 0 18px #060b18, 0 1px 3px #000; }
+.dp-mots h3 { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 25px; font-weight: 600; line-height: 1.1; color: #fff; } .dp-mots h3 i { font-style: normal; font-size: 16px; font-weight: 600; color: var(--c); } .dp-mots h3 img { width: 46px; height: 46px; object-fit: contain; border-radius: 50%; background: color-mix(in srgb, var(--c) 22%, #0a1424); }
+.dp-etat { display: flex; align-items: baseline; justify-content: center; gap: 9px; margin-top: 3px !important; font-size: 15px; color: var(--c); } .dp-etat b { min-width: 48px; text-align: left; font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(230,243,250,.8); }
+.dp-detail, .dp-mots ul { margin-top: 5px !important; font-size: 16px; line-height: 1.3; color: rgba(230,243,250,.82); } .dp-detail { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dp-mots ul { padding: 0; list-style: none; } .dp-mots li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: dpLi .4s cubic-bezier(.2,.9,.3,1) both; } .dp-mots li:first-child { color: #fff; } @keyframes dpLi { from { opacity: 0; transform: translateY(9px); } }
+.dp-mots[data-petit] > * { left: -65px; width: 130px; } .dp-mots[data-petit] h3 { font-size: 14px; } .dp-mots[data-petit] h3 img, .dp-mots[data-petit] > :not(h3) { display: none; }
+@media (max-width: 1500px) { .dp-mots > * { left: -120px; width: 240px; } .dp-mots h3 { font-size: 20px; } .dp-detail, .dp-mots ul { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .dp-mots li { animation: none; } }

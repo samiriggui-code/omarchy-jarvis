@@ -30,6 +30,7 @@ RACINE = Path(__file__).resolve().parent
 EXPERTS = RACINE / "experts"
 PERSONNALITES = RACINE / "personnalites"
 EQUIPES = RACINE / "equipes"
+PERSONNAGES = RACINE.parents[1] / "data/personas"
 
 COORDINATEUR = "jarvis"  # le chef de toute équipe : Jarvis lui-même
 MODELES = frozenset({"inherit", "sonnet", "opus", "haiku"})  # alias du SDK ; sinon un identifiant « claude-… »
@@ -42,7 +43,7 @@ GENRES = frozenset({"f", "m"})
 _AVATAR = re.compile(r"[a-z0-9][a-z0-9_-]{0,39}\.(png|jpg|jpeg|webp)")
 CLES_OUTILS = frozenset({"noms", "modules", "mcp"})
 CLES_PERSONNALITE = frozenset({"code", "nom", "traits", "reponse", "conflit", "organisation"})
-CLES_EQUIPE = frozenset({"id", "nom", "description", "coordinateur", "membres"})
+CLES_EQUIPE = frozenset({"id", "nom", "description", "coordinateur", "membres", "personnages", "pilote"})
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,8 @@ class Equipe:
     description: str
     membres: tuple[str, ...]
     coordinateur: str = COORDINATEUR
+    personnages: tuple[str, ...] = ()  # des personas (core/data/personas), pour une équipe qui parle elle-même (éducation)
+    pilote: str = ""  # celui des personnages qui mène
 
 
 @dataclass
@@ -297,9 +300,14 @@ def charger_equipe(chemin: Path, experts: dict[str, Expert]) -> tuple[Equipe | N
         erreurs.append(f"{chemin.name} : id « {t.get('id')} » (le nom du fichier)")
     if str(t.get("coordinateur") or COORDINATEUR) != COORDINATEUR:
         erreurs.append(f"{chemin.name} : le coordinateur est toujours « {COORDINATEUR} »")
-    membres = _liste(t.get("membres"), f"{chemin.name} : membres", erreurs)
+    membres = _liste(t.get("membres", []), f"{chemin.name} : membres", erreurs)
+    personnages = _liste(t.get("personnages", []), f"{chemin.name} : personnages", erreurs)
+    pilote = str(t.get("pilote") or "")
+    erreurs += [f"{chemin.name} : personnage inconnu « {p} »" for p in personnages if not (PERSONNAGES / p / "fiche.json").is_file()]
+    if pilote and pilote not in personnages:
+        erreurs.append(f"{chemin.name} : le pilote « {pilote} » n'est pas dans l'équipe")
     erreurs += [f"{chemin.name} : membre inconnu ou écarté « {m} »" for m in membres if m not in experts]
-    if len(set(membres)) < 2:
+    if len({*membres, *personnages}) < 2:
         erreurs.append(f"{chemin.name} : au moins deux membres")
     erreurs += [f"{chemin.name} : « {k} » vide" for k in ("nom", "description") if not str(t.get(k) or "").strip()]
     if erreurs:
@@ -309,6 +317,8 @@ def charger_equipe(chemin: Path, experts: dict[str, Expert]) -> tuple[Equipe | N
         nom=str(t["nom"]).strip(),
         description=str(t["description"]).strip(),
         membres=tuple(dict.fromkeys(membres)),
+        personnages=tuple(dict.fromkeys(personnages)),
+        pilote=pilote,
     ), []
 
 

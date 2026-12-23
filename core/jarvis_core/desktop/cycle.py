@@ -3,8 +3,8 @@
 Avant l'arrêt (jarvis-avant-arret, ExecStop de jarvis-core.service, envoie « arret <genre> » au Core) :
   « Je sauvegarde le travail en cours. » → instantanés git du travail non commité des agents et des tâches de Claude Code
   (refs/jarvis/sauvegardes/…, rien n'est touché dans les dossiers), états des projets sur disque ; pour l'ordinateur
-  (redémarrage ou extinction) : copie des bases (jarvis.db, palais de mémoire, base d'AUTARK) dans
-  ~/.local/share/jarvis/sauvegardes/ → « Sauvegarde terminée. Redémarrage en cours. » — chaque étape cochée à l'écran.
+  (redémarrage ou extinction) : l'âge de la dernière copie vérifiée de la mémoire (memoire/sauvegarde.py la fait chaque
+  jour ; pas ici, la session est fermée en 5 s) → « Sauvegarde terminée. Redémarrage en cours. » — chaque étape cochée.
 Au démarrage : écran de démarrage (noyau, micro, voix, caméra et gestes, mémoire, reprise des projets) coché au fil de l'eau,
   « Redémarrage effectué » / « Tous les systèmes sont opérationnels », « Je reprends où on en était : … », puis l'écran
   s'efface et laisse le bureau Omarchy.
@@ -17,10 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import shutil
-import sqlite3
 import subprocess
-import tarfile
 import time
 from pathlib import Path
 from typing import Any
@@ -30,10 +27,7 @@ logger = logging.getLogger("jarvis.desktop.cycle")
 STATE = Path.home() / ".local/state/jarvis"
 PRET = STATE / "arret-pret"                       # écrit quand la sauvegarde est finie : jarvis-avant-arret peut rendre la main
 MARQUE = STATE / "redemarrage.json"
-SAUVEGARDES = Path.home() / ".local/share/jarvis/sauvegardes"
-GARDER = 5                                        # dernières sauvegardes de bases conservées
-PALAIS = Path.home() / ".local/share/jarvis/memoire"  # l'index de la mémoire (brain/memoire_index.py ; les tests le remplacent)
-CORE = Path(__file__).resolve().parents[2]
+PALAIS = Path.home() / ".local/share/jarvis/memoire"  # l'index de la mémoire (brain/memoire_index.py)
 
 TITRES = {"redemarrage": "Redémarrage de Jarvis", "arret": "Arrêt de Jarvis", "redemarrage-pc": "Redémarrage de l'ordinateur",
           "extinction": "Extinction de l'ordinateur", "demarrage": "Démarrage de Jarvis", "retour": "Jarvis redémarre"}
@@ -120,42 +114,6 @@ def sauver_projets(stamp: str) -> tuple[int, int]:
     return len(vus), pris
 
 
-def sauver_bases(stamp: str) -> list[str]:
-    """Copie cohérente des bases : jarvis.db (SQLite), palais de mémoire, base d'AUTARK (pg_dump). → ce qui a été copié."""
-    dest = SAUVEGARDES / stamp
-    dest.mkdir(parents=True, exist_ok=True)
-    faits: list[str] = []
-    db = CORE / "data" / "jarvis.db"
-    if db.is_file():
-        try:
-            with sqlite3.connect(db) as src, sqlite3.connect(dest / "jarvis.db") as dst:
-                src.backup(dst)
-            faits.append("jarvis.db")
-        except sqlite3.Error as exc:
-            logger.warning("sauvegarde jarvis.db : %s", exc)
-    palais = PALAIS
-    if palais.is_dir():
-        try:
-            with tarfile.open(dest / "palais.tar.gz", "w:gz") as t:
-                t.add(palais, arcname=palais.name)
-            faits.append("mémoire")
-        except OSError as exc:
-            logger.warning("sauvegarde du palais : %s", exc)
-    if shutil.which("pg_dump"):
-        try:
-            p = subprocess.run(["pg_dump", "-h", "127.0.0.1", "-p", "55432", "-U", "autark", "-Fc", "-f",
-                                str(dest / "autark.dump"), "autark_dev"], capture_output=True, timeout=60)
-            if p.returncode == 0:
-                faits.append("AUTARK")
-            else:
-                (dest / "autark.dump").unlink(missing_ok=True)
-        except (OSError, subprocess.SubprocessError):
-            pass
-    for vieux in sorted((d for d in SAUVEGARDES.iterdir() if d.is_dir()), reverse=True)[GARDER:]:
-        shutil.rmtree(vieux, ignore_errors=True)
-    return faits
-
-
 # ── Avant l'arrêt ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 async def avant_arret(agent: Any, genre: str) -> None:
@@ -163,7 +121,7 @@ async def avant_arret(agent: Any, genre: str) -> None:
     genre = genre if genre in FIN_ARRET else "redemarrage"
     pc = genre in ("redemarrage-pc", "extinction")
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    noms = ["Sauvegarde des projets en cours"] + (["Sauvegarde des bases de données"] if pc else []) + [FIN_ARRET[genre].rstrip(".")]
+    noms = ["Sauvegarde des projets en cours"] + (["Copie de la mémoire"] if pc else []) + [FIN_ARRET[genre].rstrip(".")]
     ck = Checklist(agent.bridge, genre, noms)
     try:
         agent.bridge.emit({"t": "ui_cmd", "cmd": "open"})
@@ -175,8 +133,10 @@ async def avant_arret(agent: Any, genre: str) -> None:
         i = 1
         if pc:
             ck.debut(1)
-            faits = await asyncio.to_thread(sauver_bases, stamp)
-            ck.fait(1, ok=bool(faits), detail=", ".join(faits) or "rien à copier")
+            from jarvis_core.memoire import sauvegarde
+
+            ok, detail = await asyncio.to_thread(sauvegarde.dernier_etat)
+            ck.fait(1, ok=ok, detail=detail)
             i = 2
         ck.debut(i)
         await _dire(agent, "Sauvegarde terminée. " + FIN_ARRET[genre])

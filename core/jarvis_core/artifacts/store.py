@@ -75,7 +75,7 @@ def _check_html(html: str) -> bytes:
     return data
 
 
-def create(*, title: str, description: str, capabilities: list[str], html: str, prompt: str = "") -> dict[str, Any]:
+def create(*, title: str, description: str, capabilities: list[str], html: str, prompt: str = "", profil: str = "") -> dict[str, Any]:
     data = _check_html(html)
     caps = normalize_capabilities(capabilities)
     with _lock:
@@ -95,6 +95,7 @@ def create(*, title: str, description: str, capabilities: list[str], html: str, 
             "id": artifact_id, "title": (title or "Sans titre").strip()[:120],
             "description": (description or "").strip()[:500], "capabilities": caps,
             "created_at": ts, "updated_at": ts, "current": 1,
+            **({"profil": profil} if profil else {}),
             "versions": [{"n": 1, "at": ts, "prompt": prompt[:2000], "capabilities": caps}],
         }
         _write_meta(d, meta)

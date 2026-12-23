@@ -115,9 +115,13 @@ def _fiche(t: object) -> tuple[str, str]:
 def test_catalogue_identique_a_l_ancien_chemin() -> None:
     ancien = _ancien_catalogue()
     nouveau = chargeur.catalogue(tous=True)
-    # arrivés après l'ancien chemin : étape 8B (automatisation/outils.py), connaissances (memoire/connaissances/outils.py), scene (corps/scene/scene_tools.py, 17/11), graphe (memoire/graphe/graphe_tools.py, 14/12)
-    neufs = {"automatisations", "connaissances", "connaissances_ajouter", "scene", "graphe"}
-    assert len(ancien) == 130
+    # arrivés après l'ancien chemin : étape 8B (automatisation/outils.py), connaissances (memoire/connaissances/outils.py), scene (corps/scene/scene_tools.py, 17/11), graphe (memoire/graphe/graphe_tools.py, 14/12), menaces (monde/veille, 21/12)
+    neufs = {"automatisations", "connaissances", "connaissances_ajouter", "scene", "graphe", "menaces"}
+    # Lectures de fond (19/12) : ajoutées aux listes existantes (MAIL_TOOLS, ACTUS_TOOLS…), donc vues des deux côtés.
+    de_fond = {"mails_lire", "agenda_lire", "actus_lire", "monde_lire", "diagnostic_lire", "machine_lire"}
+    assert de_fond <= {t.name for t in ancien}
+    # afficher_artefact (22/12) : ajouté à ARTIFACT_TOOLS
+    assert len(ancien) == 131 + len(de_fond)
     assert sorted(t.name for t in nouveau if t.name not in neufs) == sorted(t.name for t in ancien)
     assert len({t.name for t in nouveau}) == len(nouveau)
     a = {t.name: _fiche(t) for t in ancien}

@@ -6,19 +6,84 @@
   "decor": "Kīlauea",
   "couleur": "#ff6fb5"
  },
- "mission": "Préparer les révisions et les évaluations des enfants, en les rendant curieux et confiants.",
+ "mission": "Suivre chaque enfant toute l'année : le programme de sa classe, ce qui coince, ses évaluations, et les bonus de la maison (langues, ciel, énigmes), en le rendant curieux et confiant.",
  "mode": "seance",
  "outils": [
   "revision",
   "quiz",
+  "connaissances",
   "documentary",
   "youtube_play",
+  "display",
+  "minuteur",
   "people",
-  "connaissances"
+  "note_search"
  ],
  "rituels": [
-  "La veille d'une évaluation : proposer une petite séance de révision.",
-  "Après chaque séance : un résumé pour les parents (à venir)."
+  {
+   "id": "seance",
+   "quand": {
+    "jours": [
+     "lun",
+     "mar",
+     "jeu",
+     "ven"
+    ],
+    "heure": "17:45",
+    "periode": "ecole",
+    "par_enfant": true
+   },
+   "pour": "enfants",
+   "propose": "{prenom}, tu veux qu'on révise vingt minutes avec Ève ?",
+   "ensuite": "appelle revision action seance (prenom {prenom}), propose les notions en choix, puis le bonus s'il reste du temps ; termine par revision action noter.",
+   "telephone": false
+  },
+  {
+   "id": "bonus",
+   "quand": {
+    "jours": [
+     "mer",
+     "sam"
+    ],
+    "heure": "10:30",
+    "par_enfant": true
+   },
+   "pour": "enfants",
+   "propose": "{prenom}, on fait un petit bonus avec Ève : une langue, le ciel ou une énigme ?",
+   "ensuite": "appelle revision action seance (prenom {prenom}) et fais SEULEMENT le bonus, comme un jeu ; termine par revision action noter.",
+   "telephone": false
+  },
+  {
+   "id": "vacances",
+   "quand": {
+    "jours": [
+     "lun",
+     "jeu"
+    ],
+    "heure": "11:00",
+    "periode": "vacances",
+    "par_enfant": true
+   },
+   "pour": "enfants",
+   "propose": "{prenom}, dix minutes de jeu avec Ève pour ne rien oublier ?",
+   "ensuite": "appelle revision action seance (prenom {prenom}) : dix minutes, un jeu, jamais une leçon ; termine par revision action noter.",
+   "telephone": false
+  },
+  {
+   "id": "bilan",
+   "quand": {
+    "jours": [
+     "dim"
+    ],
+    "heure": "18:30",
+    "periode": "ecole"
+   },
+   "pour": "proprietaire",
+   "propose": "Voulez-vous le bilan de la semaine des enfants ?",
+   "ensuite": "appelle revision action bilan pour chaque enfant, et dis en deux phrases par enfant ce qui est su, ce qui coince et quoi faire cette semaine.",
+   "telephone": false
+  },
+  "La veille d'une évaluation : proposer une petite séance de révision."
  ],
  "mesure": [
   "Score au quiz de fin de séance.",
@@ -30,8 +95,57 @@
   "mon évaluation",
   "mes leçons"
  ],
- "public": ["enfants"],
+ "public": [
+  "enfants"
+ ],
  "bases": [
-  {"base": "École {classe}", "matieres": ["toutes"]}
- ]
+  {
+   "base": "École {classe}",
+   "matieres": [
+    "toutes"
+   ]
+  }
+ ],
+ "relais": [
+  {
+   "vers": "prof",
+   "pour": "le français, lire et écrire"
+  },
+  {
+   "vers": "scientifique",
+   "pour": "les sciences, l'informatique et l'intelligence artificielle"
+  },
+  {
+   "vers": "friday",
+   "pour": "l'anglais"
+  },
+  {
+   "vers": "conteur",
+   "pour": "inventer et raconter une histoire"
+  },
+  {
+   "vers": "kabyle",
+   "pour": "le bonus de kabyle"
+  },
+  {
+   "vers": "espace",
+   "pour": "le ciel et les constellations"
+  },
+  {
+   "vers": "mathematicien",
+   "pour": "les énigmes et les maths qui coincent"
+  },
+  {
+   "vers": "historien",
+   "pour": "raconter une période d'histoire"
+  }
+ ],
+ "programme": {
+  "matieres": [
+   "toutes"
+  ],
+  "bonus": [
+   "tous"
+  ]
+ }
 }

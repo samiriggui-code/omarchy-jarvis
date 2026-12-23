@@ -15,6 +15,7 @@ Rien n'est jamais supprimé ; les secrets (clés, jetons, mots de passe) sont ma
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import logging
 import re
@@ -184,10 +185,20 @@ def remember(kind: str, text: str, project: str = "") -> Path:
 
     folded = plier_ascii(text)     # « dépôt » → « depot »
     slug = re.sub(r"[^a-z0-9]+", "-", folded)[:48].strip("-") or "note"
-    f = JOURNAL / "decisions" / f"{now:%Y-%m-%d_%H%M}-{slug}.md"
     head = f"# {kind.capitalize()} du {now:%d/%m/%Y à %H:%M}" + (f" — projet {project}" if project else "")
-    _write(f, f"{head}\n\n{text.strip()}\n")
-    return f
+    contenu = _clean(f"{head}\n\n{text.strip()}\n")
+    # Deux décisions de la même minute qui commencent pareil : deux fichiers, jamais l'une à la place de l'autre.
+    for n in itertools.count(1):
+        f = JOURNAL / "decisions" / f"{now:%Y-%m-%d_%H%M}-{slug}{'' if n == 1 else f'-{n}'}.md"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with f.open("x", encoding="utf-8") as fh:
+                fh.write(contenu)
+            return f
+        except FileExistsError:
+            if f.read_text(encoding="utf-8", errors="ignore") == contenu:
+                return f
+    raise AssertionError("inatteignable")
 
 
 # ── indexation ──────────────────────────────────────────────────────────────────

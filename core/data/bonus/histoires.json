@@ -1,0 +1,47 @@
+{
+ "cle": "histoires",
+ "nom": "Inventer et raconter",
+ "persona": "conteur",
+ "etapes": [
+  {
+   "titre": "Un héros",
+   "objectif": "imaginer un personnage avec une qualité et un défaut",
+   "activite": "le portrait en trois phrases"
+  },
+  {
+   "titre": "Un problème",
+   "objectif": "trouver ce qui dérange le héros",
+   "activite": "trois débuts, on vote"
+  },
+  {
+   "titre": "Un lieu",
+   "objectif": "décrire avec les cinq sens",
+   "activite": "fermer les yeux et raconter"
+  },
+  {
+   "titre": "Un rebondissement",
+   "objectif": "surprendre",
+   "activite": "tirer un objet au hasard et l'ajouter"
+  },
+  {
+   "titre": "Une fin",
+   "objectif": "terminer l'histoire",
+   "activite": "deux fins, laquelle choisir ?"
+  },
+  {
+   "titre": "Faire parler",
+   "objectif": "écrire un dialogue",
+   "activite": "le jouer à deux voix"
+  },
+  {
+   "titre": "Raconter à voix haute",
+   "objectif": "poser sa voix et faire des silences",
+   "activite": "raconter aux parents"
+  },
+  {
+   "titre": "Mon livre",
+   "objectif": "assembler son histoire",
+   "activite": "une couverture et trois pages"
+  }
+ ]
+}

@@ -22,6 +22,7 @@ sys.path.insert(0, str(CORE))
 from jarvis_core.memoire import aiguillage, rappel  # noqa: E402
 from jarvis_core.memoire.aiguillage import Memoire  # noqa: E402
 from jarvis_core.memoire.modele import PERSONNE, PROJET, Portee, Souvenir  # noqa: E402
+from jarvis_core.modules.famille.personas import carnets  # noqa: E402
 from jarvis_core.socle.config import config  # noqa: E402
 
 
@@ -47,8 +48,9 @@ class _Carnets:
         raise NotImplementedError
 
 
-COACH = Portee.personne("samir", expert="coach")
-CHEF = Portee.personne("samir", expert="chef")
+# Les carnets du propriétaire sont rangés sous « proprietaire » (personas.proche_du_carnet), pas sous son prénom.
+COACH = Portee.personne(carnets.PROPRIETAIRE, expert="coach")
+CHEF = Portee.personne(carnets.PROPRIETAIRE, expert="chef")
 SOUVENIRS = [
     Souvenir("c:1", "séance de gainage terminée", COACH, date="2026-11-10T08:00"),
     Souvenir("c:2", "recette de risotto aimée", CHEF, date="2026-11-11T19:00"),
@@ -61,6 +63,7 @@ def memoire(monkeypatch: pytest.MonkeyPatch) -> _Carnets:
     a = _Carnets(SOUVENIRS)
     monkeypatch.setattr(aiguillage, "_defaut", [Memoire([a])])
     monkeypatch.setattr(rappel, "personne_active", lambda: "samir")
+    monkeypatch.setattr(rappel, "proprietaire", lambda: "samir", raising=False)
     return a
 
 
@@ -90,6 +93,18 @@ def test_jarvis_cherche_dans_tout_le_foyer(memoire: _Carnets, allume: None) -> N
     t = rappel.pour_tour("on garde Next.js ?")
     assert t.startswith("on garde Next.js ?\n\n") and "décision : garder Next.js" in t and rappel.ENTETE in t
     assert rappel.pour_tour("rien à voir") == "rien à voir"
+
+
+def test_pas_de_fuite_du_foyer(memoire: _Carnets, allume: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """19/12 (C2) : avant, toute voix recevait les souvenirs de TOUT le foyer (décisions, autres proches)."""
+    lina = Portee.personne("lina")
+    memoire.souvenirs = [*SOUVENIRS, Souvenir("i:1", "Next.js pour l'exposé de Lina", lina)]
+    monkeypatch.setattr(rappel, "personne_active", lambda: "lina")  # un enfant reconnu
+    t = rappel.pour_tour("Next.js ?")
+    assert "exposé" in t and "garder Next.js" not in t  # ses souvenirs, pas les décisions des parents
+    monkeypatch.setattr(rappel, "personne_active", lambda: "")  # une voix inconnue
+    assert rappel.pour_tour("Next.js ?") == "Next.js ?"
+    assert rappel.pour_expert("coach", "gainage ?") == "gainage ?"  # pas les carnets de tous les proches
 
 
 def test_memoire_en_panne(monkeypatch: pytest.MonkeyPatch, allume: None) -> None:

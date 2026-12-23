@@ -26,7 +26,11 @@ NIVEAUX = ("CE2", "CM2", "6e")
 DESCRIPTION_PROGRAMME = (
     " Avec `programme` = vrai, rend plutôt le programme officiel de l'année de l'enfant qui parle (sa classe) ou de "
     "`niveau` (CE2, CM2, 6e) : les notions de la période en cours, les attendus de fin d'année et ses notions fragiles "
-    "à revoir ; `subject` peut alors être vide. La répartition par période est une proposition, pas un texte officiel."
+    "à revoir ; `subject` peut alors être vide. SUIVI d'un enfant (`prenom`, sinon celui qui parle) : `action` seance = "
+    "ce qu'il faut travailler aujourd'hui, choisi pour SA classe, la période de l'année et ce qui a coincé, avec un bonus "
+    "de la maison (langue, ciel, énigmes ; `theme` pour en choisir un) ; `action` noter = après la séance, `notion` (l'id, "
+    "ou le thème du bonus) et `etat` ; `action` bilan = la semaine, pour les parents : « où en est X à l'école ? », « elle a "
+    "bien travaillé ? », « qu'est-ce qui coince ? » → TOUJOURS bilan d'abord, le suivi n'est nulle part ailleurs. La répartition par période est une proposition, pas un texte officiel."
 )
 _FRAGILE = re.compile(
     r"à revoir|revoir|fragile|difficult|du mal|pose (un )?probl|coince|confond|pas encore (su|acquis)"
@@ -168,6 +172,24 @@ def bases(fiche_persona: dict[str, Any], niveau: str) -> list[dict[str, Any]]:
     ]
 
 
+def _suivre(a: dict[str, Any], jour: date | None = None) -> dict[str, Any]:
+    """Les actions du suivi (suivi.py). L'enfant : celui qu'on nomme, sinon celui qui parle."""
+    from jarvis_core.modules.famille.ecole import suivi
+    from jarvis_core.modules.famille.personas import personas
+
+    qui, jour = suivi.trouver(str(a.get("prenom") or "")), jour or date.today()
+    if qui is None:
+        return {"erreur": "quel enfant ? donner `prenom` (il faut sa classe dans son profil)"}
+    if a["action"] == "seance":
+        return suivi.seance(*qui, jour, str(a.get("theme") or ""), (personas.active_persona() or ("",))[0])
+    if a["action"] == "bilan":
+        return suivi.bilan(*qui, jour)
+    if a.get("etat") not in suivi.ETATS:
+        return {"erreur": "`etat` : sue, en_cours ou fragile"}
+    fait = suivi.noter(qui[0], str(a.get("notion") or ""), str(a["etat"]), jour, qui[1])
+    return {"note": fait, "etat": a["etat"]} if fait else {"erreur": "notion inconnue : reprendre l'`id` donné par la séance, ou le thème du bonus"}
+
+
 def _avec_programme(revision: Any) -> Any:
     """L'outil revision, avec l'action `programme` (description et schéma complétés) ; le reste est inchangé."""
     from jarvis_core.socle.util._proc import _text
@@ -175,9 +197,16 @@ def _avec_programme(revision: Any) -> Any:
     schema = copy.deepcopy(revision.input_schema)
     schema["properties"]["programme"] = {"type": "boolean"}
     schema["properties"]["niveau"] = {"type": "string", "enum": list(NIVEAUX)}
+    schema["properties"]["action"] = {"type": "string", "enum": ["seance", "noter", "bilan"]}
+    schema["properties"] |= {k: {"type": "string"} for k in ("prenom", "notion", "theme")}
+    schema["properties"]["etat"] = {"type": "string", "enum": ["sue", "en_cours", "fragile"]}
+    schema["required"] = []
     avant = revision.handler
 
     async def handler(a: dict[str, Any]) -> dict[str, Any]:
+        if a.get("action"):
+            r = _suivre(a)
+            return _text(json.dumps(r, ensure_ascii=False), error="erreur" in r)
         if a.get("programme"):
             r = repondre(a)
             return _text(json.dumps(r, ensure_ascii=False), error="erreur" in r)

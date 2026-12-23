@@ -139,8 +139,12 @@ def test_equipes(tmp_path: Path) -> None:
     (racine / "equipes" / "chef.toml").write_text(
         ent.format(id="chef") + 'coordinateur = "essai"\nmembres = ["essai", "fantome"]\n', encoding="utf-8"
     )
+    (racine / "equipes" / "perso.toml").write_text(
+        ent.format(id="perso") + 'pilote = "prof"\npersonnages = ["eve", "personne-du-tout"]\n', encoding="utf-8"
+    )
     b = C.charger(racine)
     assert not b.equipes
+    assert any("personne-du-tout" in e for e in b.erreurs) and any("pilote" in e for e in b.erreurs)
     assert any("au moins deux" in e for e in b.erreurs)
     assert any("coordinateur" in e for e in b.erreurs) and any("fantome" in e for e in b.erreurs)
 

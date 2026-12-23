@@ -1,0 +1,20 @@
+# Le catalogue des greffons : ce qu'on peut installer depuis Paramètres (rubrique Greffons). Lu par catalogue.py.
+# Ajouter une fiche, c'est un commit. Une compétence est épinglée à un commit complet et seuls les chemins de
+# `garder` sont copiés (du texte : jamais scripts/) ; un greffon MCP renvoie à sa fiche de connexions/mcp/catalogue.toml.
+
+[[greffon]]
+nom = "relecture-code"
+sorte = "competence"
+titre = "Relecture de code"
+description = "Méthode de relecture en quatre phases, gravité de chaque remarque, guides par langage chargés au besoin."
+depot = "https://github.com/awesome-skills/code-review-skill"
+commit = "4850184dfd7765ea7b3c5c4e9b6cf8e0815ee7cb"
+licence = "MIT"
+garder = ["SKILL.md", "reference/", "assets/"]
+
+[[greffon]]
+nom = "notion"
+sorte = "mcp"
+titre = "Notion"
+description = "Chercher et lire tes pages Notion (lecture seulement)."
+mcp = "notion"

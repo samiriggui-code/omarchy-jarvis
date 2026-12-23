@@ -128,6 +128,31 @@ async def system_monitor(a: dict[str, Any]) -> dict[str, Any]:
     return _text(json.dumps(summary, ensure_ascii=False) + " — en direct à l'écran ; résume en une ou deux phrases.")
 
 
+def _machine() -> dict[str, Any]:
+    """L'état du PC, la température la plus haute de chaque capteur et les 5 programmes les plus gourmands."""
+    import psutil
+
+    for _ in psutil.process_iter(["cpu_percent"]):      # première mesure : la charge se lit entre deux passages
+        pass
+    etat = _etat_texte()
+    procs = sorted(((p.info["cpu_percent"] or 0.0, p.info["memory_info"].rss if p.info["memory_info"] else 0, p.info["name"])
+                    for p in psutil.process_iter(["name", "cpu_percent", "memory_info"])), reverse=True,
+                   key=lambda x: x[:2])
+    return {"etat": etat,
+            "temperatures_c": {k: round(max(t.current for t in v)) for k, v in psutil.sensors_temperatures().items() if v},
+            "programmes": [{"nom": n, "cpu_pct": round(c), "memoire_mo": round(m / 2**20)} for c, m, n in procs[:5]]}
+
+
+@tool(
+    "machine_lire",
+    "Lire l'état de l'ordinateur en travail de fond, sans fenêtre : processeur, mémoire, disque, durée d'allumage, "
+    "températures des capteurs et les cinq programmes les plus gourmands (cpu_pct : 100 = un cœur entier). Lecture seule.",
+    {"type": "object", "properties": {}, "additionalProperties": False},
+)
+async def machine_lire(_: dict[str, Any]) -> dict[str, Any]:
+    return _text(json.dumps(await asyncio.to_thread(_machine), ensure_ascii=False))
+
+
 # ── Docker ───────────────────────────────────────────────────────────────────────
 @tool(
     "docker_view",
@@ -179,52 +204,17 @@ async def docker_view(a: dict[str, Any]) -> dict[str, Any]:
 # ── sécurité ─────────────────────────────────────────────────────────────────────
 @tool(
     "security_check",
-    "Bilan de sécurité de l'ordinateur dans l'interface (lecture seule) : pare-feu, ports ouverts au réseau, "
-    "accès SSH, chiffrement du disque, mises à jour en attente, dernières connexions, échecs de mot de passe sudo, "
-    "conteneurs exposés. « L'ordi est-il sécurisé ? », « bilan sécurité ». Résume ce qui va et ce qui est à faire.",
+    "Le CHECK de Jarvis : la roue qui tourne à l'écran et vérifie tout, point par point (machine, sécurité, réseau, services, "
+    "satellites), en lecture seule. « Lance le check », « check sécurité », « check système », « bilan sécurité », « la roue », « l'ordi "
+    "est-il sécurisé ? ». La roue montre tout : dis seulement en une ou deux phrases ce qui est à voir.",
     {"type": "object", "properties": {}, "additionalProperties": False},
 )
 async def security_check(_: dict[str, Any]) -> dict[str, Any]:
-    from jarvis_core.brain.voix import cue
+    from jarvis_core.modules.corps.soi import controle
 
-    cue("diag_start")
     _stop_live()
-    checks: list[dict[str, Any]] = []
-
-    def add(label: str, ok: bool | None, detail: str) -> None:
-        checks.append({"label": f"{label} — {detail}", "done": ok})
-
-    _, fw = await _run("systemctl", "is-active", "ufw", timeout=5)
-    add("Pare-feu", fw.strip() == "active", "actif" if fw.strip() == "active" else "INACTIF")
-    _, ssh = await _run("systemctl", "is-active", "sshd", timeout=5)
-    add("Accès SSH", ssh.strip() != "active", "fermé" if ssh.strip() != "active" else "ouvert (vérifie qu'il le faut)")
-    _, ss = await _run("ss", "-ltnH", timeout=5, limit=20000)
-    exposed = sorted({m.group(2) for m in (re.match(r"\S+\s+\S+\s+\S+\s+(\S+):(\d+)", l) for l in ss.splitlines())
-                      if m and not m.group(1).startswith(("127.", "[::1]", "::1"))}, key=int)
-    add("Ports ouverts au réseau", len(exposed) <= 3, f"{len(exposed)} ({', '.join(exposed[:8]) or 'aucun'})")
-    _, lsblk = await _run("lsblk", "-o", "TYPE", "-n", timeout=5)
-    add("Disque chiffré", "crypt" in lsblk, "oui (LUKS)" if "crypt" in lsblk else "non")
-    _, upd = await _run("checkupdates", timeout=60, limit=50000)
-    n_upd = len([l for l in upd.splitlines() if "->" in l])
-    add("Mises à jour", n_upd < 20, f"{n_upd} paquet(s) en attente")
-    _, sud = await _run("journalctl", "--since", "-7d", "_COMM=sudo", "--no-pager", "-o", "cat", timeout=15, limit=200000)
-    fails = len(re.findall(r"authentication failure|incorrect password", sud))
-    add("Échecs de mot de passe (7 j)", fails < 5, str(fails))
-    _, dk = await _run("docker", "ps", "--format", "{{.Names}} {{.Ports}}", timeout=10)
-    pub = [l.split()[0] for l in dk.splitlines() if "0.0.0.0:" in l or ":::" in l]
-    add("Conteneurs exposés", not pub, ", ".join(pub) or "aucun")
-    _, lst = await _run("last", "-n", "6", "-w", timeout=5)
-    logins = [l for l in lst.splitlines() if l.strip() and not l.startswith(("wtmp", "reboot"))][:6]
-    good = sum(1 for c in checks if c["done"])
-    _open_ui()
-    _show("Sécurité", [
-        {"type": "stats", "title": "Bilan", "zone": "L", "items": [{"label": "Points au vert", "value": good, "unit": f"/ {len(checks)}"},
-                                                                   {"label": "Ports exposés", "value": len(exposed)},
-                                                                   {"label": "Mises à jour", "value": n_upd}]},
-        {"type": "list", "title": "Contrôles", "zone": "R", "items": checks},
-        {"type": "terminal", "title": "Dernières connexions", "zone": "B", "lines": logins},
-    ])
-    return _text(json.dumps({"controles": [c["label"] for c in checks], "au_vert": good, "total": len(checks)}, ensure_ascii=False))
+    r = await controle.montrer()
+    return _text(r, error=True) if isinstance(r, str) else _text(json.dumps(r, ensure_ascii=False))
 
 
 # ── lecteur vidéo / audio ────────────────────────────────────────────────────────
@@ -305,6 +295,6 @@ async def player(a: dict[str, Any]) -> dict[str, Any]:
                  + ("…" if len(items) > 5 else "") + ". Dis-le en une phrase.")
 
 
-APPS_TOOLS = [system_monitor, docker_view, security_check, player]
+APPS_TOOLS = [system_monitor, machine_lire, docker_view, security_check, player]
 
 __all__ = ["APPS_TOOLS"]

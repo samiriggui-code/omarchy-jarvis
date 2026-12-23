@@ -41,8 +41,27 @@ def declarees() -> None:
         check("un fichier illisible ne casse rien", B.declaree("mon ipad") is None)
 
 
+def mes_appareils() -> None:
+    """Un appareil déclaré reste là, absent ou non, et garde le nom et la fiche donnés."""
+    from jarvis_core.modules.maison.appareils import inventaire as I
+
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["HOME"] = d
+        vu = I._nouveau("lan:1", "serie-123", "Réseau", "")
+        check("sans fichier local : rien ne change", I._declarer([vu]) == [] and vu["nom"] == "serie-123")
+        f = Path(d) / ".config/jarvis/mes_appareils.toml"
+        f.parent.mkdir(parents=True)
+        f.write_text('[[appareil]]\nnom = "Caméra"\nfiche = "ezviz_h6c_2k"\nreseau = ["Serie-123"]\npiece = "Salon"\n[[appareil]]\nnom = "Téléphone"\nfiche = "iphone_13_pro_max"\nreseau = ["mon tel"]\n'
+                     '[[appareil]]\nnom = "Webcam"\nfiche = "lg_an_vc500"\nusb = "introuvable-ici"\n', encoding="utf-8")
+        absents = I._declarer([vu])
+        check("celui qu'on voit prend son nom, sa pièce et sa fiche", (vu["nom"], vu["piece"], vu["_id"]["fiche"]["id"]) == ("Caméra", "Salon", "ezviz_h6c_2k"))
+        check("les autres restent dans la maison, absents", [(a["nom"], a["present"]) for a in absents] == [("Téléphone", False), ("Webcam", False)])
+        check("jamais par ressemblance", [a["nom"] for a in I._declarer([I._nouveau("lan:2", "serie-1234", "", "")])][0] == "Caméra")
+
+
 def principal() -> None:
     declarees()
+    mes_appareils()
     from jarvis_core.modules.maison.appareils import bibliotheque as B
     from jarvis_core.modules.maison.reseau import decouverte as D
 

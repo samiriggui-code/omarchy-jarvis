@@ -101,9 +101,15 @@ id = "owner_gate"
 appel = "owner_gate.require(\"appareil\""
 portee = "regler_appareil"
 
+[[outil]]
+nom = "diagnostic_lire"
+risque = "lecture"
+canaux = ["mission"]
+note = "en fond : les anomalies des services de Jarvis (72 h au plus), sans fenêtre ; ni historique ni note"
+
 # ── Besoins, santé, découverte (socle/registre/modules_sante.py) ──
 [besoins]
-lus = ["voix.modele_elevenlabs", "cerveau.modele", "veilleur.brief_auto", "veilleur.services_diagnostic", "maison.home_assistant_url", "maison.plex_url", "messages.gmail", "serveurs.vps_hote", "serveurs.vps_port", "bureau.gestes"]   # réglages lus par le code (ajustements) : ni requis ni signalés
+lus = ["voix.modele_elevenlabs", "cerveau.modele", "veilleur.brief_auto", "veilleur.services_diagnostic", "maison.home_assistant_url", "maison.plex_url", "messages.gmail", "serveurs.vps_hote", "serveurs.vps_port", "bureau.gestes", "messages.ntfy_url", "veilleur.alerte_temperature"]   # réglages lus par le code (ajustements) : ni requis ni signalés
 secrets = ["ELEVENLABS_API_KEY"]
 
 [sante]

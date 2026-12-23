@@ -94,9 +94,12 @@ async def _notification(titre: str, texte: str) -> str:
     return "notification" if notification_bureau(titre, _court(texte, 280)) else ""
 
 
-async def rendre(destination: str, titre: str, phrase: str, detail: str = "", cle: str = "") -> list[str]:
+async def rendre(
+    destination: str, titre: str, phrase: str, detail: str = "", cle: str = "", discret: str = ""
+) -> list[str]:
     """Le résultat, là où l'automatisation l'a demandé ; à défaut, par le canal suivant (voix → notification →
-    gardé pour son retour ; écran → notification). → les canaux utilisés (« bus » : gardé pour son retour)."""
+    gardé pour son retour ; écran → notification). → les canaux utilisés (« bus » : gardé pour son retour).
+    `discret` : le texte sans contenu à écrire ailleurs qu'à la voix et à l'écran (mission privée)."""
     from jarvis_core.brain import missions
     from jarvis_core.brain.evenements import publier
     from jarvis_core.socle.util import ui_hook
@@ -110,7 +113,7 @@ async def rendre(destination: str, titre: str, phrase: str, detail: str = "", cl
     if (
         destination in (Mo.VOIX, Mo.ECRAN, Mo.NOTIFICATION)
         and not canaux
-        and (c := await _notification(titre, detail or phrase))
+        and (c := await _notification(titre, discret or detail or phrase))
     ):
         canaux.append(c)
     if destination != Mo.AUCUNE:
@@ -118,7 +121,7 @@ async def rendre(destination: str, titre: str, phrase: str, detail: str = "", cl
         publier(
             D.SOURCE_PROPRE,
             "resultat",
-            phrase,
+            discret or phrase,
             priorite=1 if canaux else 3,
             cle=cle or f"automatisation|{titre}|{time.time()}",
         )
@@ -162,8 +165,12 @@ def _outil_du_registre(nom: str) -> Any:
 
 
 async def _faire_outil(a: Mo.Automatisation, origine: str | None = None) -> tuple[str, str]:
+    from jarvis_core.brain.missions import RESERVES
     from jarvis_core.socle.securite import garde
 
+    if a.action.outil in RESERVES:  # appelé sans expert : son contenu partirait au téléphone et dans l'historique
+        experts = ", ".join(sorted(RESERVES[a.action.outil]))
+        return Mo.REFUSEE, f"outil {a.action.outil} réservé à un expert ({experts}) : confiez-lui une phrase"
     v = verdict(a, origine)
     if v.refuse:
         return Mo.REFUSEE, v.raison
@@ -206,9 +213,15 @@ async def _faire_phrase(a: Mo.Automatisation) -> tuple[str, str]:
 
         if a.action.persona not in P.personas():
             return Mo.REFUSEE, f"persona « {a.action.persona} » coupé ou inconnu (rubrique Personas)"
+    if a.action.expert:
+        from jarvis_core.agents import delegation
+
+        if refus := delegation.refus_fond(a.action.expert):
+            return Mo.REFUSEE, refus
     g = await missions.pret()
     try:
-        m = g.lancer(f"Automatisation · {a.libelle()}", consigne(a), origine=f"automatisation:{a.id}")
+        m = g.lancer(f"Automatisation · {a.libelle()}", consigne(a), origine=f"automatisation:{a.id}",
+                     expert=a.action.expert)
     except missions.MissionRefusee as exc:
         return Mo.ECHOUEE, str(exc)
     return Mo.LANCEE, m.id
@@ -288,14 +301,18 @@ async def rendre_mission(m: Any) -> list[str]:
         else f"Votre automatisation « {nom} » n'a pas abouti : {m.erreur or 'erreur inconnue'}.",
         400,
     )
+    discret = ""
+    if missions.privee(m):
+        discret = f"Votre automatisation « {nom} » : " + ("compte rendu prêt." if reussi else "elle n'a pas abouti.")
     canaux = await rendre(
         a.destination if a else Mo.VOIX,
         f"Automatisation · {nom}",
         phrase,
         m.resultat if reussi else phrase,
         cle=f"automatisation|{aid}|{m.id}",
+        discret=discret,
     )
     if missions.tracer(m):
         canaux.append("mémoire")
-    Mo.noter(aid, Mo.TERMINEE if reussi else Mo.ECHOUEE, tete or m.erreur, mission=m.id, canaux=canaux)
+    Mo.noter(aid, Mo.TERMINEE if reussi else Mo.ECHOUEE, discret or tete or m.erreur, mission=m.id, canaux=canaux)
     return canaux

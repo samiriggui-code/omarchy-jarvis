@@ -53,7 +53,7 @@ SECRETS: tuple[Secret, ...] = (
     Secret("ANTHROPIC_API_KEY", "Anthropic", "Clé d'API : Jarvis s'en sert toujours, jamais l'abonnement Claude Code (sans elle, il refuse au lieu de basculer).", "anthropic"),
     Secret("OPENROUTER_API_KEY", "OpenRouter", "Repli du cerveau par OpenRouter.", "openrouter"),
     Secret("XAI_API_KEY", "xAI (Grok)", "Grok dans la chaîne des moteurs.", "xai"),
-    Secret("OPENAI_API_KEY", "OpenAI", "Transcription des vidéos regardées (repli).", "openai"),
+    Secret("OPENAI_API_KEY", "OpenAI", "GPT dans la chaîne des moteurs (moteur gpt) et transcription des vidéos regardées (repli).", "openai"),
     Secret("GROQ_API_KEY", "Groq", "Transcription des vidéos regardées (repli).", "groq"),
     Secret("GEMINI_API_KEY", "Gemini", "Regarder une vidéo par Google.", "gemini"),
     Secret("MISTRAL_API_KEY", "Mistral", "Lecture des scans et photos (Mistral OCR) et vecteurs de secours de la base de connaissances.", "mistral"),
@@ -73,6 +73,8 @@ SECRETS: tuple[Secret, ...] = (
     Secret("JARVIS_GCAL_ICS_URL", "Google Agenda", "Adresses privées des agendas (ICS) : elles valent un mot de passe."),
     Secret("JARVIS_ILO_PASSWORD", "iLO", "Mot de passe de l'iLO du ProLiant."),
     Secret("JARVIS_DATABASE_URL", "Base de données", "Adresse PostgreSQL avec son mot de passe."),
+    Secret("HIBP_API_KEY", "Have I Been Pwned",
+           "Clé de l'API des fuites. La veille ne l'utilise que si le réglage fuites est ouvert."),
 )
 NOMS: dict[str, Secret] = {s.nom: s for s in SECRETS}
 # Anciens noms lus par le code en plus du nom canonique : la migration les range sous le nom canonique.

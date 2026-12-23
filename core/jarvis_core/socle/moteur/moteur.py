@@ -59,6 +59,9 @@ import os
 import re
 import shutil
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -846,6 +849,22 @@ def _appliquer_recherche(query: str, differes: dict[str, Any], exposes: set[str]
     return " ".join(morceaux)
 
 
+def noter_consommation(voie: str, modele: str, duree_s: float) -> None:
+    """Une ligne au journal de consommation pour un cerveau hors Claude : modèle et durée, sans coût connu. Sa `voie`
+    (grok, mistral, local) ne commence pas par « api » : le compteur du crédit Anthropic (`usage.credit_api`) l'ignore."""
+    import time
+
+    try:
+        from jarvis_core.socle.moteur.agent_sdk import USAGE_LOG
+
+        USAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with USAGE_LOG.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": time.time(), "modele": modele, "duree_ms": round(duree_s * 1000),
+                                "voie": voie}) + "\n")
+    except OSError as exc:
+        logger.debug("consommation de %s non notée : %s", voie, exc)
+
+
 class MoteurGrok(Moteur):
     """Grok 4.7. Mêmes outils que Claude, par étages : le socle d'abord, le reste via ToolSearch. Le core exécute."""
 
@@ -872,9 +891,23 @@ class MoteurGrok(Moteur):
     def _avec_outils(self) -> bool:
         return True
 
+    def _modele(self) -> str:
+        return os.environ.get(self.var_modele, self.modele_defaut).strip() or self.modele_defaut
+
     async def repondre(self, demande: str, *, consigne: str) -> str:
+        """Le tour, puis sa ligne de consommation (comme Claude) : sans elle, le rapport `jarvis mesures` rangeait ces
+        tours sous un modèle « inconnu », sans durée, et ne pouvait pas comparer les cerveaux (19/12)."""
+        import time
+
+        debut = time.monotonic()
+        texte = await self._repondre(demande, consigne=consigne)
+        if texte:
+            noter_consommation(self.nom, self._modele(), time.monotonic() - debut)
+        return texte
+
+    async def _repondre(self, demande: str, *, consigne: str) -> str:
         cle = self._cle()
-        modele = os.environ.get(self.var_modele, self.modele_defaut).strip() or self.modele_defaut
+        modele = self._modele()
         self._stop.clear()
         try:
             tours = max(1, int(os.environ.get("JARVIS_GROK_TOURS", "6")))
@@ -1096,6 +1129,32 @@ class MoteurMistral(MoteurGrok):
         return cle
 
 
+_OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+
+
+def _http_openai(cle: str, modele: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
+    return _http_compatible(os.environ.get("JARVIS_OPENAI_URL", "").strip() or _OPENAI_URL, cle, modele, messages, tools)
+
+
+class MoteurOpenAI(MoteurGrok):
+    """GPT par la clé d'un compte OpenAI (platform.openai.com), au format chat completions, avec les outils de Jarvis et
+    la même garde que Grok (19/12). Aucun modèle par défaut : il se choisit dans cerveau.openai_modele, rien n'est
+    deviné. Sans clé ou sans modèle, il est indisponible et la chaîne passe au suivant."""
+
+    nom = "gpt"
+    appel = staticmethod(_http_openai)
+    var_modele = "JARVIS_OPENAI_MODEL"
+    modele_defaut = ""
+
+    def _cle(self) -> str:
+        cle = _cle_env("OPENAI_API_KEY")
+        if not cle:
+            raise MoteurIndisponible("clé absente (OPENAI_API_KEY, platform.openai.com)")
+        if not self._modele():
+            raise MoteurIndisponible("modèle absent (cerveau.openai_modele)")
+        return cle
+
+
 class MoteurLocal(MoteurGrok):
     """Le modèle local d'Ollama sur ce poste : sans clé, sans réseau. Outils de Jarvis seulement si JARVIS_LOCAL_OUTILS=1
     (un petit modèle sur le processeur se perd dans 130 outils et met des minutes à lire leur liste)."""
@@ -1113,6 +1172,26 @@ class MoteurLocal(MoteurGrok):
 
 
 AUCUN_CERVEAU = "Aucun de mes cerveaux ne répond pour le moment. Réessayez dans un instant."
+AUCUN_LOCAL = "Mon cerveau local ne répond pas, et cette demande ne doit pas sortir de la maison. Réessayez dans un instant."
+
+# ── local seulement (19/12) : rien ne sort du poste ──────────────────────────────────────────────────────────────────
+MOTEURS_LOCAUX = frozenset({"local"})  # Ollama sur ce poste ; opencode et codex peuvent appeler un modèle en ligne
+_LOCAL_TOUR: ContextVar[bool] = ContextVar("jarvis_local_seulement", default=False)
+
+
+def local_seulement() -> bool:
+    """Vrai si ce tour (``en_local``) ou tout Jarvis (réglage cerveau.local_seulement) ne doit rien envoyer dehors."""
+    return _LOCAL_TOUR.get() or os.environ.get("JARVIS_LOCAL_SEULEMENT", "").strip().lower() in ("1", "true", "oui")
+
+
+@contextmanager
+def en_local() -> Iterator[None]:
+    """Le code qui suit ne parle qu'aux cerveaux locaux (données de la famille, demande « en local »)."""
+    jeton = _LOCAL_TOUR.set(True)
+    try:
+        yield
+    finally:
+        _LOCAL_TOUR.reset(jeton)
 
 
 def _pause_s(motif: str) -> float:
@@ -1142,6 +1221,25 @@ def _limite_compte_s() -> float:
     except Exception:  # noqa: BLE001 — la bascule ne dépend pas de ce suivi
         return 0.0
     return min(3600.0, max(0.0, a - time.time())) if a else 0.0
+
+
+def est_action(outil: str, args: dict[str, Any] | None = None) -> bool:
+    """Cet appel change-t-il quelque chose ? Au moindre doute, oui (une relève de trop vaut mieux qu'un double envoi)."""
+    try:
+        from jarvis_core.socle.registre import modules as M
+        from jarvis_core.socle.securite import garde
+
+        return garde.niveau_appel(outil, args) != M.LECTURE
+    except Exception:  # noqa: BLE001 — registre illisible : prudence
+        logger.warning("bascule · niveau de %s inconnu : compté comme action", outil, exc_info=True)
+        return True
+
+
+def phrase_coupe_apres_action(nom: str, actions: list[str]) -> str:
+    """Ce qu'il dit quand le cerveau tombe après avoir agi : ce qui est parti, et qu'il ne l'a pas refait."""
+    faits = ", ".join(dict.fromkeys(actions))
+    return (f"J'ai lancé {faits}, puis {nom} a coupé. Je n'ai rien refait pour ne pas le faire deux fois : "
+            "vérifie le résultat ou redemande-moi.")
 
 
 class MoteurBascule(Moteur):
@@ -1205,6 +1303,26 @@ class MoteurBascule(Moteur):
             self._ecarte["claude"] = (now + reste, "limite")
 
     async def repondre(self, demande: str, *, consigne: str) -> str:
+        """Le premier cerveau disponible répond. Panne au milieu d'un tour : la relève reprend la demande, SAUF si une
+        action est déjà partie (19/12, C1) : la rejouer ferait tout deux fois (message, appareil, rappel)."""
+        actions: list[str] = []
+        rappel = self._on_tool
+
+        def suivre(nom: str, args: dict[str, Any]) -> None:
+            if est_action(nom, args):
+                actions.append(nom.rsplit("__", 1)[-1])
+            if rappel is not None:
+                rappel(nom, args)
+
+        for m in self.moteurs:
+            m.on_tool = suivre
+        try:
+            return await self._repondre(demande, consigne=consigne, actions=actions)
+        finally:
+            for m in self.moteurs:
+                m.on_tool = rappel
+
+    async def _repondre(self, demande: str, *, consigne: str, actions: list[str]) -> str:
         import time
 
         now = time.monotonic()
@@ -1212,6 +1330,11 @@ class MoteurBascule(Moteur):
         dispo = [m for m in self.moteurs if self._ecarte.get(m.nom, (0.0, ""))[0] <= now]
         if not dispo:                                   # tous écartés : on réessaie quand même, dans l'ordre
             dispo = list(self.moteurs)
+        if local_seulement():
+            dispo = [m for m in dispo if m.nom in MOTEURS_LOCAUX] or [m for m in self.moteurs if m.nom in MOTEURS_LOCAUX]
+            if not dispo:
+                logger.warning("bascule · local seulement, aucun cerveau local dans la chaîne : rien n'est envoyé")
+                return AUCUN_LOCAL
         pannes: list[str] = []
         for i, moteur in enumerate(dispo):
             try:
@@ -1227,6 +1350,11 @@ class MoteurBascule(Moteur):
                 logger.warning("bascule · %s indisponible (%s)%s : %s prend ce tour", moteur.nom, motif,
                                f", écarté {pause / 60:.0f} min" if pause else "", suivant)
                 pannes.append(f"{moteur.nom} : {motif}")
+                if actions:
+                    logger.warning("bascule · %s a coupé après %d action(s) : pas de relève, rien n'est rejoué",
+                                   moteur.nom, len(actions))
+                    self.dernier = ""
+                    return phrase_coupe_apres_action(moteur.nom, actions)
                 continue
             self._ecarte.pop(moteur.nom, None)
             if moteur.nom != self.dernier and self.dernier:
@@ -1241,7 +1369,7 @@ class MoteurBascule(Moteur):
             return texte
         logger.warning("bascule · aucun cerveau ne répond (%s)", " ; ".join(pannes))
         self.dernier = ""
-        return AUCUN_CERVEAU
+        return AUCUN_LOCAL if local_seulement() else AUCUN_CERVEAU
 
     async def interrompre(self) -> None:
         for m in self.moteurs:
@@ -1338,7 +1466,7 @@ class MoteurRoute(Moteur):
 # ── choix du moteur ───────────────────────────────────────────────────────────────────────────────────────────────
 _ADAPTATEURS: dict[str, type[Moteur]] = {
     "claude": MoteurClaude, "claude-api": MoteurClaudeApi, "grok": MoteurGrok, "mistral": MoteurMistral,
-    "local": MoteurLocal, "opencode": MoteurOpencode,
+    "local": MoteurLocal, "opencode": MoteurOpencode, "gpt": MoteurOpenAI,
     "codex": MoteurCodex,
 }
 _INSTANCES: dict[str, Moteur] = {}
@@ -1437,7 +1565,19 @@ def _nom_principal_omarchy() -> str:
 
 
 def choisir_moteur() -> Moteur:
-    """Le moteur de Jarvis. Sans variable et sans clé xAI : ``MoteurClaude`` (AgentBrain inchangé)."""
+    """Le moteur de Jarvis. Sans variable et sans clé xAI : ``MoteurClaude`` (AgentBrain inchangé).
+    Local seulement : le cerveau local, avec les rappels du bureau du moteur habituel (l'interface voit ses outils)."""
+    habituel = _moteur_habituel()
+    if not local_seulement() or isinstance(habituel, MoteurBascule):
+        return habituel  # la chaîne filtre elle-même ses maillons, tour par tour
+    if "local-seul" not in _INSTANCES:
+        _INSTANCES["local-seul"] = MoteurBascule(_instance_chaine("local"))
+    local = _INSTANCES["local-seul"]
+    local.on_tool, local.on_tool_result = habituel.on_tool, habituel.on_tool_result
+    return local
+
+
+def _moteur_habituel() -> Moteur:
     if routage_actif():
         cle = "routage"
         if cle not in _INSTANCES:
@@ -1500,6 +1640,9 @@ def cerveau_actif() -> dict[str, str]:
     elif nom == "mistral":
         modele = os.environ.get("JARVIS_MISTRAL_MODEL", "mistral-medium-latest")
         libelle = f"Mistral · {modele}"
+    elif nom == "gpt":
+        modele = os.environ.get("JARVIS_OPENAI_MODEL", "").strip() or "modèle à choisir"
+        libelle = f"GPT · {modele}"
     elif nom in ("local", "opencode", "codex", "omarchy"):
         modele = os.environ.get("JARVIS_LOCAL_MODEL") or os.environ.get("JARVIS_OPENCODE_MODEL") or nom
         libelle = f"{nom} · {modele}"

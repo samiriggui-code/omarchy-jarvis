@@ -5,7 +5,8 @@ jarvis-core écoute (prise.py), le service de la voix s'y connecte (chaine.py). 
     voix → Core   {"type": "phrase", "texte": "…", "locuteur": {…} | absent}   une phrase dite (ou tapée à l'orbe)
                   "tapee": true si elle est écrite (dialogue avec une autre IA : elle vient de samir)
                   {"type": "annuler"}                                         coupé : la réponse en cours s'arrête
-                  {"type": "etat", "etat": "idle|listening|thinking|speaking"}  pour l'orbe et l'interface
+                  {"type": "etat", "etat": "idle|listening|thinking|speaking", "coupe": true s'il a été coupé}  pour l'orbe et l'interface
+                  {"type": "bouche", "f": [ouvert, rond, large, dents]}     forme de la bouche, au moment où le son se joue
                   {"type": "niveau", "v": 0.0-1.0}                            niveau sonore, pour l'orbe
     Core → voix   {"type": "mot", "texte": "…", "timbre": {…}}                une phrase de la réponse, à dire
                   {"type": "fin"} | {"type": "erreur"} | {"type": "refus"}    fin du tour

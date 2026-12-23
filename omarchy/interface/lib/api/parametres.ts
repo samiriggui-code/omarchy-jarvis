@@ -328,7 +328,7 @@ export interface Expert {
 export interface VueExperts { general: boolean; coordinateur: string; experts: Expert[]; erreurs: string[] }
 export interface Equipe {
   id: string; nom: string; description: string; coordinateur: string;
-  membres: { id: string; nom: string; genre: string; avatar: boolean }[];
+  membres: { id: string; nom: string; genre: string; avatar: boolean; persona?: boolean; pilote?: boolean; part?: string[] }[];   // persona : un personnage (équipe Éducation)
 }
 
 export const lireExperts = () => lireJson<VueExperts>("/experts");
@@ -374,6 +374,32 @@ export async function testerConnexion(id: string): Promise<SanteModule> {
   const { status, data } = await poster(`/connexions/${encodeURIComponent(id)}/tester`, {});
   if (status !== 200) throw new Error(String(data.erreur || "test impossible"));
   return data.sante as SanteModule;
+}
+
+/* Greffons (core/jarvis_core/surfaces/reglages_greffons.py, 21/12) : compétences et serveurs MCP choisis dans un
+ * catalogue épinglé. Allumer une compétence attend le « oui » de samir à Jarvis : la réponse porte alors `question`. */
+export interface Greffon {
+  nom: string; sorte: "competence" | "mcp"; titre: string; description: string; etat: string;
+  depot: string; commit: string; licence: string; demande: string; mcp: string;
+}
+export interface DetailGreffon extends Greffon { texte?: string; retire?: string; modifie?: boolean; fichiers?: string[]; outils?: string[] }
+export const lireGreffons = () => lireJson<{ greffons: Greffon[]; erreurs: string[] }>("/greffons");
+export const lireGreffon = (nom: string) => lireJson<DetailGreffon>(`/greffons/${encodeURIComponent(nom)}`);
+
+export async function agirGreffon(
+  nom: string, action: "installer" | "connecter" | "tester" | "desinstaller", oublierCompte = false,
+): Promise<{ ok: boolean; message: string }> {
+  const corps = action === "desinstaller" ? { oublier_compte: oublierCompte } : {};
+  const { status, data } = await poster(`/greffons/${encodeURIComponent(nom)}/${action}`, corps);
+  if (status !== 200) return { ok: false, message: String(data.erreur || "refusé") };
+  return { ok: Boolean(data.ok), message: String(data.message || "") };
+}
+
+export async function basculerGreffon(nom: string, actif: boolean): Promise<{ ok: boolean; message: string; question?: string }> {
+  const { status, data } = await poster(`/greffons/${encodeURIComponent(nom)}`, { actif });
+  if (status === 409) return { ok: false, message: "", question: String(data.question || "") };
+  if (status !== 200) return { ok: false, message: String(data.erreur || "refusé") };
+  return { ok: true, message: String(data.message || "") };
 }
 
 export interface ServeurDeclare { nom: string; description: string; transport: string; secret: string; outils: string[]; utilisable: boolean; raison: string }

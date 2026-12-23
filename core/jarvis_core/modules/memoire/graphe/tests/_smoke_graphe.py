@@ -117,12 +117,16 @@ async def main() -> None:
         await agent.on_command(f"graphe retirer {i}")
     check("retirer à la souris, et la page reçoit l'état", {n["id"] for n in dernier("graphe_etat")["noeuds"]} == {"email:41", "tache:relancer"})
 
-    print("— réservé au propriétaire, sur place")
-    for qui in (roles.ENFANT, roles.INVITE, roles.ADULTE, roles.IA):
+    print("— sur place seulement ; une voix inconnue ne ferme plus le graphe (22/12), un enfant reconnu oui")
+    role[0] = roles.ENFANT
+    check("enfant : outil refusé", (await h({"action": "lire"})).get("is_error"))
+    r = dict(await graphe_tools.commande("etat"))["graphe_etat"]
+    check("enfant : page vide", r["noeuds"] == [] and r["refus"])
+    for qui in (roles.INVITE, roles.ADULTE, roles.IA):
         role[0] = qui
-        check(f"outil refusé : {qui}", (await h({"action": "lire"})).get("is_error"))
-        await agent.on_command("graphe etat")
-        check(f"page vide : {qui}", dernier("graphe_etat")["noeuds"] == [] and dernier("graphe_etat")["refus"])
+        check(f"outil ouvert : {qui}", not (await h({"action": "lire"})).get("is_error"))
+        r = dict(await graphe_tools.commande("etat"))["graphe_etat"]
+        check(f"page servie : {qui}", "refus" not in r and r["total"] == stockage.lire()["total"], r)
     role[0] = roles.PROPRIETAIRE
     garde.fixer_origine(garde.APPAREIL, "tablette")
     check("outil refusé depuis la tablette", (await h({"action": "montrer"})).get("is_error"))

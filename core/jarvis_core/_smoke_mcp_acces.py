@@ -41,6 +41,7 @@ async def scenario() -> None:
     from jarvis_core.socle.securite import critique
     from jarvis_core.socle.securite import owner_gate
     from jarvis_core.brain.missions import outils_mission
+    from jarvis_core.socle.registre import modules as M
 
     print("1. Fermé par défaut")
     os.environ.pop("JARVIS_MCP_TOKEN", None)
@@ -64,8 +65,12 @@ async def scenario() -> None:
     check("initialize", code == 200 and r.get("result", {}).get("serverInfo", {}).get("name") == "jarvis", str(r)[:200])
     code, r = await asyncio.to_thread(post, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     noms = {t["name"] for t in r.get("result", {}).get("tools", [])}
-    check("outils = ceux d'une mission (lecture, hors scène)", noms == set(outils_mission()) and noms,
-          f"{sorted(noms)} / {sorted(outils_mission())}")
+    # Les lectures de fond (mails, agenda…) sont aux missions SEULES (`canaux` du manifeste) : jamais à une autre session.
+    reserves = {o.nom for mod in M.modules() for o in mod.outils if o.canaux and "sessions" not in o.canaux}
+    check("outils = ceux d'une mission (lecture, hors scène), sans ceux réservés aux missions",
+          noms == set(outils_mission()) - reserves and noms, f"{sorted(noms)} / {sorted(outils_mission())}")
+    check("ni mails ni agenda pour une autre session", {"mails_lire", "agenda_lire"} <= reserves and not noms & reserves,
+          str(sorted(noms & reserves)))
     check("aucun outil qui écrit ou lance (terminal, deploy, whatsapp, studio, omarchy_run)",
           not noms & {"terminal", "deploy", "whatsapp", "studio", "omarchy_run", "house_command", "computer"})
     check("schémas en JSON Schema", all(t["inputSchema"].get("type") == "object" for t in r["result"]["tools"]))

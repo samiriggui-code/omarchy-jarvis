@@ -25,6 +25,7 @@ from claude_agent_sdk import tool
 from jarvis_core.socle.config.foyer import fill
 from jarvis_core.socle.securite import project_policy
 from jarvis_core.socle.moteur import claude_code
+from jarvis_core.modules.dev.sessions import relecture
 from jarvis_core.socle.moteur._claude import claude_bin, claude_env
 from jarvis_core.socle.util._proc import _child, _spawn, _text
 
@@ -204,6 +205,7 @@ STEPS = {
     "create": ["Mémoire du projet", "Dossier et dépôt Git", "Dépendances", "Code du Core", "Tests", "Documentation", "Premier commit"],
     "clone": ["Mémoire du projet", "Clonage du dépôt", "Analyse de la structure", "Brief et verdict"],
     "task": ["Lecture du contexte", "Modifications", "Vérification", "Commit"],
+    "relire": ["Lecture des changements", "Relecture", "Rapport"],
 }
 _INSTALL = re.compile(r"\b(npm (i|install|ci)|pnpm (i|install|add)|yarn( add| install)?|bun (i|install|add)|pip3? install|uv (add|sync|pip)|"
                       r"poetry (add|install)|cargo (build|add|fetch)|go (get|mod)|bundle install|composer (install|require)|npx create|create-next-app|"
@@ -559,6 +561,14 @@ async def _atelier_finir(
     """Fin commune Claude Code / Grok : étapes, mémoire, annonce."""
     from jarvis_core.socle.util import ui_hook
 
+    if ch.kind == "relire":                                 # rapport, carte du graphe, bilan dit par Jarvis
+        for st in ch.steps:
+            if st["state"] != "done":
+                st["state"] = "done" if ok else "fail"
+        ch.log.append("✓ relu" if ok else "✗ interrompu")
+        ch.push(done=True, ok=ok)
+        await relecture.finir(name, PROJECTS / name, ok=ok, result=result)
+        return
     protected = getattr(ch, "protected", None)
     verdict = ""
     if ok and protected:
@@ -631,8 +641,11 @@ async def _claude_job_run(name: str, prompt: str, ch: Chantier, opening: bool) -
     from jarvis_core.modules.dev.sessions import studio_codeur as codeur
 
     folder = PROJECTS / name
-    first = {"create": "Code du Core", "clone": "Analyse de la structure", "task": "Modifications"}[ch.kind]
-    if ch.kind == "clone":
+    first = {"create": "Code du Core", "clone": "Analyse de la structure", "task": "Modifications",
+             "relire": "Relecture"}[ch.kind]
+    if ch.kind == "relire":
+        ch.step("Lecture des changements", "done")
+    elif ch.kind == "clone":
         ch.cue("mission_dev_analyze")
     elif ch.kind == "task":
         ch.step("Lecture du contexte", "done")
@@ -642,8 +655,13 @@ async def _claude_job_run(name: str, prompt: str, ch: Chantier, opening: bool) -
     protected = getattr(ch, "protected", None)
     lecture_seule = ch.kind == "clone"
 
-    # Claude Code indisponible (limite, clé refusée) : Grok puis Mistral codent à sa place
+    # Claude Code indisponible (limite, clé refusée) : Grok puis Mistral codent à sa place — jamais pour une relecture
     if await asyncio.to_thread(codeur.codeur_voulu) == "grok":
+        if ch.kind == "relire":
+            dog.cancel()
+            await _atelier_finir(name, prompt, ch, opening, ok=False, limited=False,
+                                 result="Claude Code n'est pas disponible : je relirai plus tard")
+            return
         ok, result = await codeur.releve_job_run(
             name, prompt, ch, folder=folder, lecture_seule=lecture_seule, protege=bool(protected),
         )
@@ -657,8 +675,12 @@ async def _claude_job_run(name: str, prompt: str, ch: Chantier, opening: bool) -
     allowed = "Read Glob Grep Write" if ch.kind == "clone" else (_ALLOWED_PROTECTED if protected else _ALLOWED)
     # Le lanceur unique (étape 8c) : jamais les secrets de Jarvis (core/.env) chez Claude Code ni dans ce qu'il lance
     # (npm install, tests…) ; un groupe de processus à lui : l'arrêt emporte aussi ses enfants.
-    proc = ch._proc = await claude_code.lancer_flux(claude, prompt, allowed, folder,
-                                                    extra_env=_NO_PUSH_ENV if protected else None)
+    if ch.kind == "relire":                         # lecture seule : écriture et commandes interdites
+        proc = ch._proc = await claude_code.lancer_flux(claude, prompt, relecture.OUTILS, folder,
+                                                        permission=relecture.PERMISSION, interdits=relecture.INTERDITS)
+    else:
+        proc = ch._proc = await claude_code.lancer_flux(claude, prompt, allowed, folder,
+                                                        extra_env=_NO_PUSH_ENV if protected else None)
 
     async def _reap() -> None:
         # Dès que Claude Code a fini, ses enfants (serveur de test resté en arrière-plan…) sont arrêtés : sinon ils gardent
@@ -768,7 +790,7 @@ async def _claude_job_run(name: str, prompt: str, ch: Chantier, opening: bool) -
         result = (f"Claude Code a atteint sa limite d'usage : je ne relance aucun travail avant {until}. "
                   + result).strip()
         ch.log.append(f"✗ limite d'usage atteinte : pause jusqu'à {until}")
-    if (not ok) and codeur.releve_disponible() and (limited or getattr(ch, "_silent", False) or codeur.panne_claude(result)):
+    if (not ok) and ch.kind != "relire" and codeur.releve_disponible() and (limited or getattr(ch, "_silent", False) or codeur.panne_claude(result)):
         ch.log.append("· Claude Code indisponible : relève")
         ch.push()
         ok_g, result_g = await codeur.releve_job_run(
@@ -780,6 +802,29 @@ async def _claude_job_run(name: str, prompt: str, ch: Chantier, opening: bool) -
             result = f"{result}\n\nRelève : {result_g}".strip()
     await _atelier_finir(name, prompt, ch, opening, ok=ok, result=result, limited=limited)
 
+
+
+async def _corriger(name: str, folder: Path) -> dict[str, Any]:
+    """Après une relecture, à son oui : les remarques sérieuses corrigées sur une branche fille de la branche relue."""
+    derniere = relecture.dernier(name)
+    if derniere is None or not folder.is_dir():
+        return _text(f"je n'ai pas de relecture récente de {name}", error=True)
+    serieuses = [r for r in derniere["remarques"] or [] if r.gravite in relecture.SERIEUSES]
+    if not serieuses:
+        return _text(f"rien de sérieux à corriger dans la dernière relecture de {name}")
+    try:
+        branche, base = await relecture.branche_correction(folder, derniere["branche"])
+    except RuntimeError as exc:
+        return _text(f"je ne corrige pas : {exc}", error=True)
+    protected = (branche, base) if project_policy.is_protected(name) else None
+    fin = (f"{project_policy.task_rules(name, branche)}\n\nNE COMMITE PAS." if protected
+           else "Fais un commit sur cette branche, ne pousse pas.")
+    ch = Chantier(name, "task", "Correction")
+    ch.protected = protected
+    ch.push(start=True)
+    prompt = f"{relecture.consigne_correction(name, serieuses)}\n\n{fin}"
+    await _remplacer_job(name, asyncio.create_task(_claude_job(name, prompt, ch, opening=False)))
+    return _text(f"correction lancée sur la branche {branche} ; dis-le en une phrase, tu annonceras le résultat.")
 
 
 _CLASH_INTERDITS = frozenset({"jarvis-os-linux", "jarvis", "jarvis-core", "omarchy", "jarvis-omarchy"})
@@ -827,11 +872,14 @@ def _studio_refuse_enfant(a: dict[str, Any]) -> str:
     "%OWNER% parle d'une idée : présente les 2-3 meilleurs et dis si l'un pourrait servir ; "
     "clone = cloner un dépôt (`text` = URL ou owner/repo) dans ~/Projects/<name> puis l'analyser (brief + verdict : "
     "convient-il à l'idée ?) ; "
+    "relire = « relis le code de X » : Claude Code relit en lecture seule ce qui a changé depuis main sur la branche en "
+    "cours (`text` = « tout » seulement si %OWNER% dit de relire tout le projet) ; le bilan arrive à la fin ; "
+    "corriger = après une relecture, à son oui : corrige les remarques sérieuses sur une branche à part ; "
     "stop = arrêter tout de suite le travail en cours sur `name` (« arrête le travail sur X », « stoppe Claude Code »). "
     "commit = projet PROTÉGÉ seulement : la modification vérifiée attend l'accord de %OWNER% ; dis-lui ce qui serait "
     "commité (branche, fichiers) et appelle commit : l'outil demande son « oui » et ne commite qu'après, jamais avant. "
     "Préférences de %OWNER% : Core Python d'abord, puis front React / Next.js."),
-    {"type": "object", "properties": {"action": {"type": "string", "enum": ["idea", "search", "clone", "create", "launch", "task", "status", "research", "stop", "commit"]},
+    {"type": "object", "properties": {"action": {"type": "string", "enum": ["idea", "search", "clone", "create", "launch", "task", "status", "research", "stop", "commit", "relire", "corriger"]},
                                       "name": {"type": "string"}, "text": {"type": "string"}},
      "required": ["action", "name"], "additionalProperties": False},
 )
@@ -880,7 +928,7 @@ async def studio(a: dict[str, Any]) -> dict[str, Any]:
         _remember(name, f"Recherche web · {url}", found[:4000])
         ui_hook.show("notice", text=f"Recherche terminée : {url}")
         return _text(found[:6000] + "\n(noté dans la mémoire du projet ; résume l'essentiel à voix haute en 3 ou 4 phrases)")
-    if action in ("clone", "create", "task") and _limited_until > __import__("time").time():
+    if action in ("clone", "create", "task", "relire", "corriger") and _limited_until > __import__("time").time():
         from jarvis_core.modules.dev.sessions import studio_codeur as codeur
 
         if not codeur.releve_disponible():
@@ -1053,6 +1101,20 @@ async def studio(a: dict[str, Any]) -> dict[str, Any]:
             return _text(refus)
         ok, note = await commiter(name)
         return _text(note, error=not ok)
+    if action == "relire":
+        if not folder.is_dir():
+            return _text(f"pas de projet {name} dans ~/Projects", error=True)
+        portee = "tout" if text.lower() == "tout" else "branche"
+        refus, diff, _branche = await relecture.preparer(folder, portee)
+        if refus:
+            return _text(refus, error=True)
+        ch = Chantier(name, "relire", "Relecture")
+        ch.push(start=True)
+        await _remplacer_job(name, asyncio.create_task(
+            _claude_job(name, relecture.consigne(name, diff, portee), ch, opening=False)))
+        return _text("relecture lancée ; dis-le en une phrase, tu annonceras le bilan." + relecture.note_greffon())
+    if action == "corriger":
+        return await _corriger(name, folder)
     if action == "task":
         if not folder.is_dir():
             return _text(f"pas de projet {name} dans ~/Projects", error=True)

@@ -11,6 +11,6 @@ genre = "m"
 avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
 
 [outils]
-noms = ["gmail", "messageries", "contacts", "weather", "journee", "evenements", "brief", "note_read", "note_search", "note_write", "document", "WebSearch", "WebFetch", "connaissances"]
+noms = ["gmail", "mails_lire", "agenda_lire", "messageries", "contacts", "weather", "journee", "evenements", "brief", "note_read", "note_search", "note_write", "document", "WebSearch", "WebFetch", "connaissances"]
 modules = ["agenda"]
 mcp = ["google-agenda", "notion", "asana"]

@@ -19,6 +19,18 @@ risque = "lecture"
 note = "actualités du brief : presse (RSS), vidéos YouTube publiques, Hacker News, dépôts GitHub (gh api), notifications Facebook et LinkedIn lues dans le navigateur de Jarvis ; rien n'est cliqué ni publié"
 
 [[outil]]
+nom = "monde_lire"
+risque = "lecture"
+canaux = ["mission"]
+note = "en fond : séismes forts, catastrophes, feux proches, sans fenêtre ni coordonnées"
+
+[[outil]]
+nom = "actus_lire"
+risque = "lecture"
+canaux = ["mission"]
+note = "en fond : presse, Hacker News, dépôts GitHub, sans fenêtre ; jamais les notifications Facebook et LinkedIn"
+
+[[outil]]
 nom = "watch"
 risque = "lecture"
 note = "regarde une vidéo en ligne (compétence /watch) : téléchargée par yt-dlp épinglé dans un dossier temporaire supprimé après l'analyse ; sous-titres ou WhisperX local, jamais de cookie du navigateur ni d'audio envoyé dehors"

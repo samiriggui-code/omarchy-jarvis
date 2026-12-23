@@ -12,6 +12,6 @@ avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
 lecture_seule = true
 
 [outils]
-noms = ["diagnostic", "self_overview", "jarvis_updates", "omarchy_commands", "list_apps", "bureaux", "network_scan", "WebSearch", "WebFetch", "connaissances"]
+noms = ["diagnostic", "diagnostic_lire", "self_overview", "jarvis_updates", "omarchy_commands", "list_apps", "bureaux", "network_scan", "WebSearch", "WebFetch", "connaissances"]
 modules = ["systeme"]
 mcp = ["gsknora", "github", "atlassian", "sentry", "global-it-ss"]

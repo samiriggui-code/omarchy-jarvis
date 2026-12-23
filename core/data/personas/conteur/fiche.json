@@ -14,7 +14,8 @@
   "house_command",
   "remind",
   "people",
-  "carnet"
+  "carnet",
+  "revision"
  ],
  "rituels": [
   {
@@ -40,8 +41,21 @@
   "la suite de l'histoire"
  ],
  "carnet": "proche",
- "public": ["enfants"],
+ "public": [
+  "enfants"
+ ],
  "bases": [
-  {"base": "École {classe}", "matieres": ["français"]}
- ]
+  {
+   "base": "École {classe}",
+   "matieres": [
+    "français"
+   ]
+  }
+ ],
+ "programme": {
+  "matieres": [],
+  "bonus": [
+   "histoires"
+  ]
+ }
 }

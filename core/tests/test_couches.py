@@ -24,6 +24,7 @@ RANGS = {
     "memoire": 2,
     "mesure": 2,
     "canaux": 2,
+    "greffons": 2,
     "boucle": 3,
     "surfaces": 3,
 }

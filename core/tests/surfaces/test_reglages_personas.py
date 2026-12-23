@@ -177,13 +177,14 @@ def test_basculer_exige_le_jeton_et_ecrit_personas(serveur: int, tmp_path: Path)
 
 def test_persona_coupe_plus_incarnable_et_declencheurs_ignores(serveur: int) -> None:
     assert P.find_persona("prof") == "prof" and "aide aux devoirs" in PT._aiguillage()
+    avant = P.bloc_persona(P.personas()["eve"])
     assert P.set_persona("prof") is not None and P.active_persona() is not None
     assert appel(serveur, "POST", "/personas/prof", {"actif": False}, jeton())[0] == 200
     assert P.find_persona("prof") is None and "prof" not in P.personas() and P.active_persona() is None
     assert "aide aux devoirs" not in PT._aiguillage() and "eve ←" in PT._aiguillage()
     assert "prof" in P.personas(tous=True)  # la page, elle, le voit encore
-    # Un persona qui proposait de lui passer la main ne le propose plus.
-    avant = P.bloc_persona(P.personas()["eve"])
+    # Un persona qui proposait de lui passer la main ne le propose plus (Ève : le français), et le retrouve ensuite.
+    assert "pour le français" in avant and "pour le français" not in P.bloc_persona(P.personas()["eve"])
     assert appel(serveur, "POST", "/personas/eve", {"actif": False}, jeton())[0] == 200
     assert appel(serveur, "POST", "/personas/eve", {"actif": True}, jeton())[0] == 200
     assert appel(serveur, "POST", "/personas/prof", {"actif": True}, jeton())[0] == 200

@@ -37,6 +37,16 @@ appel = "if _child() and action in (\"new\", \"edit\")"
 portee = "new, edit"
 
 [[outil]]
+nom = "afficher_artefact"
+risque = "action"
+note = "écrit une page sur le disque et l'affiche en bac à sable, sans réseau ni action possible"
+
+[[outil.garde]]
+id = "enfant"
+appel = "if _child():\n        return _text(\"c'est un enfant qui parle : la création"
+portee = "création"
+
+[[outil]]
 nom = "youtube_play"
 risque = "lecture"
 

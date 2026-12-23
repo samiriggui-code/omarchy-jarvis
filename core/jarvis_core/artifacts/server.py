@@ -3,6 +3,7 @@
   GET  /                          liste des artefacts
   GET  /a/<id>                    shell (page de confiance) → iframe sandbox
   GET  /raw/<id>/v<n>             HTML de l'artefact + SDK, CSP sandbox, sans réseau
+  GET  /cadre/<id>/v<n>           le même, pour le panneau de l'interface (artefacts écrits par Jarvis : CSP stricte, sans SDK)
   GET  /assets/<id>/<sha256>      fichier envoyé par jarvis.assets.upload
   POST /api/<id>/call             appel de capacité relayé par le shell
   POST /api/<id>/denied           refus prononcé par le shell (journal)
@@ -35,7 +36,7 @@ from typing import Any
 from . import store
 from .bridge import Bridge
 from .capabilities import Audit
-from .shell import artifact_csp, inject_sdk, render_shell, shell_csp
+from .shell import CSP_STRICTE, artifact_csp, cadre_csp, inject_sdk, render_cadre, render_shell, shell_csp
 
 logger = logging.getLogger("jarvis.artifacts.server")
 
@@ -43,6 +44,7 @@ MAX_BODY = 8 * 2**20
 _ID = r"([a-z0-9]{6,32})"
 R_SHELL = re.compile(rf"^/a/{_ID}/?$")
 R_RAW = re.compile(rf"^/raw/{_ID}/v(\d{{1,6}})$")
+R_CADRE = re.compile(rf"^/cadre/{_ID}/v(\d{{1,6}})$")
 R_ASSET = re.compile(rf"^/assets/{_ID}/([0-9a-f]{{64}})$")
 R_API = re.compile(rf"^/api/{_ID}/(call|denied)$")
 R_EDIT = re.compile(rf"^/api/artifacts/{_ID}/edit$")
@@ -62,6 +64,16 @@ def base_url() -> str:
 
 def shell_url(artifact_id: str) -> str:
     return f"{base_url()}/a/{artifact_id}"
+
+
+def cadre_url(artifact_id: str, version: int) -> str:
+    return f"{base_url()}/cadre/{artifact_id}/v{int(version)}"
+
+
+def interfaces() -> list[str]:
+    """Les origines de l'interface, seules admises autour d'un artefact (JARVIS_INTERFACE_ORIGINES pour les essais)."""
+    env = os.environ.get("JARVIS_INTERFACE_ORIGINES", "").split()
+    return env or ["http://127.0.0.1:8768", "http://localhost:8768"]
 
 
 def admin_token() -> str:
@@ -145,6 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._shell(m.group(1))
             if m := R_RAW.match(path):
                 return self._raw(m.group(1), int(m.group(2)))
+            if m := R_CADRE.match(path):
+                return self._cadre(m.group(1), int(m.group(2)))
             if m := R_ASSET.match(path):
                 return self._asset(*m.groups())
         except store.StoreError:
@@ -174,9 +188,20 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, page.encode(), "text/html; charset=utf-8",
                    {"Content-Security-Policy": shell_csp(nonce), "X-Frame-Options": "DENY"})
 
-    def _raw(self, artifact_id: str, version: int) -> None:
-        if store.load(artifact_id) is None:
+    def _cadre(self, artifact_id: str, version: int) -> None:
+        meta = store.load(artifact_id)
+        if meta is None or meta.get("profil") != "strict":     # les anciens, plus permissifs, gardent leur fenêtre à part
             return self._text(404, "introuvable")
+        store.html(artifact_id, version)
+        self._send(200, render_cadre(meta, version).encode(), "text/html; charset=utf-8",
+                   {"Content-Security-Policy": cadre_csp(self._origin(), artifact_id, version, interfaces())})
+
+    def _raw(self, artifact_id: str, version: int) -> None:
+        meta = store.load(artifact_id)
+        if meta is None:
+            return self._text(404, "introuvable")
+        if meta.get("profil") == "strict":
+            return self._send(200, store.html(artifact_id, version).encode(), "text/html; charset=utf-8", {"Content-Security-Policy": CSP_STRICTE})
         page = inject_sdk(store.html(artifact_id, version), self._origin())
         self._send(200, page.encode(), "text/html; charset=utf-8",
                    {"Content-Security-Policy": artifact_csp(self.app.origins)})

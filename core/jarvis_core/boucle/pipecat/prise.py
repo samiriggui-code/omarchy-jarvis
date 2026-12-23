@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import time
 from collections.abc import Awaitable, Callable, Coroutine
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ Entree = Callable[[str, "dict[str, Any] | None"], bool]
 Interrompre = Callable[[], Awaitable[None]]
 # L'indication « qui parle » pour le cerveau : verdict de voice/speaker_id.py → texte placé devant la phrase ("" : rien).
 Declarer = Callable[[Any], str]
+DEPART_MAX_S = 20.0  # une phrase confiée à la voix : premier son attendu au plus tard
 PATIENCE_S = (6.0, 25.0)  # dialogue avec une autre IA : au-delà sans un mot, il dit qu'il cherche
 OCCUPEE = ("listening", "thinking", "speaking")  # états de la voix où une annonce attendrait
 
@@ -129,7 +131,7 @@ def cerveau_du_bureau(orch: Any, declarer: Declarer | None = None) -> Cerveau:
             await dire(_REPLIQUES.get(said[1:], "C'est fait.") if said.startswith("§") else said)
             return
         capture, parole = _Capture(), phrases.ParoleAnticipee(dire)
-        phrases.courante = parole
+        phrases.poser(parole)
         try:
             # la réponse revient en texte (capture.texte_seul) : le Core ne synthétise rien
             await orch.handle_user_chat(capture, f"{indication} {texte}" if indication else texte)
@@ -137,8 +139,7 @@ def cerveau_du_bureau(orch: Any, declarer: Declarer | None = None) -> Cerveau:
             parole.arreter()
             raise
         finally:
-            if phrases.courante is parole:
-                phrases.courante = None
+            phrases.retirer(parole)
         reste = await parole.terminer(capture.texte)
         if reste.strip():
             await dire(reste)
@@ -194,6 +195,7 @@ class PriseVoix:
         self._ecrivain: asyncio.StreamWriter | None = None
         self._tour: asyncio.Task[None] | None = None
         self.tours = 0
+        self.fins_de_voix = self.coupures = 0  # combien de fois elle a fini de parler, dont coupée
         self.etat_voix = "idle"  # le dernier état signalé par la voix (paquet « etat »)
 
     @property
@@ -243,6 +245,25 @@ class PriseVoix:
             {"type": "annonce", "texte": texte.strip(), "timbre": timbre_actuel()}
         )
 
+    async def dire_jusqu_au_bout(self, texte: str) -> bool:
+        """Dit `texte` par la voix, et attend la fin du son. False : pas dit, ou coupé en route (on lui a parlé, « stop »)."""
+        vu = self.fins_de_voix, self.coupures
+        if not await self.annoncer(texte):
+            return False
+        fin = time.monotonic() + DEPART_MAX_S
+        while self.etat_voix != "speaking" and self.fins_de_voix == vu[0]:      # la voix se connecte, ou finit la phrase d'avant
+            if time.monotonic() > fin or not self.connectee:
+                return False
+            await asyncio.sleep(0.05)
+        fin = time.monotonic() + 10.0 + len(texte) / 8
+        while self.etat_voix == "speaking" and self.connectee and time.monotonic() < fin:
+            await asyncio.sleep(0.05)
+        return self.coupures == vu[1]
+
+    async def se_taire(self) -> None:
+        """Coupe ce que la voix est en train de dire (geste, « stop », nouvelle demande tapée)."""
+        await self.envoyer({"type": "stop"})
+
     async def ecouter_la_suite(self) -> bool:
         """Le Core vient de répondre lui-même (demande tapée au clavier) et l'orbe se dit à l'écoute : la porte du micro
         s'ouvre vraiment. Sans ça, un clash lancé au clavier n'entendait jamais l'autre IA (14/12)."""
@@ -290,9 +311,15 @@ class PriseVoix:
         elif genre == "annuler":
             await self._annuler_tour()
         elif genre == "etat" and paquet.get("etat") in protocole.ETATS:
+            if self.etat_voix == "speaking" and paquet["etat"] != "speaking":
+                self.fins_de_voix += 1
+                self.coupures += bool(paquet.get("coupe"))
             self.etat_voix = paquet["etat"]
             if self.ecran is not None:
                 self.ecran.state(paquet["etat"])
+        elif genre == "bouche" and self.ecran is not None:
+            with contextlib.suppress(TypeError, ValueError):
+                self.ecran.bouche([float(v) for v in paquet.get("f") or []])
         elif genre == "niveau" and self.ecran is not None:
             with contextlib.suppress(TypeError, ValueError):
                 self.ecran.level(max(0.0, min(1.0, float(paquet.get("v") or 0.0))))

@@ -3,8 +3,9 @@
 Coupé par défaut : réglage `cerveau.rappel_memoire` (JARVIS_MEMOIRE_RAPPEL, faux) ; coupé, rien ne change dans ce que
 le modèle reçoit. Allumé :
 
-  - Jarvis : avant chaque demande, les souvenirs du foyer qui répondent à ses mots sont joints APRÈS la demande, dans
-    un bloc `<souvenirs>` à part (le prompt système ne bouge pas : il reste en cache) ;
+  - Jarvis : avant chaque demande, les souvenirs qui répondent à ses mots sont joints APRÈS la demande, dans un bloc
+    `<souvenirs>` à part (le prompt système ne bouge pas : il reste en cache). Portée (19/12) : tout le foyer pour le
+    propriétaire, ses propres souvenirs pour un autre proche reconnu, rien pour une voix inconnue ;
   - chaque expert a SA portée : la personne qui parle + l'expert (`Portee.personne(qui, expert=id)`, les carnets de ce
     persona) ; quand Jarvis lui confie une tâche (outil `Agent` du SDK), le bloc est joint au texte de la tâche par le
     crochet PreToolUse, après la garde (un refus de la garde reste un refus, rien n'est joint).
@@ -18,6 +19,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from jarvis_core.memoire import acces
 from jarvis_core.memoire.modele import FOYER, Portee, Souvenir
 from jarvis_core.socle.util.env import lire_bool
 
@@ -38,15 +40,9 @@ def actif() -> bool:
 
 
 def personne_active() -> str:
-    """La personne qui parle (reconnue par la voix ou le visage), sinon « »."""
-    try:
-        from jarvis_core.modules.famille.personas import personas as P
-
-        if not P.active_speaker():  # aussi : oublie la personne après le silence de la session
-            return ""
-        return str(getattr(P, "_state", {}).get("speaker") or "")  # sa clé dans people.json
-    except Exception:  # noqa: BLE001 — sans personne reconnue : la portée de l'expert, tous proches confondus
-        return ""
+    """La clé de la personne qui parle (`acces.demandeur`), celle du propriétaire comprise ; « » : personne de reconnu."""
+    d = acces.demandeur()
+    return proprietaire() if d.proprietaire else d.cle
 
 
 def portee_expert(expert: str, personne: str = "") -> Portee:
@@ -87,13 +83,40 @@ def joindre(demande: str, portee: Portee) -> str:
     return f"{demande}\n\n{b}" if b else demande
 
 
+def proprietaire() -> str:
+    """La clé du propriétaire (comme celles de people.json), sinon « »."""
+    try:
+        return acces._cle_proprietaire()
+    except Exception:  # noqa: BLE001 — sans foyer lisible : personne n'est le propriétaire
+        return ""
+
+
+def portee_du_tour(qui: str) -> Portee | None:
+    """Ce que le tour peut rappeler (19/12, C2) : tout le foyer pour le propriétaire, ses souvenirs à elle pour une
+    autre personne reconnue (un enfant ne reçoit pas les décisions des parents), RIEN pour une voix inconnue."""
+    if not qui:
+        return None
+    from jarvis_core.socle.util.texte import plier
+
+    return FOYER if plier(qui).strip() == proprietaire() else Portee.personne(qui)
+
+
 def pour_tour(demande: str) -> str:
-    """Jarvis : la portée du foyer (tout ce qu'il sait)."""
-    return joindre(demande, FOYER)
+    """Jarvis : la portée de la personne qui parle (`portee_du_tour`)."""
+    if not actif():
+        return demande
+    portee = portee_du_tour(personne_active())
+    return joindre(demande, portee) if portee is not None else demande
 
 
 def pour_expert(expert: str, tache: str, personne: str | None = None) -> str:
-    return joindre(tache, portee_expert(expert, personne_active() if personne is None else personne))
+    """Un expert : sa portée pour la personne qui parle ; sans personne reconnue, rien (pas tous les proches)."""
+    qui = personne_active() if personne is None else personne
+    if qui and qui == proprietaire():  # ses carnets à lui sont rangés sous ce nom
+        from jarvis_core.modules.famille.personas import carnets
+
+        qui = carnets.PROPRIETAIRE
+    return joindre(tache, portee_expert(expert, qui)) if qui else tache
 
 
 Crochet = Callable[[Any, str | None, Any], Awaitable[dict[str, Any]]]

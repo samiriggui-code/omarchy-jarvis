@@ -180,15 +180,12 @@ def noter_tour(demande: str, reponse: str, outils: list[dict[str, Any]] | None =
     if not actif() or not (demande or "").strip():
         return
     maintenant = time.time()
-    if not qui:
-        try:
-            from jarvis_core.modules.famille.personas import personas
-            from jarvis_core.socle.config.foyer import owner
+    from jarvis_core.memoire import acces
 
-            sp = personas.active_speaker() or {}
-            qui = str(sp.get("name") or owner())
-        except Exception:  # noqa: BLE001
-            qui = "Samir"
+    d = acces.demandeur()
+    prive = acces.auteur(d)                      # un autre adulte : son fil à part, que le propriétaire ne lit pas
+    qui = qui or nom_du_demandeur(d)
+    identite = {} if d.proprietaire else {"role": d.role, "cle": d.cle}      # absente : le propriétaire, comme avant
     # L'identifiant du tour (socle/util/tour.py), lu MAINTENANT : l'écriture se fait plus tard, en fond. Coupé
     # (memoire.traces) : `etiquette` est vide et la ligne est celle d'avant, sans « tour » ni « erreur ».
     from jarvis_core.socle.util import tour as _tour
@@ -200,15 +197,36 @@ def noter_tour(demande: str, reponse: str, outils: list[dict[str, Any]] | None =
     brut = {"demande": demande.strip(), "reponse": (reponse or "").strip()}
 
     def job() -> None:
-        etat = _session_pour(maintenant)
+        etat = {"session": f"prive_{prive}"} if prive else _session_pour(maintenant)
         tour = {"ts": round(maintenant, 3), "heure": datetime.fromtimestamp(maintenant).isoformat(timespec="seconds"),
                 "session": etat["session"], "qui": qui, "origine": origine,
                 "demande": _court(nettoyer(brut["demande"]), 4000), "reponse": _court(nettoyer(brut["reponse"]), 4000),
-                "outils": outils_net, **etiquette}
+                "outils": outils_net, **etiquette, **identite}
+        if prive:
+            _ajouter_ligne(_dossier_prive(prive) / f"{datetime.fromtimestamp(maintenant):%Y-%m-%d}.jsonl",
+                           json.dumps(tour, ensure_ascii=False))
+            return                               # ni session résumée, ni décision captée
         _ajouter_ligne(ROOT / f"{datetime.fromtimestamp(maintenant):%Y-%m-%d}.jsonl", json.dumps(tour, ensure_ascii=False))
         _apres_tour(tour)
 
     _en_fond(job)
+
+
+def nom_du_demandeur(d: Any) -> str:
+    """Le nom écrit devant la phrase : jamais celui du propriétaire pour une voix qu'on n'a pas reconnue."""
+    from jarvis_core.memoire import acces
+    from jarvis_core.modules.famille.personas import personas
+    from jarvis_core.socle.config.foyer import owner
+
+    if d.proprietaire:
+        return owner()
+    if d.role == acces.IA:
+        return "Autre IA"
+    return str(personas.people().get(d.cle, {}).get("name") or d.cle or acces.NON_RECONNUE)
+
+
+def _dossier_prive(cle: str) -> Path:
+    return ROOT / "prive" / cle
 
 
 _boucle: dict[str, Any] = {"loop": None}
@@ -219,18 +237,23 @@ def _apres_tour(tour: dict[str, Any]) -> None:
     loop = _boucle["loop"]
     if loop is None or loop.is_closed():
         return
-    if os.environ.get("JARVIS_FIL_CAPTURE", "1") != "0" and candidat_decision(tour):
+    if os.environ.get("JARVIS_FIL_CAPTURE", "1") != "0" and du_proprietaire(tour) and candidat_decision(tour):
         asyncio.run_coroutine_threadsafe(capter(tour), loop)
     while _a_resumer:
         asyncio.run_coroutine_threadsafe(resumer(_a_resumer.pop(0)), loop)
 
 
+def du_proprietaire(tour: dict[str, Any]) -> bool:
+    """Seul le propriétaire fixe les règles et les décisions de la maison (19/12, A3)."""
+    return not tour.get("role")
+
+
 # ── lecture ─────────────────────────────────────────────────────────────────────
-def lire_tours(jours: int = 2) -> list[dict[str, Any]]:
+def lire_tours(jours: int = 2, dossier: Path | None = None) -> list[dict[str, Any]]:
     """Les tours des `jours` derniers jours, du plus ancien au plus récent (lignes illisibles ignorées)."""
     out: list[dict[str, Any]] = []
     for j in range(jours - 1, -1, -1):
-        f = ROOT / f"{datetime.now() - timedelta(days=j):%Y-%m-%d}.jsonl"
+        f = (dossier or ROOT) / f"{datetime.now() - timedelta(days=j):%Y-%m-%d}.jsonl"
         if not f.exists():
             continue
         for ligne in f.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -242,10 +265,19 @@ def lire_tours(jours: int = 2) -> list[dict[str, Any]]:
 
 
 def tours_recents(n: int | None = None, heures: int | None = None) -> list[dict[str, Any]]:
+    """Les derniers échanges que la personne qui parle peut retrouver : tout le fil de la maison pour le propriétaire,
+    les siens pour un enfant ou un autre adulte reconnu à la voix, rien pour les autres."""
+    from jarvis_core.memoire import acces
+
+    d = acces.demandeur()
+    prive = acces.auteur(d)
+    if d.role in (acces.INVITE, acces.IA) or (prive and not d.sur):
+        return []
     n = n if n is not None else _env_int("JARVIS_FIL_REPRISE_TOURS", 30)
     heures = heures if heures is not None else _env_int("JARVIS_FIL_REPRISE_HEURES", 24)
     limite = time.time() - heures * 3600
-    tours = [t for t in lire_tours(max(2, heures // 24 + 1)) if t.get("ts", 0) >= limite]
+    tours = [t for t in lire_tours(max(2, heures // 24 + 1), _dossier_prive(prive) if prive else None)
+             if t.get("ts", 0) >= limite and (d.proprietaire or (d.cle and t.get("cle") == d.cle))]
     return tours[-n:] if n else tours
 
 
@@ -318,7 +350,8 @@ def _resume_secours(tours: list[dict[str, Any]]) -> dict[str, Any]:
 
 async def resumer(session: str) -> dict[str, Any] | None:
     """Résume une session close et la range partout (fichiers, palais, journal d'agent, Obsidian). Idempotent."""
-    tours = await asyncio.to_thread(tours_de_session, session)
+    # Le résumé nourrit le réveil du propriétaire : ce qu'a dit une voix non reconnue n'y entre pas.
+    tours = [t for t in await asyncio.to_thread(tours_de_session, session) if t.get("role") not in ("invite", "ia")]
     fichier = ROOT / "sessions" / f"{session}.json"
     if not tours or fichier.exists():
         await asyncio.to_thread(_marquer_resumee, session)
@@ -687,18 +720,21 @@ def bloc_reveil(max_car: int = 9000) -> str:
     if not actif():
         return ""
     try:
+        from jarvis_core.memoire import acces
+
+        foyer = acces.demandeur().proprietaire       # les règles, décisions et résumés de la maison : à lui seul
         parties: list[str] = []
-        regles = _decisions(None, ("regle", "preference"))[:15]
+        regles = _decisions(None, ("regle", "preference"))[:15] if foyer else []
         if regles:
             parties.append("### Règles et préférences de Samir (à respecter)\n" + "\n".join(f"- {t}" for _, _, t in regles))
-        dec = _decisions(7, ("decision", "fait"))[:20]
+        dec = _decisions(7, ("decision", "fait"))[:20] if foyer else []
         if dec:
             parties.append("### Décisions et changements des 7 derniers jours\n" + "\n".join(f"- {d} · {t}" for d, _, t in dec))
-        dues = echeances()
+        dues = echeances() if foyer else []
         if dues:
             parties.append("### Décisions à revoir (échéance arrivée : rappelle-les à Samir au bon moment, sans insister)\n"
                            + "\n".join(f"- {d} · {t}" for d, t in dues))
-        der = derniere_session()
+        der = derniere_session() if foyer else None
         if der:
             s = f"### Dernière session résumée ({str(der.get('debut') or '')[:16].replace('T', ' ')})\n{der.get('resume') or ''}"
             if der.get("en_suspens"):
@@ -791,7 +827,7 @@ def purger(jours: int | None = None) -> int:
         return 0
     limite = (datetime.now() - timedelta(days=jours)).strftime("%Y-%m-%d")
     n = 0
-    for f in list(ROOT.glob("*.jsonl")) + list((ROOT / "sessions").glob("*.json")):
+    for f in [*ROOT.glob("*.jsonl"), *(ROOT / "sessions").glob("*.json"), *(ROOT / "prive").glob("*/*.jsonl")]:
         if f.name[:10] < limite:
             f.unlink(missing_ok=True)
             n += 1

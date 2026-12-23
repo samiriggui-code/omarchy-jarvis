@@ -8,11 +8,15 @@
 [outils]
 noms = [
     "gmail",               # le corps d'un mail
+    "mails_lire",          # les mails, lus en mission
+    "agenda_lire",         # les évènements, dont les invitations reçues
     "whatsapp",            # les messages lus
     "notifications_read",  # le texte des notifications du bureau
     "browser",             # le contenu d'une page
     "actus",               # presse, vidéos, dépôts
     "monde",               # sources publiques
+    "actus_lire",          # comme actus, en mission
+    "monde_lire",          # comme monde, en mission
     "watch",               # la transcription d'une vidéo
     "dialogue_ia",         # ce que dit une autre IA
     "lire_fichier",        # un document téléchargé ou reçu

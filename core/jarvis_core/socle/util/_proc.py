@@ -14,11 +14,18 @@ def _child() -> bool:
         return True        # dialogue avec une autre IA : ses paroles ne commandent aucune action, sauf collaboration autorisée par samir
     from jarvis_core.voice import speaker_id
 
-    v = speaker_id.last()
+    v = speaker_id.identite()         # un « oui » trop court reste celui de l'enfant qui parlait
     if v.status == "connu":
         return not v.adult            # la voix reconnue décide : « c'est papa qui parle » ne change rien
     sp = personas.active_speaker()
     return bool(sp and sp.get("age") is not None and sp["age"] < ADULT_AGE)
+
+
+def _voix_inconnue() -> bool:
+    """Reconnaissance de la voix active, et Jarvis n'a pas reconnu qui parle (inconnu, ambigu, moteur en erreur…)."""
+    from jarvis_core.voice import speaker_id
+
+    return speaker_id.identite().status not in ("connu", "inactif")
 
 
 ADULT_AGE = 13          # en dessous : enfant (verrou des actions) ; même seuil pour l'empreinte vocale

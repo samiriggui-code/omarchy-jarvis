@@ -1,7 +1,7 @@
 """Dialogue vocal entre Jarvis et une AUTRE IA (ChatGPT en mode vocal, un autre assistant) dans la pièce.
 
 Sans ce mode, tout ce que le micro entend passe pour une demande de samir : la voix de l'autre IA était étiquetée « Samir »,
-exécutait des raccourcis (fastpath), pouvait « donner » un accord (owner_gate), changeait de personnage (« passe à Mia »), et
+exécutait des raccourcis (fastpath), pouvait « donner » un accord (owner_gate), changeait de personnage (« passe à Lina »), et
 chaque pause de l'IA coupait la phrase (silence de 1 s) : Jarvis répondait à des morceaux.
 
 Ici, tant que le mode est actif :

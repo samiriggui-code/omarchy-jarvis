@@ -3,6 +3,7 @@
 Sortant (Core → orbe) :
   {"t": "state", "state": "idle|listening|thinking|speaking"}
   {"t": "level", "v": 0.0-1.0}            ~30 Hz pendant écoute / parole
+  {"t": "bouche", "f": [4 × 0.0-1.0]}     ouvert, rond, large, dents, pendant qu'il parle (visage)
   {"t": "text", "role": "user|jarvis", "text": "..."}
   {"t": "mic", "ok": bool}                micro présent ou non
 
@@ -36,6 +37,12 @@ def socket_path() -> Path:
 _COMMUNS = frozenset({"sys", "env", "systeme"})   # vus par tous les écrans : métriques, environnement, démarrage
 
 
+# Envois en attente au plus par écran. Au-delà, l'écran ne lit plus (page figée, 20/12 21:07 : six rechargements en deux
+# minutes) : il est déconnecté (le HUD se reconnecte seul) au lieu d'empiler des envois qui échouaient tous à la coupure
+# (923 « socket.send() raised exception » d'asyncio).
+PLAFOND_ENVOIS = 600                         # ~17 s de niveaux audio (30 Hz) : au-delà du chien de garde (10 s)
+
+
 class OrbBridge:
     def __init__(self, on_command: Callable[[str], Awaitable[None]]) -> None:
         self._on_command = on_command
@@ -44,6 +51,7 @@ class OrbBridge:
         self.last: dict[str, Any] = {"t": "state", "state": "idle"}
         self.mic_ok = False
         self._ws: set[Any] = set()
+        self._en_attente: dict[Any, int] = {}       # écran → envois lancés et pas encore finis
         # Chaque écran voit SES réponses (4/11) : l'interface du PC (« ») ou une tablette (son identifiant, donné par le
         # relais de tablette.py dans l'en-tête X-Jarvis-Tablette). `cible` = l'écran de la demande en cours.
         self._ecran: dict[Any, str] = {}
@@ -93,6 +101,7 @@ class OrbBridge:
         finally:
             self._ws.discard(ws)
             self._ecran.pop(ws, None)
+            self._en_attente.pop(ws, None)
 
     async def _scene_accueil(self, ws: Any) -> None:
         """La scène du HUD à la connexion : ses réglages (tous les écrans), puis ses fenêtres (l'écran du PC seulement :
@@ -183,23 +192,54 @@ class OrbBridge:
             data = json.dumps(msg, ensure_ascii=False, default=float)
             for ws in list(self._ws):
                 if commun or self._ecran.get(ws, "") == self.cible:
+                    if self._en_attente.get(ws, 0) >= PLAFOND_ENVOIS:
+                        self._lacher(ws, "ne lit plus")
+                        continue
+                    self._en_attente[ws] = self._en_attente.get(ws, 0) + 1
                     asyncio.ensure_future(self._ws_send(ws, data))
+
+    @staticmethod
+    def _prise_fermee(ws: Any) -> bool:
+        """La prise est en fermeture (coupée côté client) : asyncio le sait avant websockets, et chaque écriture
+        de plus y était journalisée (« socket.send() raised exception »)."""
+        transport = getattr(ws, "transport", None)
+        return transport is not None and transport.is_closing()
+
+    def _lacher(self, ws: Any, pourquoi: str) -> None:
+        if ws in self._ws:
+            self._ws.discard(ws)
+            logger.info("pont interface · écran déconnecté (%s)", pourquoi)
+            if not self._prise_fermee(ws):
+                asyncio.ensure_future(ws.close())
 
     async def _ws_send(self, ws: Any, data: str) -> None:
         try:
+            if ws not in self._ws or self._prise_fermee(ws):
+                self._ws.discard(ws)
+                return
             await ws.send(data)
         except Exception:  # noqa: BLE001
             self._ws.discard(ws)
+        finally:
+            if ws in self._en_attente:
+                self._en_attente[ws] -= 1
 
     def has_ui(self) -> bool:
         """Un écran est ouvert (le PC ou une tablette) : les métriques valent la peine d'être calculées."""
         return bool(self._ws)
 
     def tool(self, name: str, detail: str = "") -> None:
-        self.emit({"t": "tool", "name": name, "detail": detail[:80]})
+        from jarvis_core.socle.securite.privacy import scrub_text
+
+        # Le détail s'affiche désormais (déploiement de la constellation) : nettoyé comme les textes et les résultats.
+        self.emit({"t": "tool", "name": name, "detail": scrub_text(detail)[:80]})
 
     def state(self, state: str) -> None:
         self.emit({"t": "state", "state": state})
+
+    def bouche(self, f: list[float]) -> None:
+        if len(f) == 4:
+            self.emit({"t": "bouche", "f": [round(max(0.0, min(1.0, v)), 3) for v in f]})
 
     def level(self, v: float) -> None:
         self.emit({"t": "level", "v": round(float(max(0.0, min(1.0, v))), 3)})

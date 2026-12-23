@@ -168,8 +168,8 @@ def fausses_missions(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
     lancees: list[dict[str, str]] = []
 
     class G:
-        def lancer(self, titre: str, consigne: str, origine: str = "") -> Any:
-            lancees.append({"titre": titre, "consigne": consigne, "origine": origine})
+        def lancer(self, titre: str, consigne: str, origine: str = "", expert: str = "") -> Any:
+            lancees.append({"titre": titre, "consigne": consigne, "origine": origine, "expert": expert})
             return SimpleNamespace(id=f"m-{len(lancees)}")
 
     async def pret() -> G:

@@ -153,6 +153,17 @@ def test_d_policy() -> None:
     print("  ✓ PolicyEngine : mots entiers, plus de refus pour « informations » ou « formation »")
 
 
+def test_e_commande_lecture_seule() -> None:
+    from jarvis_core.socle.moteur import claude_code as cc
+
+    assert cc.commande("c", "p", "Read") == ["c", "-p", "p", "--permission-mode", cc.PERMISSION, "--allowedTools", "Read"]
+    cmd = cc.commande("c", "p", "Read Grep", permission="default", interdits="Write Bash")
+    assert cmd[cmd.index("--permission-mode") + 1] == "default"
+    assert cmd[cmd.index("--disallowedTools") + 1] == "Write Bash"
+    assert cmd.index("--disallowedTools") == cmd.index("--allowedTools") + 2
+    print("  ✓ commande : mode de permission et outils interdits au choix ; sans eux, la ligne d'avant")
+
+
 if __name__ == "__main__":
     os.environ.setdefault("HOME", tempfile.gettempdir())
     print("smoke claude_guards")
@@ -160,4 +171,5 @@ if __name__ == "__main__":
     test_b_foreign_repo()
     test_c_timeout_and_stop()
     test_d_policy()
+    test_e_commande_lecture_seule()
     print("OK")

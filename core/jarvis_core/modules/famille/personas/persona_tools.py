@@ -7,6 +7,7 @@ from typing import Any
 from claude_agent_sdk import tool
 
 from jarvis_core.modules.famille.personas import personas as P
+from jarvis_core.socle.securite.garde import TEXTE_VOIX_INCONNUE
 from jarvis_core.socle.util._proc import _text
 
 
@@ -65,6 +66,24 @@ async def persona(a: dict[str, Any]) -> dict[str, Any]:
     return _text(f"tu es maintenant {p['name']} (dès ta prochaine phrase, avec sa voix)")
 
 
+def _fiche(nom: str, limite: int) -> str:
+    """La fiche d'un proche pour la personne qui parle : ce qu'un autre a confié est annoncé, jamais rendu."""
+    from jarvis_core.memoire import acces
+
+    cle = P.find_person(nom)
+    d = acces.demandeur()
+    if cle is None or not acces.peut_lire_personne(cle, d):
+        return acces.RESERVE if cle else ""
+    p = P.recall(nom, limite, d) or {}
+    confies = p.pop("confies", 0)
+    for m in p["memories"]:
+        m.pop("de", None)
+    # Texte NEUF lu par le modèle.
+    suite = (f"\n({confies} autre(s) souvenir(s) confié(s) en privé : dis seulement que ça existe, jamais de quoi il "
+             "s'agit, ni qui.)") if confies else ""
+    return json.dumps(p, ensure_ascii=False) + suite
+
+
 @tool(
     "people",
     "Les proches de l'utilisateur (famille, amis) et ce que Jarvis sait d'eux. action : "
@@ -116,18 +135,20 @@ async def people(a: dict[str, Any]) -> dict[str, Any]:
             k = P.upsert_person(name)
             P.set_speaker(name)
             return _text(f"{name} n'était pas connu : profil créé, demande-lui son âge et ce qu'il/elle aime")
-        return _text(json.dumps(P.recall(k, 8), ensure_ascii=False))
+        return _text(_fiche(k, 8))
     if not name:
         return _text("nom manquant", error=True)
     if action == "get":
-        p = P.recall(name)
-        return _text(json.dumps(p, ensure_ascii=False) if p else f"je ne connais pas {name}",
-                     error=p is None)
+        fiche = _fiche(name, 12)
+        return _text(fiche or f"je ne connais pas {name}", error=not fiche)
     if action == "upsert":
+        from jarvis_core.memoire import acces
         from jarvis_core.socle.util._proc import _child
 
         if _child() and (a.get("age") is not None or a.get("horaires")):
             return _text("c'est un enfant qui parle : l'âge et les horaires se règlent avec papa ou maman.", error=True)
+        if acces.demandeur().role == acces.INVITE:          # l'âge d'une fiche ouvre ou ferme le verrou enfant
+            return _text(TEXTE_VOIX_INCONNUE, error=True)
         k = P.upsert_person(name, relation=a.get("relation"), age=a.get("age"),
                             birth=a.get("birth"), interests=a.get("interests"), horaires=a.get("horaires"))
         return _text(f"profil de {name} enregistré ({k})")
@@ -169,6 +190,7 @@ async def people(a: dict[str, Any]) -> dict[str, Any]:
 async def carnet(a: dict[str, Any]) -> dict[str, Any]:
     from jarvis_core.modules.famille.personas import carnets
     from jarvis_core.brain import ai_dialogue
+    from jarvis_core.memoire import acces
 
     action = a["action"]
     if action != "lire" and ai_dialogue.active():
@@ -183,6 +205,9 @@ async def carnet(a: dict[str, Any]) -> dict[str, Any]:
         proche = demande if demande in (carnets.MAISON, carnets.PROPRIETAIRE) else (P.find_person(demande) or demande)
     else:
         proche = P.proche_du_carnet(p)
+    d = acces.demandeur()
+    if d.role == acces.ENFANT and not acces.peut_lire_carnet(cle, proche, d):      # ni lire ni changer celui d'un autre
+        return _text(acces.RESERVE, error=True)
     try:
         if action == "noter":
             from jarvis_core.memoire import Portee, memoire
@@ -195,6 +220,8 @@ async def carnet(a: dict[str, Any]) -> dict[str, Any]:
             carnets.preference(cle, proche, str(a.get("cle") or ""), str(a.get("valeur") or ""))
     except ValueError as exc:
         return _text(str(exc), error=True)
+    if not acces.peut_lire_carnet(cle, proche, d):
+        return _text("c'est noté" if action != "lire" else acces.RESERVE, error=action == "lire")
     return _text(f"carnet de {p.get('name', cle)} pour {proche} : " + (carnets.resume(cle, proche) or "vide"))
 
 

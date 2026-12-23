@@ -22,7 +22,7 @@ from jarvis_core.socle.util.env import lire_bool, lire_entier
 KINDS_REJOUABLES = frozenset({
     "self", "documentary", "weather", "library", "project", "home", "diagram", "diagram_stack", "social", "vps", "mail",
     "mail_read", "agenda", "document", "sheet", "capabilities", "lesson", "quiz", "market", "project_recap", "recette",
-    "monde", "sentinelle", "youtube", "flights", "plex", "display",
+    "monde", "sentinelle", "youtube", "flights", "plex", "display", "artefact",
 })
 MAX_ENTREES = 16
 MAX_OCTETS = 300_000
@@ -44,6 +44,7 @@ def reglages() -> dict[str, Any]:
         "ecart": "aucun" if os.environ.get("JARVIS_SCENE_ECART", "lisible").strip().lower() == "aucun" else "lisible",
         "max": max(2, min(12, lire_entier("JARVIS_SCENE_MAX", 6))),
         "repli_s": max(0, min(600, lire_entier("JARVIS_SCENE_REPLI_S", 30))),
+        "orbe": "ancienne" if os.environ.get("JARVIS_ORBE", "nouvelle").strip().lower() == "ancienne" else "nouvelle",
     }
 
 

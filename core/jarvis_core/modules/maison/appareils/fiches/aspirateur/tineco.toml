@@ -4,6 +4,7 @@ fabricant = "Tineco"
 famille = "aspirateur"
 categorie = "electromenager"
 generique = false
+photo = "tineco_floor_one"
 resume = "Aspirateur Tineco connecté en Wi-Fi. Le modèle exact n'est pas annoncé sur le réseau."
 
 [identifier]

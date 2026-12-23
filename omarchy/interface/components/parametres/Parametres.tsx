@@ -59,9 +59,11 @@ import { Bandeau, Bouton, C, CarteSection, Intertitre, Ligne, MONO, Pastille, SA
 import { CarteEquipes, CarteExperts, sectionReduite } from "./Experts";
 import { CartePersonas } from "./Personas";
 import { CarteConnexions } from "./Connexions";
+import { CarteGreffons } from "./Greffons";
 import { CarteAutomatisations, CarteFoyer } from "./Automatisations";
 import { CarteConnaissances } from "./Connaissances";
 import type { PreRemplie } from "./FormAutomatisation";
+import ParametresScene from "./ParametresScene";
 
 const CLES = "cles";
 const GENERAL = "general";
@@ -74,6 +76,7 @@ const CONNAISSANCES = "connaissances-pilotage";
 const FOYER = "foyer";
 const INFOS = "infos";
 const MODULES = "modules";
+const GREFFONS = "greffons";
 const ACCUEIL = "accueil";
 const MODIFIES = "modifies";
 const DIAGNOSTIC = "diagnostic";
@@ -557,7 +560,7 @@ function CarteAppareils({ vue, onSauve, vise }: { vue: Vue; onSauve: () => void;
 
 function Tuile({ titre, valeur, detail, couleur, onClick, actif }: { titre: string; valeur: string; detail: string; couleur: string; onClick?: () => void; actif?: boolean }) {
   return (
-    <div onClick={onClick} style={{ flex: "1 1 190px", padding: "12px 14px", border: `1px solid ${actif ? C.accent : C.bord}`, background: C.fond, cursor: onClick ? "pointer" : "default" }}>
+    <div className="br-tuile" data-clic={onClick ? "" : undefined} onClick={onClick} style={{ ["--p" as string]: couleur, flex: "1 1 190px", padding: "12px 14px", border: `1px solid ${actif ? C.accent : C.bord}`, background: C.fond, cursor: onClick ? "pointer" : "default" }}>
       <div style={{ fontSize: 10, fontFamily: MONO, letterSpacing: ".2em", textTransform: "uppercase", color: C.aide }}>{titre}</div>
       <div style={{ fontSize: 22, fontFamily: MONO, color: couleur, marginTop: 4 }}>{valeur}</div>
       <div style={{ fontSize: 12, color: C.aide, marginTop: 2 }}>{detail}</div>
@@ -616,7 +619,7 @@ function Playground() {
 function Jauge({ titre, pct, detail }: { titre: string; pct: number | null; detail: string }) {
   const couleur = pct === null ? C.aide : pct >= 90 ? C.rouge : pct >= 70 ? C.orange : C.vert;
   return (
-    <div style={{ flex: "1 1 280px", padding: "10px 14px", border: `1px solid ${C.bord}`, background: C.fond }}>
+    <div className="br-jauge" style={{ ["--p" as string]: couleur, flex: "1 1 280px", padding: "10px 14px", border: `1px solid ${C.bord}`, background: C.fond }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
         <span>{titre}</span><span style={{ fontFamily: MONO, color: couleur }}>{pct === null ? "—" : `${pct} %`}</span>
       </div>
@@ -735,11 +738,14 @@ function Accueil({ vue, aller }: { vue: Vue; aller: (id: string) => void }) {
 
 // `integre` : affichée DANS l'interface (panneau du bouton PARAMÈTRES) — elle remplit son cadre, ses colonnes défilent,
 // et l'adresse de l'interface n'est pas touchée. Sans lui : la page autonome /parametres/.
-export default function Parametres({ integre = false }: { integre?: boolean } = {}) {
+export default function Parametres({ integre = false, scene }: { integre?: boolean; scene?: { orbe: React.ReactNode; fermer: () => void } } = {}) {
   const [vue, setVue] = useState<Vue | null>(null);
   const [panne, setPanne] = useState(false);
   const [recherche, setRecherche] = useState("");
-  const [choisie, setChoisie] = useState<string>(ACCUEIL);
+  const [choisie, setChoisieBrut] = useState<string>(ACCUEIL);
+  // En orbite (`scene`) : la roue des rubriques, tant qu'aucune n'est choisie. Choisir, d'où que ça vienne (doigt, recherche, Jarvis), c'est y entrer.
+  const [enRoue, setEnRoue] = useState(true);
+  const setChoisie = useCallback((id: string) => { setChoisieBrut(id); setEnRoue(false); }, []);
   // Téléphone : deux écrans au lieu de deux colonnes — le menu, puis la page choisie (bouton « ‹ MENU » pour revenir).
   const tel = useTelephone();
   const [menu, setMenu] = useState(true);
@@ -776,15 +782,21 @@ export default function Parametres({ integre = false }: { integre?: boolean } = 
     };
     window.addEventListener("jarvis-parametres-cmd", f);
     return () => window.removeEventListener("jarvis-parametres-cmd", f);
-  }, [integre, charger, annoncer]);
+  }, [integre, charger, annoncer, setChoisie]);
 
   useEffect(() => {
     charger();
     const ancre = integre ? "" : window.location.hash.replace("#", "");
     if (ancre) setChoisie(ancre);
-  }, [charger, integre]);
+  }, [charger, integre, setChoisie]);
 
   const filtre = plier(recherche.trim());
+  // En orbite, c'est la colonne du sujet qui défile : Jarvis la parcourt et la lit comme la page.
+  const enScene = !!scene;
+  useEffect(() => {
+    if (!enScene) return; const z = document.querySelector<HTMLElement>(".or-colonne"); zone.current = z; annoncer();
+    z?.addEventListener("scroll", annoncer, { passive: true }); return () => z?.removeEventListener("scroll", annoncer);
+  }, [enScene, enRoue, choisie, filtre, annoncer]);
   const [modsIndex, setModsIndex] = useState<Destination[]>([]);
   useEffect(() => { lireModules().then(setModsIndex, () => setModsIndex([])); }, []);
   const [appareilsIndex, setAppareilsIndex] = useState<Appareil[]>([]);
@@ -801,7 +813,7 @@ export default function Parametres({ integre = false }: { integre?: boolean } = 
     setPreAuto(pre); setChoisie(AUTOMATISATIONS); setExpertOuvert(""); setPersonaOuvert("");
     if (!integre) window.location.hash = AUTOMATISATIONS;
     zone.current?.scrollTo({ top: 0 });
-  }, [integre]);
+  }, [integre, setChoisie]);
   const preLu = useCallback(() => setPreAuto(null), []);
   const [vise, setVise] = useState<{ ancre: string } | null>(null);
   const [curseur, setCurseur] = useState(0);
@@ -855,33 +867,19 @@ export default function Parametres({ integre = false }: { integre?: boolean } = 
     const pilotage = { id: "pilotage", titre: "Pilotage", entrees: [
       { id: GENERAL, titre: "Général" }, { id: PERSONAS, titre: "Personas" }, { id: EXPERTS, titre: "Experts" }, { id: EQUIPES, titre: "Équipes" },
       { id: CONNEXIONS, titre: "Connexions" }, { id: AUTOMATISATIONS, titre: "Automatisations" }, { id: CONNAISSANCES, titre: "Connaissances" }, { id: MODULES, titre: "Modules" },
+      { id: GREFFONS, titre: "Greffons" },
       { id: FOYER, titre: "Foyer" }, { id: CLES, titre: "Clés et jetons" },
     ] };
     return [pilotage, ...vue.groupes.map((g) => ({
       ...g,
       entrees: [
-        ...vue.sections.filter((s) => s.groupe === g.id).map((s) => ({ id: s.id, titre: s.titre })),
+        ...vue.sections.filter((s) => s.groupe === g.id).map((s) => ({ id: s.id, titre: s.titre, note: `${s.reglages.length} réglage${s.reglages.length > 1 ? "s" : ""}` })),
         ...(g.id === "avance" ? [{ id: MODIFIES, titre: "Réglages modifiés" }, { id: DIAGNOSTIC, titre: "Diagnostic" }, { id: INFOS, titre: "Infos" }] : []),
       ],
     }))];
   }, [vue]);
 
-  const page = (
-    <div className={tel ? "param-tel" : undefined}
-      style={{ ...(integre ? { height: "100%" } : { minHeight: "100vh" }), background: integre ? "transparent" : "#03060d", color: C.texte, fontFamily: "system-ui, sans-serif" }}>
-      {/* Téléphone : dans chaque ligne, les commandes passent sous le libellé et prennent la largeur ; rien ne dépasse. */}
-      {tel && <style>{`
-        .param-tel .ligne-reglage > div > div:last-child { flex: 1 1 100%; flex-shrink: 1; flex-wrap: wrap; min-width: 0; }
-        .param-tel .ligne-reglage input:not([type]), .param-tel .ligne-reglage input[type=text],
-        .param-tel .ligne-reglage input[type=password], .param-tel .ligne-reglage select { flex: 1 1 150px; width: auto !important; min-width: 0; }
-        .param-tel .ligne-reglage input[type=range] { flex: 1 1 120px; width: auto !important; min-width: 0; }
-        .param-tel section { overflow-wrap: anywhere; }
-      `}</style>}
-      <div style={{ display: "flex", maxWidth: 1180, margin: "0 auto", ...(integre ? { height: "100%" } : {}) }}>
-        <nav style={{ width: tel ? "100%" : 230, flexShrink: 0, padding: "18px 16px", borderRight: tel ? "none" : `1px solid ${C.accent}1f`,
-          display: tel && !menu ? "none" : undefined,
-          ...(integre ? { overflowY: "auto" as const } : { position: "sticky" as const, top: 0, alignSelf: "flex-start" }) }}>
-          {!integre && <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".22em", color: C.accent, marginBottom: 14 }}>PARAMÈTRES</div>}
+  const champRecherche = (
           <div style={{ position: "relative" }}>
             <input style={{ ...champ, width: "100%" }} placeholder="Rechercher" value={recherche} aria-label="Rechercher un réglage"
               onKeyDown={(e) => {
@@ -903,6 +901,75 @@ export default function Parametres({ integre = false }: { integre?: boolean } = 
                   </div>))}
               </div>)}
           </div>
+  );
+  const contenu = <>
+          {panne && <div style={{ color: C.rouge, marginBottom: 16 }}>Le Core ne répond pas (127.0.0.1:8772) : Jarvis est-il démarré ?</div>}
+          {!vue && !panne && <div style={{ color: C.aide }}>Chargement…</div>}
+          {vue && (filtre ? (
+            <>
+              {vue.sections.map((s) => <CarteSection key={s.id} s={s} filtre={filtre} onSauve={charger} />)}
+              <CarteModules filtre={filtre} />
+              <CarteCles secrets={vue.secrets} filtre={filtre} onSauve={charger} />
+            </>
+          ) : choisie === ACCUEIL ? (
+            <Accueil vue={vue} aller={(id) => { setChoisie(id); if (!integre) window.location.hash = id; }} />
+          ) : choisie === GENERAL ? (
+            <CarteGeneral vue={vue} onSauve={charger} />
+          ) : choisie === PERSONAS ? (
+            <CartePersonas ouvert={personaOuvert} setOuvert={setPersonaOuvert} programmer={programmer} />
+          ) : choisie === EXPERTS ? (
+            <CarteExperts vue={vue} onSauve={charger} ouvert={expertOuvert} setOuvert={setExpertOuvert} programmer={programmer} />
+          ) : choisie === EQUIPES ? (
+            <CarteEquipes ouvrirExpert={(id) => { setChoisie(EXPERTS); setExpertOuvert(id); if (!integre) window.location.hash = EXPERTS; }} />
+          ) : choisie === CONNEXIONS ? (
+            <CarteConnexions allerGreffons={() => { setChoisie(GREFFONS); if (!integre) window.location.hash = GREFFONS; }} />
+          ) : choisie === AUTOMATISATIONS ? (
+            <CarteAutomatisations vue={vue} onSauve={charger} pre={preAuto} onPreLu={preLu} />
+          ) : choisie === CONNAISSANCES ? (
+            <CarteConnaissances vue={vue} onSauve={charger} />
+          ) : choisie === FOYER ? (
+            <CarteFoyer />
+          ) : choisie === MODULES ? (
+            <CarteModules filtre="" />
+          ) : choisie === GREFFONS ? (
+            <CarteGreffons />
+          ) : choisie === CLES ? (
+            <CarteCles secrets={vue.secrets} filtre="" onSauve={charger} />
+          ) : choisie === DIAGNOSTIC ? (
+            <CarteDiagnostic />
+          ) : choisie === INFOS ? (
+            <CarteInfos vue={vue} />
+          ) : choisie === APPAREILS ? (
+            <CarteAppareils vue={vue} onSauve={charger} vise={vise} />
+          ) : choisie === MODIFIES ? (
+            <CarteModifies vue={vue} onSauve={charger} aller={(id) => { setChoisie(id); if (!integre) window.location.hash = id; }} />
+          ) : (
+            vue.sections.filter((s) => s.id === (choisie || vue.sections[0]?.id)).map((s) => (
+              <CarteSection key={s.id} s={s} filtre="" onSauve={charger} />
+            ))
+          ))}
+  </>;
+  if (scene) return (
+    <ParametresScene groupes={groupes} choisie={choisie} enRoue={enRoue && !filtre} titre={filtre ? "Recherche" : "Tableau de bord"} versRoue={() => { setEnRoue(true); setExpertOuvert(""); setPersonaOuvert(""); setRecherche(""); }}
+      choisir={(id) => { setChoisie(id); setExpertOuvert(""); setPersonaOuvert(""); setRecherche(""); }} recherche={champRecherche} orbe={scene.orbe} fermer={scene.fermer}>{contenu}</ParametresScene>);
+
+  const page = (
+    <div className={tel ? "param-tel" : undefined}
+      style={{ ...(integre ? { height: "100%" } : { minHeight: "100vh" }), background: integre ? "transparent" : "#03060d", color: C.texte, fontFamily: "system-ui, sans-serif" }}>
+      {/* Téléphone : dans chaque ligne, les commandes passent sous le libellé et prennent la largeur ; rien ne dépasse. */}
+      {tel && <style>{`
+        .param-tel .ligne-reglage > div > div:last-child { flex: 1 1 100%; flex-shrink: 1; flex-wrap: wrap; min-width: 0; }
+        .param-tel .ligne-reglage input:not([type]), .param-tel .ligne-reglage input[type=text],
+        .param-tel .ligne-reglage input[type=password], .param-tel .ligne-reglage select { flex: 1 1 150px; width: auto !important; min-width: 0; }
+        .param-tel .ligne-reglage input[type=range] { flex: 1 1 120px; width: auto !important; min-width: 0; }
+        .param-tel section { overflow-wrap: anywhere; }
+      `}</style>}
+      <div style={{ display: "flex", maxWidth: 1180, margin: "0 auto", ...(integre ? { height: "100%" } : {}) }}>
+        <nav style={{ width: tel ? "100%" : 230, flexShrink: 0, padding: "18px 16px", borderRight: tel ? "none" : `1px solid ${C.accent}1f`,
+          display: tel && !menu ? "none" : undefined,
+          ...(integre ? { overflowY: "auto" as const } : { position: "sticky" as const, top: 0, alignSelf: "flex-start" }) }}>
+          {!integre && <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".22em", color: C.accent, marginBottom: 14 }}>PARAMÈTRES</div>}
+          {champRecherche}
           <div onClick={() => { setChoisie(ACCUEIL); setRecherche(""); setMenu(false); if (!integre) window.location.hash = ACCUEIL; }}
             style={{ marginTop: 14, padding: "6px 10px", fontSize: 13.5, cursor: "pointer",
               borderLeft: `2px solid ${choisie === ACCUEIL && !filtre ? C.accent : "transparent"}`,
@@ -926,49 +993,7 @@ export default function Parametres({ integre = false }: { integre?: boolean } = 
         <main ref={zone} onScroll={integre ? annoncer : undefined} style={{ flex: 1, minWidth: 0, padding: tel ? "12px 10px" : "18px 18px", display: tel && menu ? "none" : undefined,
           ...(integre ? { overflowY: "auto" as const } : {}) }}>
           {tel && <div style={{ marginBottom: 12 }}><Bouton discret onClick={() => setMenu(true)}>‹ Menu</Bouton></div>}
-          {panne && <div style={{ color: C.rouge, marginBottom: 16 }}>Le Core ne répond pas (127.0.0.1:8772) : Jarvis est-il démarré ?</div>}
-          {!vue && !panne && <div style={{ color: C.aide }}>Chargement…</div>}
-          {vue && (filtre ? (
-            <>
-              {vue.sections.map((s) => <CarteSection key={s.id} s={s} filtre={filtre} onSauve={charger} />)}
-              <CarteModules filtre={filtre} />
-              <CarteCles secrets={vue.secrets} filtre={filtre} onSauve={charger} />
-            </>
-          ) : choisie === ACCUEIL ? (
-            <Accueil vue={vue} aller={(id) => { setChoisie(id); if (!integre) window.location.hash = id; }} />
-          ) : choisie === GENERAL ? (
-            <CarteGeneral vue={vue} onSauve={charger} />
-          ) : choisie === PERSONAS ? (
-            <CartePersonas ouvert={personaOuvert} setOuvert={setPersonaOuvert} programmer={programmer} />
-          ) : choisie === EXPERTS ? (
-            <CarteExperts vue={vue} onSauve={charger} ouvert={expertOuvert} setOuvert={setExpertOuvert} programmer={programmer} />
-          ) : choisie === EQUIPES ? (
-            <CarteEquipes ouvrirExpert={(id) => { setChoisie(EXPERTS); setExpertOuvert(id); if (!integre) window.location.hash = EXPERTS; }} />
-          ) : choisie === CONNEXIONS ? (
-            <CarteConnexions />
-          ) : choisie === AUTOMATISATIONS ? (
-            <CarteAutomatisations vue={vue} onSauve={charger} pre={preAuto} onPreLu={preLu} />
-          ) : choisie === CONNAISSANCES ? (
-            <CarteConnaissances vue={vue} onSauve={charger} />
-          ) : choisie === FOYER ? (
-            <CarteFoyer />
-          ) : choisie === MODULES ? (
-            <CarteModules filtre="" />
-          ) : choisie === CLES ? (
-            <CarteCles secrets={vue.secrets} filtre="" onSauve={charger} />
-          ) : choisie === DIAGNOSTIC ? (
-            <CarteDiagnostic />
-          ) : choisie === INFOS ? (
-            <CarteInfos vue={vue} />
-          ) : choisie === APPAREILS ? (
-            <CarteAppareils vue={vue} onSauve={charger} vise={vise} />
-          ) : choisie === MODIFIES ? (
-            <CarteModifies vue={vue} onSauve={charger} aller={(id) => { setChoisie(id); if (!integre) window.location.hash = id; }} />
-          ) : (
-            vue.sections.filter((s) => s.id === (choisie || vue.sections[0]?.id)).map((s) => (
-              <CarteSection key={s.id} s={s} filtre="" onSauve={charger} />
-            ))
-          ))}
+          {contenu}
         </main>
       </div>
     </div>

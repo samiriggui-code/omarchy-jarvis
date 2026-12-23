@@ -15,7 +15,7 @@ risque = "action"
 [[outil.garde]]
 id = "enfant"
 appel = "if motif := _studio_refuse_enfant(a)"
-portee = "idea, search, clone, create, launch, task, research, commit"
+portee = "idea, search, clone, create, launch, task, research, commit, relire, corriger"
 
 [[outil.garde]]
 id = "project_policy"

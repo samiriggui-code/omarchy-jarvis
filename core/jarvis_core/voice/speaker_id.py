@@ -436,11 +436,14 @@ INACTIVE = Verdict("inactif")
 
 # Verdict de la DERNIÈRE phrase entendue au bureau (posé par desktop/agent.py à chaque tour). Les gardes (_child,
 # persona « speaking ») le consultent : une voix reconnue décide, un réglage du modèle ne peut pas la contredire.
-_LAST: dict[str, Any] = {"v": INACTIVE, "t": 0.0}
+_LAST: dict[str, Any] = {"v": INACTIVE, "t": 0.0, "identite": INACTIVE}
 LAST_TTL_S = 600.0
+SUITE_S = 120.0          # un « oui » trop court pour être jugé, dit dans ce délai, est de la personne d'avant
 
 
 def set_last(v: "Verdict") -> None:
+    suite = v.status == "trop_court" and time.time() - _LAST["t"] <= SUITE_S
+    _LAST["identite"] = _LAST["identite"] if suite else v
     _LAST["v"], _LAST["t"] = v, time.time()
 
 
@@ -449,6 +452,13 @@ def last() -> "Verdict":
     if not enabled() or time.time() - _LAST["t"] > LAST_TTL_S:
         return INACTIVE
     return _LAST["v"]
+
+
+def identite() -> "Verdict":
+    """Comme `last()`, mais un mot trop court pour être jugé (« oui ») garde l'identité de la phrase d'avant. Pour savoir
+    ce qu'on peut DIRE à quelqu'un ; jamais pour autoriser une action (`Verdict.sensitive_ok` juge la phrase elle-même)."""
+    v = last()
+    return _LAST["identite"] if v.status == "trop_court" else v
 
 
 class SpeakerIdentifier:

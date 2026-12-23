@@ -34,7 +34,9 @@ def _who() -> tuple[str | None, str | None]:
 def _profile(vault: Path, name: str) -> None:
     from jarvis_core.modules.famille.personas import personas
 
-    p = personas.recall(name, limit=40)
+    from jarvis_core.memoire.acces import Demandeur
+
+    p = personas.recall(name, limit=40, pour=Demandeur())   # une note du coffre : rien de ce qu'un autre adulte a confié
     if not p:
         return
     f = vault / "Jarvis" / "Proches" / f"{p['name']}.md"
@@ -58,6 +60,10 @@ def log(role: str, text: str) -> None:
     try:
         persona, speaker = _who()
         if not persona:
+            return
+        from jarvis_core.memoire import acces
+
+        if acces.auteur():                       # la séance d'un autre adulte n'entre pas dans les notes du propriétaire
             return
         vault = _vault()
         if vault is None:

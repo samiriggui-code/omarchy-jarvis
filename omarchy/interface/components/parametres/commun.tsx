@@ -2,7 +2,8 @@
 /* Les briques communes de la page Paramètres (palette, bandeau, pastille, bouton, ligne, carte d'une section du schéma),
  * sorties telles quelles de Parametres.tsx pour que chaque rubrique ait son fichier (Experts, Connexions,
  * Automatisations, Foyer) sans rien changer à l'apparence. */
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+import ReglagesScene from "./ReglagesScene";
 import { enregistrerSection, enTexte, depuisTexte, type EtatSante, type Reglage, type Section } from "@/lib/api";
 // La palette des fenêtres de l'interface (Stage, Scenes) : bleu nuit translucide, cyan, ambre, vert, rouge (3/11).
 export const C = {
@@ -17,10 +18,12 @@ export const C = {
   rouge: "#f2246b",
 };
 export const MONO = "ui-monospace, monospace";
+/** Vrai dans la scène en orbite (ParametresScene) : les réglages y prennent la forme de ce qu'ils règlent. Ailleurs, les cartes d'avant. */
+export const EnOrbite = createContext(false);
 /** Le bandeau de titre d'une carte, comme celui des fenêtres de l'interface. */
 export function Bandeau({ titre, aide }: { titre: string; aide?: string }) {
   return (
-    <div style={{ padding: "11px 16px 9px", borderBottom: `1px solid ${C.accent}22`, background: `linear-gradient(90deg, ${C.accent}12, transparent 70%)` }}>
+    <div className="br-bandeau" style={{ padding: "11px 16px 9px", borderBottom: `1px solid ${C.accent}22`, background: `linear-gradient(90deg, ${C.accent}12, transparent 70%)` }}>
       <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: C.accent }}>{titre}</div>
       {aide && <div style={{ fontSize: 11.5, color: C.aide, marginTop: 3 }}>{aide}</div>}
     </div>
@@ -34,7 +37,7 @@ export const pasEntree = (e: React.KeyboardEvent) => {
 
 export function Pastille({ couleur, children }: { couleur: string; children: React.ReactNode }) {
   return (
-    <span style={{ fontSize: 11, padding: "1px 7px", borderRadius: 9, border: `1px solid ${couleur}`, color: couleur, whiteSpace: "nowrap" }}>
+    <span className="br-pastille" style={{ ["--p" as string]: couleur, fontSize: 11, padding: "1px 7px", borderRadius: 9, border: `1px solid ${couleur}`, color: couleur, whiteSpace: "nowrap" }}>
       {children}
     </span>
   );
@@ -44,6 +47,8 @@ export function Bouton(props: { onClick: () => void; disabled?: boolean; childre
   return (
     <button
       type="button"
+      className="br-bouton"
+      data-discret={props.discret || undefined}
       onClick={props.onClick}
       disabled={props.disabled}
       style={{
@@ -111,7 +116,11 @@ export function etatReglage(r: Reglage) {
   );
 }
 
-export function CarteSection({ s, filtre, onSauve }: { s: Section; filtre: string; onSauve: () => void }) {
+/** Une section du schéma : en scène, chaque réglage a la forme de ce qu'il règle ; sinon, la carte d'avant. */
+export function CarteSection(p: { s: Section; filtre: string; onSauve: () => void }) {
+  return useContext(EnOrbite) ? <ReglagesScene {...p} /> : <CarteTableau {...p} />;
+}
+function CarteTableau({ s, filtre, onSauve }: { s: Section; filtre: string; onSauve: () => void }) {
   const [brouillons, setBrouillons] = useState<Record<string, string>>({});
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [occupe, setOccupe] = useState(false);
@@ -220,5 +229,5 @@ export const ilya = (t: number) => {
 };
 
 export function Intertitre({ children }: { children: React.ReactNode }) {
-  return <div style={{ padding: "8px 16px", borderTop: `1px solid ${C.bord}`, fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: C.aide }}>{children}</div>;
+  return <div className="br-inter" style={{ padding: "8px 16px", borderTop: `1px solid ${C.bord}`, fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: C.aide }}>{children}</div>;
 }

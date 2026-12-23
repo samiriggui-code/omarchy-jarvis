@@ -623,3 +623,160 @@ def test_cas_pipecat_dans_l_environnement_de_la_voix() -> None:
         check=False,
     )
     assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
+
+
+def test_la_voix_pipecat_juge_avec_le_moteur_des_profils(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Le 20/12 : locuteur.charger() imposait SpeechBrain, absent de l'environnement de la voix, alors que les profils
+    du foyer sont enrôlés en ONNX : personne n'était jamais reconnu. Il prend maintenant le moteur du réglage
+    JARVIS_SPEAKER_BACKEND (défaut « auto »), comme la boucle classique."""
+    import numpy as np
+
+    from jarvis_core.boucle.pipecat import locuteur
+
+    class _Onnx:
+        name = "onnx:speaker"
+
+        def __call__(self, x: Any) -> Any:
+            return np.ones(4, dtype=np.float32)
+
+    demandes: list[str | None] = []
+
+    def moteur(backend: str | None = None) -> Any:
+        demandes.append(backend)
+        return _Onnx() if backend in (None, "auto", "onnx") else None  # SpeechBrain absent, comme sur la machine
+
+    monkeypatch.setenv("JARVIS_SPEAKER_ID", "1")
+    monkeypatch.setenv("JARVIS_SPEAKER_DIR", str(tmp_path))
+    monkeypatch.setattr(speaker_id, "load_embedder", moteur)
+    speaker_id.ProfileStore().save(speaker_id.Profile("proprio", "Proprio", np.ones(4), owner=True, backend="onnx:speaker"))
+    ident = locuteur.charger()
+    assert ident is not None and ident.active, demandes
+    son = (np.sin(np.arange(16000) / 5) * 8000).astype(np.int16).tobytes()
+    assert locuteur.juger(ident, son).status == "connu"
+
+
+# ── une seule bouche (22/12) : ce que le Core dit passe par la voix à part, et chacun attend son tour ────────────────
+class _FausseVoix:
+    """La prise vue par l'agent : note ce qu'on lui confie, sans son."""
+
+    connectee = True
+
+    def __init__(self, etat: str = "idle", entier: bool = True) -> None:
+        self.etat_voix, self.entier, self.dit, self.tu = etat, entier, [], 0
+
+    @property
+    def occupee(self) -> bool:
+        return self.etat_voix in ("listening", "thinking", "speaking")
+
+    async def dire_jusqu_au_bout(self, texte: str) -> bool:
+        assert self.etat_voix not in ("thinking", "speaking"), "deux voix en même temps"
+        self.etat_voix = "speaking"
+        await asyncio.sleep(0.15)
+        self.etat_voix = "idle"
+        self.dit.append(texte)
+        return self.entier
+
+    async def se_taire(self) -> None:
+        self.tu += 1
+
+
+def _agent_qui_parle(monkeypatch: pytest.MonkeyPatch, voix: _FausseVoix) -> Any:
+    from jarvis_core.desktop.agent import DesktopAgent
+
+    a: Any = object.__new__(DesktopAgent)
+    a._voix_pipecat, a._player, a._speech_gen, a._play_lock = voix, None, 0, asyncio.Lock()
+    a._recent_said, a._dictate_next, a._turn, a._origine, a._turn_t0 = [], False, None, "clavier", 0.0
+    a._narrating, a._speaking_text, a._tour_interne = False, "", False
+    a.bridge = type("B", (), {"state": lambda *_: None, "level": lambda *_: None})()
+    monkeypatch.setattr(a, "_ecoute", lambda ev: None, raising=False)
+    monkeypatch.setattr(a, "_arm_nudge", lambda: None, raising=False)
+    monkeypatch.setattr(a, "_arm_tour", lambda: None, raising=False)
+
+    async def interdit(*_: Any) -> bool:
+        raise AssertionError("le lecteur du Core ne doit plus parler quand la voix à part est là")
+
+    monkeypatch.setattr(a, "_jouer_flux", interdit, raising=False)
+    monkeypatch.setattr(a, "_jouer_wav", interdit, raising=False)
+    return a
+
+
+def test_deux_reponses_du_core_se_suivent_par_la_voix_a_part(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scene() -> list[str]:
+        v = _FausseVoix()
+        a = _agent_qui_parle(monkeypatch, v)
+        await asyncio.gather(a._play({"text": "Un.", "flux": {"texte": "Un.", "voix": "x"}}), a._play({"text": "Deux.", "audio_b64": "AAAA"}))
+        return v.dit
+
+    assert asyncio.run(scene()) == ["Un.", "Deux."]
+
+
+def test_une_reponse_tapee_attend_la_fin_de_la_phrase_et_un_brief_la_fin_de_la_conversation(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scene(interne: bool) -> tuple[list[str], list[str]]:
+        v = _FausseVoix("speaking")
+        a = _agent_qui_parle(monkeypatch, v)
+        a._tour_interne = interne
+        t = asyncio.ensure_future(a._play({"text": "Bonsoir.", "flux": {"texte": "Bonsoir.", "voix": "x"}}))
+        await asyncio.sleep(0.3)
+        assert v.dit == []
+        v.etat_voix = "listening"                 # il a fini sa phrase, la conversation continue
+        await asyncio.sleep(0.5)
+        pendant = list(v.dit)
+        v.etat_voix = "idle"
+        await t
+        return pendant, v.dit
+
+    assert asyncio.run(scene(False)) == (["Bonsoir."], ["Bonsoir."])
+    assert asyncio.run(scene(True)) == ([], ["Bonsoir."])
+
+
+def test_stop_fait_taire_la_voix_a_part(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def scene() -> int:
+        v = _FausseVoix()
+        a = _agent_qui_parle(monkeypatch, v)
+        t = asyncio.ensure_future(a._play({"text": "Longue phrase.", "audio_b64": "AAAA"}))
+        await asyncio.sleep(0.05)
+        await a.stop_speaking()
+        await t
+        return v.tu
+
+    assert asyncio.run(scene()) == 1
+
+
+def test_la_prise_sait_si_la_phrase_a_ete_coupee(tmp_path: Path) -> None:
+    async def scene(coupe: bool) -> bool:
+        p = prise.PriseVoix(lambda *_: None, chemin=tmp_path / f"{coupe}.sock")  # type: ignore[arg-type,return-value]
+        await p.demarrer()
+        lecteur, ecrivain = await asyncio.open_unix_connection(str(p.chemin))
+        await asyncio.sleep(0.05)
+        t = asyncio.ensure_future(p.dire_jusqu_au_bout("Bonjour."))
+        await lecteur.readline()
+        ecrivain.write(protocole.encoder({"type": "etat", "etat": "speaking"}))
+        await asyncio.sleep(0.15)
+        ecrivain.write(protocole.encoder({"type": "etat", "etat": "listening"} | ({"coupe": True} if coupe else {})))
+        r = await asyncio.wait_for(t, 3)
+        ecrivain.close()
+        await p.arreter()
+        return r
+
+    assert asyncio.run(scene(False)) is True and asyncio.run(scene(True)) is False
+
+
+def test_deux_tours_croises_ne_melangent_pas_leur_texte() -> None:
+    from jarvis_core.boucle import parole_anticipee as phrases
+
+    async def dire(_: str) -> None:
+        return None
+
+    async def tour(p: Any) -> Any:
+        phrases.poser(p)
+        await asyncio.sleep(0.02)
+        lu = phrases.du_tour()
+        phrases.retirer(p)
+        return lu
+
+    async def scene() -> None:
+        voix = phrases.ParoleAnticipee(dire)
+        assert await asyncio.gather(tour(voix), tour(None)) == [voix, None]
+        assert phrases.courante is None
+
+    asyncio.run(scene())

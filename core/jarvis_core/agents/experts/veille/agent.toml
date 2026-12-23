@@ -12,6 +12,6 @@ avatar = "avatar.png"  # posée plus tard ; l'expert se charge sans elle
 lecture_seule = true
 
 [outils]
-noms = ["monde", "actus", "watch", "note_read", "note_search", "WebSearch", "WebFetch", "connaissances"]
+noms = ["monde", "monde_lire", "actus", "actus_lire", "watch", "note_read", "note_search", "WebSearch", "WebFetch", "connaissances"]
 modules = []
 mcp = ["firecrawl"]

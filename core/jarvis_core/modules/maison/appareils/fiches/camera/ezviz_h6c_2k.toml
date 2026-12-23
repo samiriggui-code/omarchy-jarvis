@@ -1,0 +1,38 @@
+id = "ezviz_h6c_2k"
+nom = "EZVIZ H6c 2K"
+fabricant = "EZVIZ"
+famille = "camera"
+categorie = "securite"
+generique = false
+photo = "ezviz_h6c_2k"
+resume = "Petite caméra d'intérieur motorisée : elle tourne et s'incline pour suivre la pièce."
+
+[identifier]
+fabricant_reseau = ["Ezviz"]
+type_reseau = ["ip_camera"]
+
+[pilotage]
+niveau = "lecture"
+voies = ["Réseau (présence)"]
+note = "Jarvis voit si elle est connectée au Wi-Fi. Il ne lit pas encore son image."
+raccorder = "Ajouter l'intégration EZVIZ dans Home Assistant pour l'orienter et voir son image."
+
+[[action]]
+cle = "present"
+libelle = "Est-elle connectée ?"
+groupe = "Réseau"
+icone = "wifi"
+voie = "jarvis"
+demande = "est-ce que {nom} est connectée au réseau ?"
+
+[[action]]
+cle = "orienter"
+libelle = "Orienter la caméra"
+groupe = "Caméra"
+icone = "camera"
+voie = "appareil"
+
+[caracteristiques]
+"Image" = "2K"
+"Rotation" = "motorisée, 340° à l'horizontale"
+"Réseau" = "Wi-Fi"

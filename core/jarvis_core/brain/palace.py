@@ -73,9 +73,15 @@ def record(user: str, reply: str, who: str = "") -> None:
     if not available() or not user.strip() or not reply.strip():
         return
     try:
+        from jarvis_core.brain import fil
+        from jarvis_core.memoire import acces
         from jarvis_core.socle.config.foyer import owner
         from jarvis_core.socle.securite.memory_guard import sanitize
 
+        d = acces.demandeur()
+        if acces.auteur(d):  # un autre adulte : sa conversation ne va que dans son fil privé, jamais dans l'index du foyer
+            return
+        who = who or fil.nom_du_demandeur(d)
         CONVOS.mkdir(parents=True, exist_ok=True)
         now = datetime.now()
         f = CONVOS / f"{now:%Y-%m-%d}.md"

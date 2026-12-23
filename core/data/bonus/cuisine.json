@@ -1,0 +1,48 @@
+{
+ "cle": "cuisine",
+ "nom": "La cuisine qui fait réfléchir",
+ "persona": "chef",
+ "etapes": [
+  {
+   "titre": "Lire une recette",
+   "objectif": "suivre les étapes dans l'ordre",
+   "activite": "préparer les ingrédients"
+  },
+  {
+   "titre": "Mesurer",
+   "objectif": "lire des grammes et des millilitres",
+   "activite": "peser sans se tromper"
+  },
+  {
+   "titre": "Les fractions du gâteau",
+   "objectif": "partager en demis, quarts, huitièmes",
+   "activite": "couper et compter"
+  },
+  {
+   "titre": "Doubler, diviser",
+   "objectif": "adapter pour plus ou moins de personnes",
+   "activite": "recalculer une recette"
+  },
+  {
+   "titre": "Pourquoi ça gonfle ?",
+   "objectif": "comprendre la levure",
+   "activite": "le ballon sur la bouteille"
+  },
+  {
+   "titre": "Goûter",
+   "objectif": "nommer les quatre goûts et l'umami",
+   "activite": "le test à l'aveugle"
+  },
+  {
+   "titre": "Un plat de la famille",
+   "objectif": "apprendre une recette transmise",
+   "activite": "l'écrire avec la personne qui la connaît"
+  },
+  {
+   "titre": "Mon menu",
+   "objectif": "composer un repas équilibré",
+   "activite": "le servir à la famille"
+  }
+ ],
+ "regle": "un adulte pour le feu et les couteaux, toujours"
+}

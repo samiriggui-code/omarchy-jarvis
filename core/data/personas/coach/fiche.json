@@ -12,7 +12,9 @@
   "seance",
   "youtube_play",
   "remind",
-  "people"
+  "people",
+  "revision",
+  "connaissances"
  ],
  "rituels": [
   "Lundi matin : le programme de la semaine (quelles séances, quels jours).",
@@ -28,5 +30,13 @@
   "on fait du sport",
   "une séance",
   "je veux me remettre en forme"
- ]
+ ],
+ "programme": {
+  "matieres": [
+   "EPS"
+  ],
+  "bonus": [
+   "corps"
+  ]
+ }
 }

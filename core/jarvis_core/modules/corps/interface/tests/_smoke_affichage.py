@@ -80,6 +80,25 @@ def main() -> int:
         r = asyncio.run(A.affichage.handler({"action": "fermer", "id": "inexistant"}))
         check("panneau absent → refus clair", r.get("is_error"))
 
+        # Une fiche devant, derrière, repliée, posée ; « reviens sur » une fiche rangée ou cachée (22/12)
+        ui_hook.maj_etat({"fenetres": [{"id": "ag-1", "type": "ag", "titre": "Rendez-vous", "zone": "R", "visible": False}],
+                          "rangees": [{"cle": "mail-1", "titre": "Mails", "fenetres": 1, "ids": ["mail-1"]}]})
+        for op in ("devant", "derriere", "replier", "deplier"):
+            r = asyncio.run(A.affichage.handler({"action": op, "id": "ag-1"}))
+            check(f"{op} une fiche → ordre à l'interface", not r.get("is_error") and montre[-1] == ("ui_layout", {"op": op, "id": "ag-1"}), txt(r))
+        r = asyncio.run(A.affichage.handler({"action": "poser", "id": "ag-1", "ou": "en haut à gauche"}))
+        check("poser « en haut à gauche »", not r.get("is_error") and montre[-1] == ("ui_layout", {"op": "poser", "id": "ag-1", "ou": "gauche haut"}), txt(r))
+        n = len(montre)
+        r = asyncio.run(A.affichage.handler({"action": "poser", "id": "ag-1", "ou": "quelque part"}))
+        check("poser sans endroit connu → il demande où, rien ne bouge", r.get("is_error") and len(montre) == n)
+        r = asyncio.run(A.affichage.handler({"action": "devant", "id": "mail-1"}))
+        check("« reviens sur les mails » alors qu'ils sont rangés → ils reviennent", not r.get("is_error") and montre[-1] == ("ui_layout", {"op": "devant", "id": "mail-1"}), txt(r))
+        r = asyncio.run(A.affichage.handler({"action": "rouvrir", "id": "ag-1"}))
+        check("rouvrir une fiche déjà là → on y revient au lieu d'un refus", not r.get("is_error") and montre[-1] == ("ui_layout", {"op": "devant", "id": "ag-1"}), txt(r))
+        n = len(montre)
+        r = asyncio.run(A.affichage.handler({"action": "replier", "id": "mail-1"}))
+        check("replier une fiche déjà rangée → dit qu'elle est rangée", r.get("is_error") and "rangée" in txt(r) and len(montre) == n, txt(r))
+
         # Fenêtres des bureaux : jamais celles du propriétaire
         sienne = workspaces.Win("0xa", "com.microsoft.VSCode", "main.py - IchiVol", 2, 1, "inconnu")
         mienne = workspaces.Win("0xb", "chromium", "Jarvis · recherche", 4, 2, "jarvis")

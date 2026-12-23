@@ -16,7 +16,8 @@
   "plex_search",
   "quiz",
   "people",
-  "connaissances"
+  "connaissances",
+  "revision"
  ],
  "rituels": [
   "Le jour anniversaire d'un grand événement : « il y a tant d'années, ce jour-là… » (à venir).",
@@ -38,8 +39,25 @@
    "pour": "trois questions sur ce qu'on vient de raconter"
   }
  ],
- "public": ["enfants"],
+ "public": [
+  "enfants"
+ ],
  "bases": [
-  {"base": "École {classe}", "matieres": ["histoire-géographie", "EMC"]}
- ]
+  {
+   "base": "École {classe}",
+   "matieres": [
+    "histoire-géographie",
+    "EMC"
+   ]
+  }
+ ],
+ "programme": {
+  "matieres": [
+   "histoire-géographie",
+   "EMC"
+  ],
+  "bonus": [
+   "monde"
+  ]
+ }
 }

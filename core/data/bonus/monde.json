@@ -1,0 +1,48 @@
+{
+ "cle": "monde",
+ "nom": "Comprendre le monde",
+ "persona": "historien",
+ "etapes": [
+  {
+   "titre": "D'où vient l'information ?",
+   "objectif": "distinguer un fait et un avis",
+   "activite": "trier cinq phrases"
+  },
+  {
+   "titre": "Vrai ou faux ?",
+   "objectif": "vérifier avec deux sources",
+   "activite": "enquêter sur une rumeur inventée"
+  },
+  {
+   "titre": "L'argent",
+   "objectif": "comprendre ce que coûte un objet",
+   "activite": "le budget d'un goûter"
+  },
+  {
+   "titre": "Épargner et choisir",
+   "objectif": "distinguer envie et besoin",
+   "activite": "trois bocaux"
+  },
+  {
+   "titre": "Voter",
+   "objectif": "comprendre une décision à plusieurs",
+   "activite": "voter pour le film du soir"
+  },
+  {
+   "titre": "Une carte",
+   "objectif": "lire une carte et une échelle",
+   "activite": "le plan du quartier"
+  },
+  {
+   "titre": "D'où viennent nos objets ?",
+   "objectif": "suivre un objet autour du monde",
+   "activite": "les étiquettes de la maison"
+  },
+  {
+   "titre": "Un métier",
+   "objectif": "interviewer quelqu'un sur son travail",
+   "activite": "cinq questions préparées"
+  }
+ ],
+ "regle": "des faits et des sources, jamais d'opinion politique ; rien d'effrayant"
+}

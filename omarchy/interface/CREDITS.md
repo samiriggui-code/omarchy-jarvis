@@ -8,3 +8,4 @@
   « Copyright 2013-2019 Michael Bostock », notice conservée ici). Arcs TopoJSON décodés en lignes de longitudes et latitudes.
 - **Données des couches** — USGS (séismes, domaine public), GDACS (catastrophes), NASA FIRMS (feux), adsb.lol
   (avions, ODbL), relayées par le Core ; la page n'appelle aucun service extérieur.
+- Saira Semi Condensed (Omnibus-Type), licence SIL OFL 1.1 : `public/polices/`.

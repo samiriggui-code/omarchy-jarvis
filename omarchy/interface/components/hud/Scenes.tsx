@@ -5,6 +5,7 @@
  * puis des fenêtres posées autour de l'orbe (Stage), révélées une à une et
  * empilées comme Time Machine à mesure que Jarvis avance.
  */
+import Artefact from "@/components/artefact/Artefact";
 import Youtube from "@/components/medias/Youtube";
 import { RecetteIngredients, RecettePrincipal, COULEUR_RECETTE, type RecetteData } from "./Recette";
 import Sentinelle, { COULEUR_SENTINELLE } from "./Sentinelle";
@@ -1156,6 +1157,11 @@ export function buildScene(m: Media): Scene | null {
           flat: true, delay: 150, body: <div data-trou="streaming" style={{ aspectRatio: "16 / 9", background: "transparent" }} /> }],
       };
     }
+    case "artefact":
+      // Une page écrite par Jarvis (outil afficher_artefact), en bac à sable, servie par une autre origine que l'interface (Artefact.tsx).
+      return { theme: { title: tx(m.titre) || "Artefact", subtitle: "", color: CYAN },
+        panels: [{ id: `art-${tx(m.id)}`, zone: "R", width: 760, color: CYAN, title: tx(m.titre) || "Artefact", subtitle: `version ${Number(m.version) || 1}`, flat: true, delay: 150,
+          body: <Artefact url={tx(m.url)} titre={tx(m.titre)} /> }] };
     case "youtube": case "flights": case "plex": case "camera": {
       const meta = m.kind === "youtube" ? ["YouTube", "#f2246b"] : m.kind === "flights" ? ["Le ciel en direct", BLUE] : m.kind === "camera" ? ["Caméra du salon", CYAN] : ["Plex", ORANGE];
       return {

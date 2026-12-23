@@ -11,6 +11,18 @@ caractéristique douteuse n'y entre pas. Fichiers : `fiches/<famille>/<id>.toml`
 Une référence donnée par le propriétaire pour SON appareil va dans `~/.config/jarvis/references_appareils.toml`
 (`"nom sur le réseau" = "id de la fiche"`) : le fichier est local, ces noms portent des prénoms.
 
+Les appareils que le propriétaire déclare lui-même vont dans `~/.config/jarvis/mes_appareils.toml` (local aussi) : ils restent dans la
+maison même débranchés, et gardent le nom choisi.
+
+```toml
+[[appareil]]
+nom = "Caméra du salon"
+fiche = "ezviz_h6c_2k"
+piece = "Salon"                          # facultatif
+reseau = ["nom exact sur le réseau"]     # facultatif : pour la reconnaître quand elle est connectée
+usb = "LGE_AN-VC500"                     # facultatif : une caméra branchée au PC
+```
+
 ## Format
 
 ```toml

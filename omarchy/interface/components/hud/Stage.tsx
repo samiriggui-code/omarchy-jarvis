@@ -14,8 +14,11 @@
  * Ce qui n'a plus de place se replie dans la barre du bas (JarvisHolo, « poser » ; Dock.tsx).
  */
 import { useEffect, useRef, useState } from "react";
+import { enPages, placer, seule, zones, type Zone } from "@/lib/espace/zones";
+import "@/lib/espace/ecrans";   // écoute `jarvis-ecrans` dès le chargement de la page (Lot 1)
 
-export type Zone = "L" | "R" | "T" | "B";
+// Calcul des places : lib/espace/zones.ts (Lot 1, 19/12), testé seul ; ré-exporté ici pour les imports existants.
+export { enPages, seule, type Zone };
 export type PanelSpec = {
   id: string;
   zone: Zone;
@@ -27,23 +30,17 @@ export type PanelSpec = {
   delay?: number;         // ms avant l'entrée (révélation progressive)
   flat?: boolean;         // sans inclinaison 3D (diagrammes, schémas : rendu net)
   grand?: boolean;        // agrandi par Jarvis (« agrandis la vidéo ») : centré, large, devant
+  ajustee?: boolean;      // large d'elle-même (son contenu l'exige), pas sur demande : elle garde sa largeur
+  plan?: number;          // au-dessus (> 0) ou en retrait (< 0) des autres : « mets-la devant », « derrière »
+  replie?: boolean;       // réduite à son titre, sur place
   visite?: boolean;       // posée par la présentation : effacée au chapitre suivant, jamais repliée
   scene?: string;         // la scène dont elle vient (posée par JarvisHolo) : une scène repliée = UNE icône
 };
 
-/** Une fenêtre qui prend la colonne à elle seule : vidéo, diagramme, page web, appli. */
-export const seule = (p: PanelSpec) => !!p.flat || /^md-|^live-/.test(p.id);
-
-/** Les pages d'une colonne : deux fenêtres l'une sous l'autre, ou une grande seule. */
-export const enPages = (list: PanelSpec[]): PanelSpec[][] => {
-  const pages: PanelSpec[][] = [];
-  for (const p of list) {
-    const der = pages[pages.length - 1];
-    if (der && der.length === 1 && !seule(p) && !seule(der[0])) der.push(p);
-    else pages.push([p]);
-  }
-  return pages;
-};
+/** « Va à cette fiche » : la scène tourne la page de sa colonne ; `place` : elle oublie où on l'avait glissée. */
+export type Appel = { id: string; t: number; place?: boolean };
+/** Le plan de chacune : 50 et plus pour celles de devant, moins de 50 en retrait. */
+export const profondeurs = (ps: PanelSpec[]) => new Map([...ps].sort((a, b) => (a.plan ?? 0) - (b.plan ?? 0)).map((p, i) => [p.id, ((p.plan ?? 0) < 0 ? 30 : 50) + Math.min(i, 19)]));
 
 const bouton = (c: string): React.CSSProperties => ({ width: 22, height: 22, borderRadius: 11, border: `1px solid ${c}55`, cursor: "pointer",
   background: "rgba(6,10,22,.7)", color: "#e6f3fa", fontSize: 11, lineHeight: "20px", padding: 0, opacity: .75 });
@@ -55,7 +52,8 @@ function Corners({ color }: { color: string }) {
 }
 
 /** Une fenêtre : elle entre inclinée depuis le centre, se pose à plat à sa place. `cachee` : montée mais hors de l'écran. */
-function Panel({ p, left, top, cachee, center, k, w, maxH, onFermer, onRanger, onAgrandir }: {
+function Panel({ p, left, top, cachee, center, k, w, maxH, z, onFermer, onRanger, onAgrandir, onOrdre }: {
+  onOrdre?: (id: string, op: string) => void; z: number;
   p: PanelSpec; left: number; top: number; cachee: boolean;
   center: { x: number; y: number }; k: number; w: number; maxH: number;
   onFermer?: (id: string) => void; onRanger?: (id: string) => void; onAgrandir?: (id: string) => void;
@@ -73,9 +71,10 @@ function Panel({ p, left, top, cachee, center, k, w, maxH, onFermer, onRanger, o
     : phase === 0 ? `translate(${(center.x - (left + w / 2)) * .35}px, -50%) scale(.6) rotateY(${side * 34}deg)`
     : phase === 1 ? `translateY(-50%) rotateY(${side * 6}deg)` : "translateY(-50%)";
   return (
-    <div data-panel={p.id} data-cachee={cachee || undefined} aria-hidden={cachee || undefined} style={{
+    <div data-panel={p.id} data-plan={(p.plan ?? 0) < 0 ? "derriere" : undefined} data-replie={p.replie || undefined} data-grand={p.grand || undefined} data-cachee={cachee || undefined}
+      onPointerDownCapture={() => { if ((p.plan ?? 0) < 0) onOrdre?.(p.id, "devant"); }} aria-hidden={cachee || undefined} style={{
       position: "absolute", left: cachee ? -6000 : left, top, width: w, maxHeight: maxH, display: "flex", flexDirection: "column",
-      zIndex: p.grand ? 90 : 50, transform, transformOrigin: side === 1 ? "0% 50%" : "100% 50%", opacity: phase === 0 ? 0 : 1,
+      zIndex: p.grand && (p.plan ?? 0) >= 0 ? z + 20 : z, transform, transformOrigin: side === 1 ? "0% 50%" : "100% 50%", opacity: phase === 0 ? 0 : (p.plan ?? 0) < 0 ? 0.5 : 1,
       transition: cachee ? "none" : "transform .6s cubic-bezier(.2,.85,.25,1), opacity .45s, top .45s ease",
       background: `linear-gradient(160deg, ${p.color}16 0%, rgba(6,10,22,0.86) 38%, rgba(6,10,22,0.92) 100%)`,
       border: `1px solid ${p.color}44`, boxShadow: `0 0 44px ${p.color}26, 0 18px 50px rgba(0,0,0,.55), inset 0 0 30px ${p.color}0d`,
@@ -86,6 +85,7 @@ function Panel({ p, left, top, cachee, center, k, w, maxH, onFermer, onRanger, o
       {(onFermer || onRanger) && !p.id.startsWith("pw-") && (
         // ⤢ l'agrandit au centre (et la ramène), ▾ la replie dans la barre du bas, ✕ la ferme.
         <div style={{ position: "absolute", top: 6, right: 8, zIndex: 3, display: "flex", gap: 4 }}>
+          {p.replie && <button title="Déplier" onClick={() => onOrdre?.(p.id, "deplier")} style={bouton(p.color)}>▿</button>}
           {onAgrandir && <button title={p.grand ? "Remettre à sa place" : "Agrandir"} onClick={() => onAgrandir(p.id)} style={bouton(p.color)}>{p.grand ? "⤡" : "⤢"}</button>}
           {onRanger && <button title="Replier (barre du bas)" onClick={() => onRanger(p.id)} style={bouton(p.color)}>▾</button>}
           {onFermer && <button title="Fermer" onClick={() => onFermer(p.id)} style={bouton(p.color)}>✕</button>}
@@ -96,12 +96,13 @@ function Panel({ p, left, top, cachee, center, k, w, maxH, onFermer, onRanger, o
           {p.subtitle && <span style={{ fontSize: 10.5, color: "rgba(255,255,255,.5)", overflow: "hidden", textOverflow: "ellipsis" }}>{p.subtitle}</span>}
         </div>
       )}
-      <div style={{ padding: p.title ? "10px 14px 12px" : 0, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>{p.body}</div>
+      <div style={{ padding: p.title ? "10px 14px 12px" : 0, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: p.replie ? "none" : undefined }}>{p.body}</div>
     </div>
   );
 }
 
-export default function Stage({ panels, W, H, cx, cy, k, orbR, reserveBas, reserveBasL = 0, onFermer, onRanger, onAgrandir }: {
+export default function Stage({ panels, W, H, cx, cy, k, orbR, reserveBas, reserveBasL = 0, appel, onFermer, onRanger, onAgrandir, onOrdre }: {
+  appel?: Appel | null; onOrdre?: (id: string, op: string) => void;
   onFermer?: (id: string) => void; onRanger?: (id: string) => void; onAgrandir?: (id: string) => void;
   panels: PanelSpec[]; W: number; H: number; cx: number; cy: number; k: number;
   orbR: number;         // rayon PROTÉGÉ : l'orbe et l'anneau de ses jauges (chiffres compris) ne sont jamais couverts
@@ -124,8 +125,8 @@ export default function Stage({ panels, W, H, cx, cy, k, orbR, reserveBas, reser
   // Page choisie à la main (points au bord de la colonne) ; une fenêtre qui arrive reprend la main.
   const [choix, setChoix] = useState<Record<string, { page: number; cle: string }>>({});
 
-  const margin = 36 * k, colW = Math.max(300, cx - orbR - 2 * margin), gap = 14 * k;
-  const haut = Math.max(118, 118 * k), basDe = (z: Zone) => H - reserveBas - (z === "L" ? reserveBasL : 0);
+  const geo = { W, H, cx, k, orbR, reserveBas, reserveBasL };
+  const { haut, basDe } = zones(geo);
   const colonnes = (["L", "R"] as const).map((z) => {
     const pages = enPages(panels.filter((p) => !p.grand && (p.zone === "R") === (z === "R")));
     const cle = panels.filter((p) => nee(p)).map((p) => p.id).join("|");
@@ -133,25 +134,17 @@ export default function Stage({ panels, W, H, cx, cy, k, orbR, reserveBas, reser
     const c = choix[z], page = c && c.cle === cle && c.page < pages.length ? c.page : derniere;
     return { z, pages, cle, page, vues: pages.filter((pg) => pg.some(nee)).length };
   });
-  const placees = colonnes.flatMap(({ z, pages, page }) => pages.flatMap((pg, i) => pg.map((p, j) => {
-    const h = (basDe(z) - haut - (pg.length - 1) * gap) / pg.length, w = Math.min(p.width * k, colW);   // jamais plus large que la colonne
-    const libre = Math.max(0, (colW - w) / 2);
-    return { p, cachee: i !== page, w, maxH: h, top: haut + j * (h + gap) + h / 2,
-      left: z === "L" ? margin + libre : W - margin - w - libre };
-  })));
-  const grandes = panels.filter((p) => p.grand).map((p) => {
-    const w = Math.min(W - 2 * margin, 1240 * k);
-    return { p, cachee: false, w, maxH: basDe("R") - haut, top: haut + (basDe("R") - haut) / 2, left: (W - w) / 2 };
-  });
-  const toutes = [...placees, ...grandes];
+  useEffect(() => { const c = appel && colonnes.find((x) => x.pages.some((pg) => pg.some((p) => p.id === appel.id))); if (c) setChoix((v) => ({ ...v, [c.z]: { page: c.pages.findIndex((pg) => pg.some((p) => p.id === appel!.id)), cle: c.cle } })); }, [appel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const plans = profondeurs(panels);
+  const toutes = placer(panels, geo, (z) => colonnes.find((c) => c.z === z)!.page);
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 12, perspective: 1500, pointerEvents: "none" }}>
       {panels.filter(nee).map((p) => {
-        const { p: _p, ...o } = toutes.find((x) => x.p === p)!;
-        return <Panel key={p.id} p={p} {...o} center={{ x: cx, y: cy }} k={k} onFermer={onFermer} onRanger={onRanger} onAgrandir={onAgrandir} />;
+        const { p: _p, id: _id, ...o } = toutes.find((x) => x.p === p)!;
+        return <Panel key={p.id} p={p} {...o} center={{ x: cx, y: cy }} k={k} z={plans.get(p.id) ?? 50} onOrdre={onOrdre} onFermer={onFermer} onRanger={onRanger} onAgrandir={onAgrandir} />;
       })}
       {colonnes.map(({ z, pages, page, cle, vues }) => vues > 1 && (
-        <div key={z} data-pages={z} style={{ position: "absolute", top: haut + (basDe(z) - haut) / 2, transform: "translateY(-50%)", [z === "L" ? "left" : "right"]: 10 * k,
+        <div key={z} data-pages={z} style={{ position: "absolute", top: haut + (basDe(z) - haut) / 2, transform: "translateY(-50%)", [z === "L" ? "left" : "right"]: z === "L" ? 26 : 10 * k,
           display: "flex", flexDirection: "column", gap: 6, zIndex: 51, pointerEvents: "auto" }}>
           {pages.slice(0, vues).map((pg, i) => (
             <button key={pg[0].id} title={pg.map((p) => p.title).filter(Boolean).join(" · ")} aria-label={`Page ${i + 1} sur ${vues}`}

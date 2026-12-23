@@ -1,0 +1,47 @@
+{
+ "cle": "arabe",
+ "nom": "Découvrir l'arabe",
+ "regle": "des mots courants et vérifiés ; dire quand on n'est pas sûr",
+ "etapes": [
+  {
+   "titre": "Saluer",
+   "objectif": "saluer et répondre",
+   "activite": "un salut à chaque passage de porte"
+  },
+  {
+   "titre": "Se présenter",
+   "objectif": "dire son prénom et son âge",
+   "activite": "une petite interview"
+  },
+  {
+   "titre": "Les premières lettres",
+   "objectif": "reconnaître trois lettres et leur son",
+   "activite": "les tracer dans la semoule ou en l'air"
+  },
+  {
+   "titre": "Compter",
+   "objectif": "compter jusqu'à dix",
+   "activite": "un jeu de l'oie compté en arabe"
+  },
+  {
+   "titre": "La famille",
+   "objectif": "nommer père, mère, sœur, frère",
+   "activite": "un dessin de famille légendé"
+  },
+  {
+   "titre": "Les couleurs",
+   "objectif": "nommer six couleurs",
+   "activite": "trouver un objet de chaque couleur"
+  },
+  {
+   "titre": "Trois autres lettres",
+   "objectif": "reconnaître trois lettres de plus",
+   "activite": "un memory des lettres"
+  },
+  {
+   "titre": "Mon prénom",
+   "objectif": "lire et écrire son prénom",
+   "activite": "l'écrire en grand et le décorer"
+  }
+ ]
+}

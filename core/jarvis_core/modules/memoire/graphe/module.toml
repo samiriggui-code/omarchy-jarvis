@@ -11,7 +11,7 @@ mission = "Dessiner à l'écran les liens entre les mails, les tâches, les pers
 [[outil]]
 nom = "graphe"
 risque = "action"
-note = "écrit seulement dans son propre fichier (graphe.sqlite3) ; réservé au propriétaire, sur place, à l'écran du PC"
+note = "écrit seulement dans son propre fichier (graphe.sqlite3) ; sur place, à l'écran du PC, fermé aux enfants reconnus"
 
 [[outil.garde]]
 id = "enfant"

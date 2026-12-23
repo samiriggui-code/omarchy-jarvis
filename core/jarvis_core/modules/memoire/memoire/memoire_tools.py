@@ -12,6 +12,7 @@ from typing import Any
 
 from claude_agent_sdk import tool
 
+from jarvis_core.socle.securite.garde import TEXTE_VOIX_INCONNUE
 from jarvis_core.socle.util._proc import _child, _text
 
 _KINDS = ("decision", "idee", "fait", "preference", "regle")
@@ -38,7 +39,14 @@ async def memoire_retenir(a: dict[str, Any]) -> dict[str, Any]:
     if len(text) < 8:
         return _text("le texte à retenir est trop court : donne la décision avec son pourquoi.", error=True)
     from jarvis_core.brain import memory_feed
-    from jarvis_core.memoire import FOYER, Portee, memoire
+    from jarvis_core.memoire import FOYER, Portee, acces, memoire
+
+    d = acces.demandeur()
+    if d.role == acces.INVITE:
+        return _text(TEXTE_VOIX_INCONNUE, error=True)
+    if de := acces.auteur(d):          # un autre adulte : c'est à lui, pas une décision de la maison
+        await asyncio.to_thread(memoire().retenir, Portee.personne(de), text)
+        return _text("retenu, en privé : seule sa voix pourra l'entendre.")      # texte NEUF lu par le modèle
 
     projet = str(a.get("project") or "").strip()
     # La mémoire unique (étape 8b) range au journal des décisions, comme avant (`memory_feed.remember`).

@@ -32,18 +32,28 @@ LIMITE_LIGNE = 2**22  # une ligne de flux JSON peut être longue (un fichier lu 
 
 
 def commande(
-    binaire: str, consigne: str, outils: str, *, reglages: Sequence[str] = (), flux: bool = False
+    binaire: str,
+    consigne: str,
+    outils: str,
+    *,
+    reglages: Sequence[str] = (),
+    flux: bool = False,
+    permission: str = PERMISSION,
+    interdits: str = "",
 ) -> list[str]:
-    """La ligne de commande de Claude Code, dans l'ordre exact que chaque lanceur utilisait."""
+    """La ligne de commande de Claude Code, dans l'ordre exact que chaque lanceur utilisait. `permission` et
+    `interdits` (`--disallowedTools`, ex. une relecture en lecture seule) : au choix de l'appelant ; sans eux, la ligne
+    d'avant, à l'octet près."""
     return [
         binaire,
         "-p",
         consigne,
         *(FLUX if flux else ()),
         "--permission-mode",
-        PERMISSION,
+        permission,
         "--allowedTools",
         outils,
+        *(("--disallowedTools", interdits) if interdits else ()),
         *reglages,
     ]
 
@@ -68,14 +78,21 @@ def executer(cmd: list[str], cwd: Path, timeout: float, *, extra_env: dict[str, 
 
 
 async def lancer_flux(
-    binaire: str, consigne: str, outils: str, cwd: Path, *, extra_env: dict[str, str] | None = None
+    binaire: str,
+    consigne: str,
+    outils: str,
+    cwd: Path,
+    *,
+    extra_env: dict[str, str] | None = None,
+    permission: str = PERMISSION,
+    interdits: str = "",
 ) -> asyncio.subprocess.Process:
     """Claude Code en flux JSON, dans `cwd`, dans un groupe de processus à lui (marqué `_jarvis_group`). Les réglages
     d'un dépôt étranger sont ignorés (`setting_args`)."""
     reglages = await asyncio.to_thread(setting_args, cwd)
     env = await asyncio.to_thread(environnement, extra_env)  # la clé peut être testée sur le réseau
     proc = await asyncio.create_subprocess_exec(
-        *commande(binaire, consigne, outils, reglages=reglages, flux=True),
+        *commande(binaire, consigne, outils, reglages=reglages, flux=True, permission=permission, interdits=interdits),
         cwd=cwd,
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,

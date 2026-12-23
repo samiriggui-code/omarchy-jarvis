@@ -1,0 +1,48 @@
+{
+ "cle": "corps",
+ "nom": "Le corps et les émotions",
+ "persona": "coach",
+ "etapes": [
+  {
+   "titre": "Respirer",
+   "objectif": "se calmer en trois respirations",
+   "activite": "la bougie imaginaire"
+  },
+  {
+   "titre": "Bien dormir",
+   "objectif": "comprendre à quoi sert le sommeil",
+   "activite": "son rituel du soir"
+  },
+  {
+   "titre": "Le cœur",
+   "objectif": "sentir et compter son pouls",
+   "activite": "avant et après vingt sauts"
+  },
+  {
+   "titre": "Nommer ce que je ressens",
+   "objectif": "mettre un mot sur une émotion",
+   "activite": "la météo intérieure"
+  },
+  {
+   "titre": "Se dépasser doucement",
+   "objectif": "tenir un petit défi",
+   "activite": "l'équilibre, dix secondes de plus"
+  },
+  {
+   "titre": "Boire et manger",
+   "objectif": "comprendre d'où vient l'énergie",
+   "activite": "la journée d'un sportif"
+  },
+  {
+   "titre": "Dire non",
+   "objectif": "poser une limite avec des mots",
+   "activite": "trois petites scènes à jouer"
+  },
+  {
+   "titre": "Mon parcours",
+   "objectif": "inventer un circuit sportif",
+   "activite": "le faire faire aux parents"
+  }
+ ],
+ "regle": "aucun conseil médical, aucun commentaire sur le poids ou l'apparence"
+}

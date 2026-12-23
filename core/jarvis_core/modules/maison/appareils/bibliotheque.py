@@ -108,6 +108,17 @@ def declaree(nom_reseau: str) -> dict[str, Any] | None:
     return {"fiche": f, "points": 100, "preuves": ["référence donnée par le propriétaire"], "certitude": "exacte"} if f else None
 
 
+def les_miens() -> list[dict[str, Any]]:
+    """Les appareils que le propriétaire déclare lui-même (~/.config/jarvis/mes_appareils.toml, local) : ils restent dans la maison
+    même absents du réseau, et gardent le nom qu'il leur donne. `[[appareil]] nom, piece, fiche`, et de quoi les reconnaître :
+    `reseau` (noms exacts sur le réseau ou dans Home Assistant) ou `usb` (morceau du nom d'une caméra branchée au PC)."""
+    try:
+        liste = tomllib.loads((Path.home() / ".config/jarvis/mes_appareils.toml").read_text(encoding="utf-8")).get("appareil")
+    except (OSError, tomllib.TOMLDecodeError):
+        return []
+    return [x for x in liste if isinstance(x, dict) and str(x.get("nom") or "").strip()] if isinstance(liste, list) else []
+
+
 def identifier(p: dict[str, Any], famille: str | tuple[str, ...] = "") -> dict[str, Any] | None:
     """La fiche de l'appareil, d'après ses preuves, et la certitude :
       exacte   — le modèle qu'il annonce lui-même (mDNS) ;

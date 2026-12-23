@@ -16,6 +16,7 @@ Chaque persona qui a une fiche a son dossier dans le dépôt, `core/data/persona
       mesure   : à quoi on voit qu'il est efficace
       declencheurs : des phrases qui l'appellent (« raconte une histoire ») ; elles vont dans l'outil persona
       relais   : [{vers, pour}] les personas à qui il peut proposer de passer la main
+      programme : {matieres: [… | "toutes"], bonus: [thèmes de core/data/bonus | "tous"]} sa part du suivi des enfants (ecole/suivi.py)
       carnet   : « proche » (un carnet par proche, par défaut) ou « maison » (un seul pour le foyer, voir carnets.py)
   SKILL.md     sa compétence : méthode, règles, limites. La section « ## L'essentiel » est la version compacte
                ajoutée au contexte de chaque tour quand il est actif ; le reste est la méthode détaillée.
@@ -39,7 +40,7 @@ logger = logging.getLogger("jarvis.personas")
 
 DOSSIER = Path(__file__).resolve().parents[4] / "data/personas"       # core/data/personas
 MODES = ("court", "seance", "recit")
-METIER = ("mission", "mode", "outils", "rituels", "mesure", "competence", "declencheurs", "relais", "carnet")
+METIER = ("mission", "mode", "outils", "rituels", "mesure", "competence", "declencheurs", "relais", "carnet", "programme")
 JOURS = ("lun", "mar", "mer", "jeu", "ven", "sam", "dim")
 POUR = ("proprietaire", "enfants", "maison")
 _COSTUME = {"nom": "name", "voix": "voice_id", "decor": "ambiance", "couleur": "color"}
@@ -98,6 +99,9 @@ def valider(cle: str, fiche: dict[str, Any]) -> str | None:
         return "relais doit être une liste de {vers, pour}"
     if fiche.get("carnet", "proche") not in ("proche", "maison"):
         return "carnet doit valoir proche ou maison"
+    part = fiche.get("programme", {})          # sa part de l'équipe Éducation : les matières et les bonus dont il a la charge
+    if not isinstance(part, dict) or any(k not in ("matieres", "bonus") or not isinstance(v, list) or not all(isinstance(x, str) for x in v) for k, v in part.items()):
+        return "programme doit être {matieres: [...], bonus: [...]}"
     if fiche.get("cle") not in (None, cle):
         return f"cle « {fiche.get('cle')} » différente du dossier « {cle} »"
     return None
@@ -117,6 +121,10 @@ def valider_rituel(r: dict[str, Any]) -> str | None:
     jours = q.get("jours", "tous")
     if jours != "tous" and (not isinstance(jours, list) or not jours or any(j not in JOURS for j in jours)):
         return "jours : « tous » ou une liste parmi lun… dim"
+    if q.get("periode") not in (None, "ecole", "vacances"):
+        return "periode doit valoir ecole ou vacances"
+    if not isinstance(q.get("par_enfant", False), bool):
+        return "par_enfant doit valoir true ou false"
     heure, profil = q.get("heure"), q.get("heure_profil")
     if heure is None and not profil:
         return "quand.heure (HH:MM) ou quand.heure_profil manquant"
@@ -161,6 +169,8 @@ def charger(dossier: Path | None = None) -> dict[str, dict[str, Any]]:
                       declencheurs=list(fiche.get("declencheurs", [])), relais=list(fiche.get("relais", [])),
                       carnet=fiche.get("carnet", "proche"),
                       competence=essentiel(skill.read_text(encoding="utf-8")) if skill.is_file() else "")
+        if fiche.get("programme"):
+            champs["programme"] = dict(fiche["programme"])
         fiches[cle] = champs
     _cache.update(cle=sig, fiches=fiches)
     return fiches

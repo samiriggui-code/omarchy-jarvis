@@ -79,6 +79,7 @@ class Outil:
     risque: str
     garde_fous: tuple[Garde, ...] = ()
     note: str = ""
+    canaux: tuple[str, ...] = ()    # permis sur ces canaux seulement (CANAUX) ; vide = pas de limite de canal
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,7 @@ class Module:
 # illisible ou mal rangé ne fait pas tomber le Core : le module manque et `verifier()` le dit (`ERREURS_MANIFESTES`).
 MANIFESTES = _CORE / "modules"
 CLES = {"module": {"id", "destination", "nom", "ordre", "mission", "essentiel", "externes", "reglage"},
-        "outil": {"nom", "risque", "note", "garde"},
+        "outil": {"nom", "risque", "note", "garde", "canaux"},
         "garde": {"id", "appel", "portee", "fichier"},
         "besoins": {"secrets", "reglages", "commandes", "modules", "option", "lus"},
         "option": {"secrets", "reglages", "commandes"},
@@ -132,7 +133,8 @@ def _garde(g: dict) -> Garde:
 
 
 def _outil(o: dict) -> Outil:
-    return Outil(str(o["nom"]), str(o["risque"]), tuple(_garde(g) for g in o.get("garde", ())), str(o.get("note", "")))
+    return Outil(str(o["nom"]), str(o["risque"]), tuple(_garde(g) for g in o.get("garde", ())), str(o.get("note", "")),
+                 tuple(str(c) for c in o.get("canaux", ())))
 
 
 def _besoins(b: dict) -> Besoins:
@@ -409,6 +411,8 @@ def decision(outil: str, action: str | None = None, contexte: dict | None = None
         return non(f"IMPOSSIBLE À DISTANCE : {outil} se fait sur place, par le propriétaire")
     if ctx.get("enfant") and enfant == "toujours":
         return non("c'est un enfant qui parle : cet outil est réservé aux parents")
+    if f is not None and f.canaux and canal not in f.canaux:
+        return non(f"outil {outil} réservé au canal {', '.join(f.canaux)} : il n'est pas pour « {canal} »")
     return Decision(**d, permis=True)
 
 
@@ -503,6 +507,7 @@ def verifier() -> list[str]:
         for o in m.outils:
             if o.risque not in RISQUES:
                 errs.append(f"{o.nom} : risque invalide « {o.risque} »")
+            errs += [f"{o.nom} : canal inconnu « {c} »" for c in o.canaux if c not in CANAUX]
             if o.nom in SOCLE and o.risque == CRITIQUE:
                 errs.append(f"{o.nom} : outil du socle classé critique")
             for g in o.garde_fous:

@@ -38,11 +38,16 @@ def ordre_de_couper(texte: str, dit: str = "", *, final: bool = True) -> str:
     return "stop" if STOP.search(texte) or (final and STOP_ENTIER.match(texte)) else ""
 
 
-def est_echo(texte: str, dit: str) -> bool:
-    """Sa propre voix reprise par le micro : la plupart de ces mots sont dans ce qu'il vient de dire."""
+def part_echo(texte: str, dit: str) -> float:
+    """La part des mots entendus qui sont dans ce qu'il vient de dire (0 à 1)."""
     mots = [m for m in map(cle_alnum, texte.split()) if m]
     siens = {cle_alnum(m) for m in dit.split()}
-    return bool(mots) and sum(m in siens for m in mots) / len(mots) >= 0.6
+    return sum(m in siens for m in mots) / len(mots) if mots else 0.0
+
+
+def est_echo(texte: str, dit: str) -> bool:
+    """Sa propre voix reprise par le micro : la plupart de ces mots sont dans ce qu'il vient de dire."""
+    return part_echo(texte, dit) >= 0.6
 
 
 class DebutDeTour(BaseUserTurnStartStrategy):
@@ -71,7 +76,7 @@ class DebutDeTour(BaseUserTurnStartStrategy):
             final = isinstance(frame, TranscriptionFrame)
             nouvelle = self._parole or time.monotonic() - self._depuis > MEME_PHRASE_S
             if par := ordre_de_couper(frame.text, self._dit(), final=final) if nouvelle else "":
-                journal_voix.log("pipecat_coupe_par", par=par)
+                journal_voix.log("pipecat_coupe_par", par=par, depuis_s=time.monotonic() - self._depuis)
                 await self.report_user_turn_started()
             elif (
                 self._parole
@@ -79,8 +84,18 @@ class DebutDeTour(BaseUserTurnStartStrategy):
                 and len(frame.text.split()) >= REPRISE_MOTS
                 and not est_echo(frame.text, self._dit())
             ):
-                journal_voix.log("pipecat_reprise")  # l'autre IA continue ou le coupe : il se tait et l'écoute
+                # l'autre IA continue ou le coupe : il se tait et l'écoute. Des nombres, jamais le texte.
+                journal_voix.log(
+                    "pipecat_reprise",
+                    echo=round(part_echo(frame.text, self._dit()), 2),
+                    depuis_s=time.monotonic() - self._depuis,
+                )
                 await self.report_user_turn_started()
             elif final:
-                journal_voix.log("pipecat_ignore", car=len(frame.text))  # jamais le texte : ce n'était pas pour lui
+                journal_voix.log(  # jamais le texte : ce n'était pas pour lui
+                    "pipecat_ignore",
+                    car=len(frame.text),
+                    echo=round(part_echo(frame.text, self._dit()), 2),
+                    depuis_s=time.monotonic() - self._depuis,
+                )
                 await self.trigger_reset_aggregation()

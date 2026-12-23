@@ -61,12 +61,12 @@ def lock_cases() -> None:
     assert _child(), "les outils d'action doivent être verrouillés (verrou « enfant »)"
     r = asyncio.run(persona_tools.persona.handler({"action": "set", "name": "charles"}))
     assert r.get("is_error") and "verrouillé" in text_of(r), r
-    r = asyncio.run(persona_tools.people.handler({"action": "speaking", "name": "Mia"}))
+    r = asyncio.run(persona_tools.people.handler({"action": "speaking", "name": "Lina"}))
     assert r.get("is_error") and "verrouillé" in text_of(r), r
     assert not asyncio.run(persona_tools.people.handler({"action": "list"})).get("is_error")
     ad.stop()
     assert not _child()
-    ok("pendant le mode : outils d'action verrouillés, plus de changement de personnage ni de profil « Mia » ; lecture libre ; levé à la fin")
+    ok("pendant le mode : outils d'action verrouillés, plus de changement de personnage ni de profil « Lina » ; lecture libre ; levé à la fin")
 
 
 class Rig(base.Rig):
