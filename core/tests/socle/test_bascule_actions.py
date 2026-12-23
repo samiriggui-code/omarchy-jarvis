@@ -116,7 +116,7 @@ def test_un_tour_de_mistral_laisse_sa_ligne_de_consommation(tmp_path: Any, monke
     monkeypatch.setenv("JARVIS_MISTRAL_MODEL", "mistral-test")
 
     class _Mistral(mo.MoteurMistral):
-        appel = staticmethod(lambda cle, modele, messages, outils: "Il fait beau.")
+        appel = staticmethod(lambda cle, modele, messages, outils: "Il fait beau.")  # type: ignore[assignment]
 
         def _cle(self) -> str:
             return "factice"

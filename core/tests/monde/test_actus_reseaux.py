@@ -24,7 +24,8 @@ class _Pilote:
     """Un Playwright simulé : note les options de lancement, puis échoue avec l'erreur voulue."""
 
     def __init__(self, erreur: Exception) -> None:
-        self.erreur, self.profil, self.options = erreur, "", {}
+        self.options: dict[str, Any] = {}
+        self.erreur, self.profil = erreur, ""
         self.chromium = SimpleNamespace(launch_persistent_context=self._lancer)
 
     async def start(self) -> _Pilote:

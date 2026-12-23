@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import AsyncIterator
+from typing import Any
 
 import pytest
 from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
@@ -28,7 +30,7 @@ class FauxClient:
 
     async def set_model(self, _m: str) -> None: ...
 
-    async def receive_response(self):
+    async def receive_response(self) -> AsyncIterator[Any]:
         for m in self.tours.pop(0):
             yield m
 

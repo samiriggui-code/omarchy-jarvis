@@ -11,13 +11,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from jarvis_core.boucle.pipecat import prise  # noqa: E402
-from jarvis_core.connexions.elevenlabs import client  # noqa: E402
-from jarvis_core.desktop import fastpath  # noqa: E402
-from jarvis_core.modules.famille.personas import persona_tools  # noqa: E402
-from jarvis_core.modules.famille.personas import personas as P  # noqa: E402
-from jarvis_core.socle.langue import lang  # noqa: E402
-from jarvis_core.socle.util import ui_hook  # noqa: E402
+from jarvis_core.boucle.pipecat import prise
+from jarvis_core.connexions.elevenlabs import client
+from jarvis_core.desktop import fastpath
+from jarvis_core.modules.famille.personas import persona_tools
+from jarvis_core.modules.famille.personas import personas as P
+from jarvis_core.socle.langue import lang
+from jarvis_core.socle.util import ui_hook
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +32,7 @@ def _isole(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 def _persona(**a: Any) -> dict[str, str]:
-    asyncio.run(persona_tools.persona.handler(a))
+    asyncio.run(persona_tools.persona.handler(a))  # type: ignore[arg-type]
     return prise.timbre_actuel()
 
 

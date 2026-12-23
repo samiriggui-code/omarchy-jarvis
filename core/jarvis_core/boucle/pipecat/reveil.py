@@ -62,7 +62,7 @@ def charger() -> MotDeReveil | None:
 
         SetLogLevel(-1)
         reveil = MotDeReveil(KaldiRecognizer(Model(str(dossier)), TAUX))
-    except Exception as exc:  # modèle absent ou illisible : la voix doit démarrer quand même
+    except Exception as exc:  # noqa: BLE001 — modèle absent ou illisible : la voix doit démarrer quand même
         logger.warning("voix pipecat · réveil par son nom indisponible (%s)", exc)
         return None
     logger.info("voix pipecat · réveil par son nom actif")

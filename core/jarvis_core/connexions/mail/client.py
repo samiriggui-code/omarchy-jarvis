@@ -136,7 +136,7 @@ def nouveaux(repere: str, n: int = 20) -> tuple[str, list[dict[str, Any]]]:
             out.append({"uid": u.decode(), "de": nom or adresse, "objet": _h(h["Subject"]), "date": quand, "automatique": machine})
         return fin, out
     finally:
-        try:
+        try:  # noqa: SIM105
             M.logout()
         except Exception:  # noqa: BLE001 — déjà coupé
             pass

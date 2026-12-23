@@ -21,6 +21,7 @@ from jarvis_core.socle.securite import owner_gate
 def _propre(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setenv("JARVIS_AUTOMATISATIONS_DIR", str(tmp_path / "automatisations"))
     monkeypatch.setenv("JARVIS_ROUTINES_DIR", str(tmp_path / "routines"))
+    monkeypatch.setenv("JARVIS_ROUTINES_UNITES", str(tmp_path / "unites"))   # sinon ses minuteries vont dans le vrai systemd
     monkeypatch.setattr(evenements, "JOURNAL", tmp_path / "evenements.jsonl")
     monkeypatch.setattr(RT, "_child", lambda: False)
     monkeypatch.setattr(P, "recharger", lambda: [])
@@ -37,7 +38,7 @@ def _propre(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 def _appel(**a: Any) -> str:
-    r = asyncio.run(RT.routines.handler(a))
+    r: dict[str, Any] = asyncio.run(RT.routines.handler(a))  # type: ignore[arg-type]
     return "\n".join(c["text"] for c in r["content"])
 
 

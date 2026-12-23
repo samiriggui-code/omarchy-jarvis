@@ -210,7 +210,7 @@ def test_le_filtre_est_bien_devant_la_voix(tmp_path: Path, _foyer_bidon: None) -
 
 def test_un_clash_lance_au_clavier_ouvre_le_micro(tmp_path: Path) -> None:
     envoyes: list[dict[str, Any]] = []
-    p = prise.PriseVoix(lambda *_a: None, interrompre=None, chemin=tmp_path / "p.sock")  # type: ignore[arg-type,return-value]
+    p = prise.PriseVoix(lambda *_a: None, interrompre=None, chemin=tmp_path / "p.sock")  # type: ignore[arg-type]
 
     async def envoyer(paquet: dict[str, Any]) -> bool:
         envoyes.append(paquet)

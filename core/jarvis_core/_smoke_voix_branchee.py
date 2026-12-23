@@ -64,7 +64,8 @@ def main() -> None:
     async def rien():
         return []
     agent = types.SimpleNamespace(bridge=types.SimpleNamespace(emit=lambda m: None), orch=types.SimpleNamespace(voice_cache=object()),
-                                  _mic_open=True, say_cached=say_cached, _reprendre_travaux=rien, _busy=lambda: False)
+                                  _mic_open=True, say_cached=say_cached, _reprendre_travaux=rien, _busy=lambda: False,
+                                  _thinking=lambda: False, _voix_pipecat=None)
     home = Path(tempfile.mkdtemp())
     marque_vraie, sleep_vrai = C.MARQUE, C.asyncio.sleep
 
