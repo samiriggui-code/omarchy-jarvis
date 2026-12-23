@@ -49,6 +49,16 @@ Il répond en parlant et montre ce qu'il fait à l'écran, dans une interface ho
 - **Le corps** : le Core Python (`core/`), environ 70 outils : bureau Omarchy, maison (Home Assistant, Freebox,
   Plex et télés), caméra, messages et agenda, navigateur, mémoire en graphe, atelier de développement…
 
+## 🎬 En vidéo
+
+Tournées le 22 décembre 2026 sur l'interface, avec des données de démonstration. Cliquez sur une image pour ouvrir la vidéo.
+
+| | |
+|---|---|
+| <a href="docs/captures/video-presentation.mp4"><img src="docs/captures/video-presentation.jpg" alt="Jarvis se présente" width="400"></a><br>**[Jarvis se présente](docs/captures/video-presentation.mp4)** · 1 min 40, avec le son : il montre sa constellation, la maison, l'observatoire et le check. | <a href="docs/captures/video-constellation.mp4"><img src="docs/captures/video-constellation.jpg" alt="La constellation" width="400"></a><br>**[La constellation](docs/captures/video-constellation.mp4)** · 44 s : l'orbe devient la maison, une planète, un graphe, en points de lumière. |
+| <a href="docs/captures/video-check-systeme.mp4"><img src="docs/captures/video-check-systeme.jpg" alt="Le check du système" width="400"></a><br>**[Le check du système](docs/captures/video-check-systeme.mp4)** · 29 s, muette : la roue vérifie machine, réseau et satellites, puis ouvre la panne. | <a href="docs/captures/video-maison-et-parametres.mp4"><img src="docs/captures/video-maison-et-parametres.jpg" alt="Maison et Paramètres" width="400"></a><br>**[Maison et Paramètres](docs/captures/video-maison-et-parametres.mp4)** · 1 min : les appareils par famille et par pièce, puis les réglages. |
+| <a href="docs/captures/video-parametres.mp4"><img src="docs/captures/video-parametres.jpg" alt="Les Paramètres" width="400"></a><br>**[Les Paramètres](docs/captures/video-parametres.mp4)** · 30 s : chaque rubrique prend sa forme. | <a href="docs/captures/video-fenetres-reliees.mp4"><img src="docs/captures/video-fenetres-reliees.jpg" alt="Les fenêtres reliées" width="400"></a><br>**[Les fenêtres reliées](docs/captures/video-fenetres-reliees.mp4)** · 21 s, muette : mails, agenda et consommation reliés à l'orbe. |
+
 ## 🎙️ Les voix et les avatars : prêts à l'emploi, ou les vôtres
 
 Les personnages utilisent des voix de la **bibliothèque publique d'ElevenLabs** : ajoutez-les à votre compte
